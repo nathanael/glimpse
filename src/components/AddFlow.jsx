@@ -212,7 +212,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
   useFlowViewport(rootRef);
   const doneKey = useDoneKey(rootRef);
   const asksKind = startKind === 'any';
-  const [kind, setKind] = useState(asksKind ? null : startKind);   // null: on the "What is it?" screen
+  const [kind, setKind] = useState(asksKind ? null : startKind === 'wellbeing' ? 'symptom' : startKind);   // null: on the "What is it?" screen
   const isSupp = kind === 'supplement';
   const isFactor = kind === 'factor';
   const steps = isSupp ? 4 : 2;
@@ -229,7 +229,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
   const [time, setTime] = useState(null);
   const [note, setNote] = useState('');
   const [decay, setDecay] = useState(null);   // null: follow the name's lookup
-  const [wellbeing, setWellbeing] = useState(false);
+  const [wellbeing, setWellbeing] = useState(startKind === 'wellbeing');
   const [group, setGroup] = useState(undefined);   // undefined: the suggestion; null: none
   const [newGroup, setNewGroup] = useState(null);  // string while naming one
   const [category, setCategory] = useState('activity');

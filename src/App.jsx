@@ -48,7 +48,9 @@ import {
   exportCSV,
 } from './utils/helpers';
 import { clearDay, restoreDay } from './utils/listHelpers';
-import { liveItems, markDeleted, restoreDeleted, isExpired, removeEntriesFor } from './utils/softDelete';
+import { liveItems, markDeleted, restoreDeleted, isExpired, removeEntriesFor, isDeleted } from './utils/softDelete';
+import { applySymptomPatch } from './utils/symptomHistory';
+import { usualDoses } from './utils/doseSlider';
 import { repeatedEntries } from './utils/dailyFactors';
 import { summaryLines, supplementsTaken, factorsLogged } from './utils/homeSummary';
 import { FACTOR_LABEL } from './utils/labels';
@@ -93,6 +95,7 @@ import SymptomGraph from './components/SymptomGraph';
 import { isWellbeing, missingStarters, WELLBEING_LABELS } from './utils/wellbeing';
 import SupplementGraph from './components/SupplementGraph';
 import AddFlow from './components/AddFlow';
+import Manage from './components/Manage';
 import ItemPage from './components/ItemPage';
 
 function App() {
@@ -232,6 +235,8 @@ function App() {
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [showRapidEntry, setShowRapidEntry] = useState(false);
   const [showSimpleProtocol, setShowSimpleProtocol] = useState(false);
+  const [showManage, setShowManage] = useState(false);   // Home's Manage page: every list, open or +
+  const [planNew, setPlanNew] = useState(false);         // the phone Protocol plan opens on its new-change form
   const [pillsAdding, setPillsAdding] = useState(false);   // Pills opens straight on its + sheet (Add > Ad hoc supplement)
   const [showTalkMode, setShowTalkMode] = useState(false);
   const [showVoiceNote, setShowVoiceNote] = useState(false);
@@ -661,6 +666,14 @@ function App() {
       message: `Deleted “${item.name}”. Restorable from Settings for 90 days`,
       onUndo: () => setItems(prev => prev.map(i => (i.id === item.id ? { ...i, deletedAt: null } : i))),
     });
+  };
+
+  // Manage > Hidden & deleted: a deleted item is undeleted, a hidden one shown again.
+  const bringBackItem = (kind, item) => {
+    if (isDeleted(item)) return restoreDeletedItem(kind, item);
+    const patch = kind === 'symptom' ? applySymptomPatch : kind === 'factor' ? applyInputPatch : applySupplementPatch;
+    DOMAIN[kind].setItems(prev => prev.map(i => (i.id === item.id ? patch(i, { active: true }) : i)));
+    setLastAction(`Restored ${item.name}`);
   };
 
   const restoreDeletedItem = (kind, item) => {
@@ -1209,7 +1222,7 @@ function App() {
             onPills={() => setShowSimpleProtocol(true)}
             onFactors={() => { setProtocolTab('f'); openFromHome('stack'); }}
             onSupplementList={() => { setProtocolTab('s'); openFromHome('stack'); }}
-            onAddAny={() => setAddFlow('any')}
+            onManage={() => setShowManage(true)}
             onNote={() => setShowNoteModal(true)}
             onBloodPressure={() => setShowBloodPressure('entry')}
             stats={homeStats}
@@ -1349,6 +1362,54 @@ function App() {
           onClose={() => setAddFlow(null)}
         />
       )}
+
+      {showManage && (() => {
+        const done = (fn) => () => { setShowManage(false); fn(); };
+        const offList = usualDoses(liveStackItems, stackEntries);
+        const plan = groupItems(protocolPlan.items, planTodayKey);
+        const bp = bpTrend(bloodPressure);
+        const bpCount = Object.values(bloodPressure || {}).filter((r) => Number.isFinite(r?.sys)).length;
+        const hidden = [
+          ...symptoms.map((item) => ({ kind: 'symptom', label: isWellbeing(item) ? 'wellbeing' : 'symptom', item })),
+          ...stackItems.map((item) => ({ kind: 'supplement', label: 'supplement', item })),
+          ...inputItems.map((item) => ({ kind: 'factor', label: 'factor', item })),
+        ].filter((m) => isDeleted(m.item) || m.item.active === false)
+          .map((m) => ({ ...m, deleted: isDeleted(m.item) }))
+          .sort((a, b) => (b.deleted - a.deleted) || a.item.name.localeCompare(b.item.name));
+        return (
+          <Manage
+            counts={{
+              symptoms: liveSymptoms.filter((x) => x.active && !isWellbeing(x)).length,
+              wellbeing: liveSymptoms.filter((x) => x.active && isWellbeing(x)).length,
+              supplements: liveStackItems.filter((x) => x.active).length,
+              adhoc: liveStackItems.filter((x) => !x.active && offList[x.id]).length,
+              habits: liveInputItems.filter((x) => x.active !== false).length,
+              plan: plan.upcoming.length + plan.active.length,
+              planSub: plan.upcoming.length ? `${plan.upcoming.length} change${plan.upcoming.length === 1 ? '' : 's'} planned` : plan.active.length ? `${plan.active.length} running` : 'Nothing planned',
+              bp: bpCount,
+              bpSub: bp ? `Last ${bp.sys}/${bp.dia}` : 'No readings yet',
+            }}
+            hidden={hidden}
+            onRestore={(m) => bringBackItem(m.kind, m.item)}
+            on={{
+              symptoms: done(() => openFromHome('symptoms')),
+              wellbeing: done(() => openFromHome('symptoms')),
+              addSymptom: done(() => setAddFlow('symptom')),
+              addWellbeing: done(() => setAddFlow('wellbeing')),
+              supplements: done(() => { setProtocolTab('s'); openFromHome('stack'); }),
+              addSupplement: done(() => setAddFlow('supplement')),
+              adhoc: done(() => { setPillsAdding(true); setShowSimpleProtocol(true); }),
+              habits: done(() => { setProtocolTab('f'); openFromHome('stack'); }),
+              addHabit: done(() => setAddFlow('factor')),
+              plan: done(() => { setPlanNew(false); setShowPlan(true); }),
+              addPlan: done(() => { setPlanNew(true); setShowPlan(true); }),
+              bp: done(() => setShowBloodPressure('history')),
+              addBp: done(() => setShowBloodPressure('entry')),
+            }}
+            onClose={() => setShowManage(false)}
+          />
+        );
+      })()}
 
       {itemPage && (
         <ItemPage
@@ -1819,7 +1880,7 @@ function App() {
       )}
 
       {!isDesktop && showPlan && (
-        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} onAddToList={addPlanToList} onClose={() => setShowPlan(false)} />
+        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} startNew={planNew} onAddToList={addPlanToList} onClose={() => { setShowPlan(false); setPlanNew(false); }} />
       )}
       <PlanAlerts
         plan={protocolPlan}

@@ -1,0 +1,24 @@
+/* Home's Manage page (design M1): grouped rows, the list on the left, a violet + on the right. */
+.mg { position: fixed; inset: 0; z-index: 250; display: flex; flex-direction: column; background: #08090a; color: #f3f4f6; padding-top: env(safe-area-inset-top); }
+.mg * { -webkit-tap-highlight-color: transparent; }
+.mg button { font-family: inherit; cursor: pointer; }
+.mg-top { flex: none; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px 0 20px; touch-action: none; }
+.mg-top h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+.mg-back { flex: none; width: 40px; height: 40px; margin-left: -10px; border: 0; padding: 0; border-radius: 50%; background: none; color: #d1d5db; display: grid; place-items: center; }
+.mg-back svg, .mg-p svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mg-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 14px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; max-width: 540px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.mg-g { display: flex; flex-direction: column; gap: 8px; }
+.mg-sec { margin: 14px 6px 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8b93a1; }
+.mg-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.mg-r { display: flex; gap: 8px; height: 68px; }
+.mg-l { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 0 16px; border: 0; border-radius: 16px; background: #121417; color: #f3f4f6; text-align: left; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.mg-l:active, .mg-p:active, .mg-bring:active { transform: scale(.97); }
+.mg-t { min-width: 0; display: flex; flex-direction: column; }
+.mg-t b { font-size: 16.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-t small { margin-top: 3px; font-size: 12.5px; color: #8b93a1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-n { margin-left: auto; font-size: 15px; font-weight: 600; color: #9ca3af; }
+.mg-p { flex: none; width: 68px; border: 0; border-radius: 16px; background: #1a1530; color: #ddd6fe; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(167,139,250,.3); }
+.mg-h { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #121417; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); box-sizing: border-box; }
+.mg-h .mg-t { flex: 1; }
+.mg-bring { flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #1a1530; color: #ddd6fe; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(167,139,250,.3); }
+.mg-empty { margin: 40px 0; text-align: center; color: #8b93a1; font-size: 15px; }

@@ -298,11 +298,12 @@ function PlanList({ items, todayKey, selectedId, onSelect, renderDetail }) {
 export default function ProtocolPlan({
   plan, items, todayKey, isDesktop, onAddToList, onClose,
   selectedId: selectedProp, onSelect, panel, onEditPlan, onEndPlan, onRemovePlan, onCreate,
+  startNew = false,   // phone: open straight on the new-change form (Home's Manage > Protocol plan +)
 }) {
   const [ownSelected, setOwnSelected] = useState(null);
   const selectedId = isDesktop ? selectedProp : ownSelected;
   const setSelectedId = isDesktop ? (id) => onSelect(id ? { planId: id } : null) : setOwnSelected;
-  const [form, setForm] = useState(null); // null | {} (new) | item (edit, phone only)
+  const [form, setForm] = useState(startNew ? {} : null); // null | {} (new) | item (edit, phone only)
   const selected = items.find((i) => i.itemId === selectedId);
   const [menu, setMenu] = useState(null); // {item, x, y}
   const [removed, setRemoved] = useState(null); // last removed item, for Undo (phone)
