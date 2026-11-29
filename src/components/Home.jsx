@@ -119,7 +119,7 @@ export default function Home({
     { id: 'pills', icon: 'protocol', label: 'Pills', tone: 'b', onClick: onSimpleChecklist },
     { id: 'bp', icon: 'heart', label: 'BP', tone: 'c', onClick: onBloodPressure },
     { id: 'note', icon: 'note', label: "Day's note", onClick: () => { primeKeyboard(); onNote(); } },
-    { id: 'manage', icon: 'list', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
+    { id: 'manage', icon: 'manage', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
     { id: 'more', icon: 'more', label: 'More', onClick: onMore },
   ];
 
