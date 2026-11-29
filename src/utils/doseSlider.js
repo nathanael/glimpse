@@ -61,24 +61,26 @@ export const usualDoses = (stackItems, stackEntries) => {
   for (const e of Object.values(stackEntries || {})) {
     if (!e || !e.itemId || !e.taken) continue;
     (doses[e.itemId] ||= []).push(parseFloat(e.dose));
-    if (e.date && !(last[e.itemId] >= e.date)) last[e.itemId] = e.date;
+    // When it was last taken: the day, then the time within it (entries since v6.67.2 carry it)
+    const when = e.date ? `${e.date}T${String(e.at || 0).padStart(15, '0')}` : '';
+    if (when && !(last[e.itemId] >= when)) last[e.itemId] = when;
   }
   const out = {};
   for (const item of stackItems || []) {
     const logged = (doses[item.id] || []).filter((d) => d > 0);
     const usual = median(logged) || (parseFloat(item.defaultDose) > 0 ? parseFloat(item.defaultDose) : null) || FIRST_DOSE[item.unit] || 1;
-    out[item.id] = { usual: Number(Number(usual).toPrecision(6)), count: (doses[item.id] || []).length, last: last[item.id] || null };
+    out[item.id] = { usual: Number(Number(usual).toPrecision(6)), count: (doses[item.id] || []).length, last: last[item.id] ? last[item.id].slice(0, 10) : null, lastAt: last[item.id] || null };
   }
   return out;
 };
 
 /**
  * Supplements to offer behind the Pills +: everything not due and not logged on this day, most
- * recently taken first (never-taken ones last, by name); with a query, the closest names first.
+ * recently taken first, by day then time (never-taken ones last, by name); with a query, the closest names first.
  */
 export const adHocChoices = (items, { usual, excludeIds, query = '', limit = 7 }) => {
   const pool = items.filter((i) => !excludeIds.has(i.id));
-  const lastOf = (i) => usual[i.id]?.last || '';
+  const lastOf = (i) => usual[i.id]?.lastAt || usual[i.id]?.last || '';
   const freq = (i) => usual[i.id]?.count || 0;
   const q = query.trim();
   if (!q) return pool.sort((a, b) => lastOf(b).localeCompare(lastOf(a)) || a.name.localeCompare(b.name)).slice(0, limit);

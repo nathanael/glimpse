@@ -65,10 +65,10 @@ export default function SimpleProtocol({
   const dragRef = useRef(null);
   const swallowClick = useRef(false);
   const sheetListRef = useRef(null);
-  // The + sheet's list runs oldest at the top to most recent at the bottom, by the thumb: open it there
+  // The + sheet's list runs most recent at the top: open it there
   useEffect(() => {
     const el = sheetListRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el) el.scrollTop = 0;
   }, [adding, q]);
 
   const dateKey = getDateKey(selectedDate);
@@ -86,13 +86,13 @@ export default function SimpleProtocol({
   const doseOf = (item) => { const e = entryOf(item.id); return e && parseFloat(e.dose) > 0 ? parseFloat(e.dose) : usualOf(item); };
 
   const take = (id, dose) => {
-    setStackEntries((prev) => ({ ...prev, [keyFor(id)]: { date: dateKey, itemId: id, dose, taken: true } }));
+    setStackEntries((prev) => ({ ...prev, [keyFor(id)]: { date: dateKey, itemId: id, dose, taken: true, at: Date.now() } }));
   };
   const toggle = (item) => {
     const key = keyFor(item.id);
     setStackEntries((prev) => {
       if (prev[key]) { const next = { ...prev }; delete next[key]; return next; }
-      return { ...prev, [key]: { date: dateKey, itemId: item.id, dose: usualOf(item), taken: true } };
+      return { ...prev, [key]: { date: dateKey, itemId: item.id, dose: usualOf(item), taken: true, at: Date.now() } };
     });
     haptic('light');
   };
@@ -309,9 +309,9 @@ export default function SimpleProtocol({
       {adding && (
         <div className="sck-sheet" role="dialog" aria-label="Add a supplement">
           {hud}
-          <div className="sck-list end" ref={sheetListRef}>
+          <div className="sck-list end top" ref={sheetListRef}>
             {choices.length === 0 && !typedName && <p className="sck-empty">Nothing off your list yet. Type a name to add one.</p>}
-            {[...choices].reverse().map((item) => {
+            {choices.map((item) => {
               const live = drag?.id === item.id;
               const usual = usualOf(item);
               const v = live ? drag.dose : usual;

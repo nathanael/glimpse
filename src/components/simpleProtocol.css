@@ -20,6 +20,7 @@
 .sck-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 88px; display: flex; flex-direction: column; gap: 10px; }
 .sck-list.end { padding-bottom: 12px; }
 .sck-list.end > :first-child { margin-top: auto; }
+.sck-list.end.top > :first-child { margin-top: 0; }
 .sck-empty { margin: 32px 0; text-align: center; color: #6b7280; font-size: 14.5px; }
 .sck-sec { flex: none; margin: 8px 6px 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8b93a1; }
 

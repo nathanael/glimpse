@@ -170,7 +170,7 @@ export default function ProtocolRows({
         delete next[key];
         return next;
       }
-      return { ...prev, [key]: { date: dateKey, itemId: item.id, dose: item.defaultDose || 0, taken: true } };
+      return { ...prev, [key]: { date: dateKey, itemId: item.id, dose: item.defaultDose || 0, taken: true, at: Date.now() } };
     });
     setLastAction(`${stackEntries[key] ? 'Removed' : 'Took'} ${item.name}`);
   };
@@ -182,7 +182,7 @@ export default function ProtocolRows({
     const key = `${dateKey}-${item.id}`;
     setStackEntries((prev) => ({
       ...prev,
-      [key]: prev[key] ? { ...prev[key], dose } : { date: dateKey, itemId: item.id, dose, taken: true },
+      [key]: prev[key] ? { ...prev[key], dose } : { date: dateKey, itemId: item.id, dose, taken: true, at: Date.now() },
     }));
     setLastAction(`${item.name}: ${dose}${item.unit}`);
   };

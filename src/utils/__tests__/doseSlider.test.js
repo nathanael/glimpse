@@ -23,7 +23,7 @@ describe('doseSlider', () => {
     const items = [{ id: 'a', unit: 'mg', defaultDose: 0 }, { id: 'b', unit: 'IU' }];
     const entries = { x: { itemId: 'a', dose: 3, taken: true }, y: { itemId: 'a', dose: 5, taken: true }, z: { itemId: 'a', dose: 3, taken: true } };
     const u = usualDoses(items, entries);
-    expect(u.a).toEqual({ usual: 3, count: 3, last: null });
+    expect(u.a).toEqual({ usual: 3, count: 3, last: null, lastAt: null });
     expect(u.b.usual).toBe(1000);
   });
   it('offers the most recently taken first and matches typos', () => {
@@ -32,6 +32,9 @@ describe('doseSlider', () => {
     expect(adHocChoices(items, { usual, excludeIds: new Set(['z']) }).map((i) => i.id)).toEqual(['n', 'm', 'a']);
     expect(adHocChoices(items, { usual, excludeIds: new Set(), query: 'melatn' }).map((i) => i.id)).toEqual(['m']);
     expect(adHocChoices(items, { usual, excludeIds: new Set(), query: 'z' }).map((i) => i.id)).toEqual(['z']);
+    const same = usualDoses([{ id: "p" }, { id: "q" }], { 1: { date: "2026-11-28", itemId: "p", dose: 1, taken: true, at: 1000 }, 2: { date: "2026-11-28", itemId: "q", dose: 1, taken: true, at: 2000 }, 3: { date: "2026-11-20", itemId: "p", dose: 1, taken: true } });
+    expect(adHocChoices([{ id: "p", name: "P" }, { id: "q", name: "Q" }], { usual: same, excludeIds: new Set() }).map((i) => i.id)).toEqual(["q", "p"]);
+    expect(same.p.last).toBe("2026-11-28");
   });
   it('formats', () => { expect(fmtDose(5000)).toBe('5,000'); expect(fmtDose(0.25)).toBe('0.25'); });
 });
