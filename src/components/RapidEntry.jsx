@@ -126,10 +126,46 @@ export default function RapidEntry({
     onClose();
   };
 
+  // Crossing between today's items and yesterday's (AM habits) plays a zigzag "going back in
+  // time" warp; the item swaps at its peak and the dusk background fades in or out with it.
+  const zz = useRef({ busy: false, raf: 0 });
+  const inRef = useRef(null);
+  const turbRef = useRef(null);
+  const dispRef = useRef(null);
+  useEffect(() => () => cancelAnimationFrame(zz.current.raf), []);
+  const move = (next) => {
+    const cross = !!list[next]?._day !== !!current?._day;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!cross || reduce || !inRef.current) return setIndex(next);
+    if (zz.current.busy) return;
+    zz.current.busy = true;
+    const dur = list[next]._day ? 1300 : 780;
+    const el = inRef.current;
+    const t0 = performance.now();
+    let swapped = false;
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const e = Math.sin(Math.PI * p);
+      if (!swapped && p >= 0.5) { swapped = true; setIndex(next); }
+      turbRef.current?.setAttribute('baseFrequency', `0 ${(0.022 + 0.014 * Math.sin(p * 4 * Math.PI)).toFixed(4)}`);
+      dispRef.current?.setAttribute('scale', (110 * e).toFixed(1));
+      if (p < 1) {
+        el.style.filter = `url(#re-zz) blur(${(2.5 * e).toFixed(2)}px)`;
+        el.style.transform = `skewX(${(4 * e * Math.sin(p * 10 * Math.PI)).toFixed(2)}deg)`;
+        zz.current.raf = requestAnimationFrame(tick);
+      } else {
+        el.style.filter = '';
+        el.style.transform = '';
+        zz.current.busy = false;
+      }
+    };
+    zz.current.raf = requestAnimationFrame(tick);
+  };
+
   const advanceFrom = (item) => {
     const next = nextUnlogged(index, item.id);
     if (next === -1) finish();
-    else setIndex(next);
+    else move(next);
   };
 
   // A factor: 0 is "No", any other number is "Yes, this many". Tapping the chosen answer again clears it.
@@ -170,11 +206,11 @@ export default function RapidEntry({
     advanceFrom(current);
   };
 
-  const step = (dir) => setIndex((i) => (i + dir + list.length) % list.length);
+  const step = (dir) => move((index + dir + list.length) % list.length);
   const skipToUnlogged = () => {
     const next = nextUnlogged(index);
     if (next === -1) finish();
-    else setIndex(next);
+    else move(next);
   };
 
   const startOver = () => {
@@ -253,9 +289,20 @@ export default function RapidEntry({
   const factorCount = countOf(currentFactor);
   const loggedCount = list.filter(isLogged).length;
 
+  const yest = !!current._day;
+  const yestLabel = yest && new Date(`${current._day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
   return (
-    <div className="re" ref={rootRef}>
-      <div className="re-in">
+    <div className={`re${yest ? ' yest' : ''}`} ref={rootRef}>
+      <div className="re-yb" aria-hidden="true" />
+      <svg className="re-zz" width="0" height="0" aria-hidden="true">
+        <filter id="re-zz" x="-20%" y="-5%" width="140%" height="110%" colorInterpolationFilters="sRGB">
+          <feTurbulence ref={turbRef} type="turbulence" baseFrequency="0 0.022" numOctaves="1" seed="7" result="n" />
+          <feColorMatrix in="n" type="matrix" values="1 0 0 0 0  0 0 0 0 0.5  0 0 0 0 0  0 0 0 0 1" result="m" />
+          <feDisplacementMap ref={dispRef} in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <div className="re-in" ref={inRef}>
         {header}
 
         <div className="re-progress">
@@ -273,7 +320,8 @@ export default function RapidEntry({
         </div>
 
         <div className="re-symptom">
-          {current._factor && <span className="re-kind factor">{current._day ? 'Yesterday' : 'Today'} · {current.unit ? `how many ${current.unit}?` : 'how many?'}</span>}
+          {yest && <span className="re-when"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>Yesterday · {yestLabel}</span>}
+          {current._factor && <span className="re-kind factor">{current._day ? (current.unit ? `How many ${current.unit}?` : 'How many?') : <>Today · {current.unit ? `how many ${current.unit}?` : 'how many?'}</>}</span>}
           {!current._factor && isWellbeing(current) && <span className="re-kind">Wellbeing · 0 absent, 5 excellent</span>}
           <h1>{current.name}</h1>
           <p>{current.description}</p>

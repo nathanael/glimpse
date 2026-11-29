@@ -71,3 +71,24 @@
 .re-more button { height: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: #0e0f11; color: #f3f4f6; font-size: 22px; }
 .re-more button.go { font-size: 15px; font-weight: 600; background: #8b5cf6; border-color: #8b5cf6; }
 .re-more b { text-align: center; font-size: 20px; font-weight: 600; color: #c4b5fd; }
+
+/* Yesterday's items (AM habits for the day before): a dusk sky behind the screen, reached
+   through the zigzag warp in RapidEntry's move(). Keys and bar go see-through so the sky shows. */
+.re-yb { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease;
+  background:
+    radial-gradient(1.2px 1.2px at 10% 11%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1px 1px at 77% 17%, rgba(255,255,255,.45), transparent),
+    radial-gradient(1.4px 1.4px at 54% 7%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1px 1px at 31% 25%, rgba(255,255,255,.35), transparent),
+    radial-gradient(1px 1px at 90% 31%, rgba(255,255,255,.35), transparent),
+    radial-gradient(1.2px 1.2px at 20% 39%, rgba(255,255,255,.3), transparent),
+    linear-gradient(180deg, #1b2150 0%, #121735 40%, #0b0d1c 75%, #08090a 100%); }
+.re.yest .re-yb { opacity: 1; }
+.re-zz { position: absolute; width: 0; height: 0; }
+.re-in { position: relative; }
+.re-bar { transition: background .45s; }
+.re.yest .re-bar { background: transparent; border-bottom-color: rgba(165,180,252,.12); }
+.re.yest .re-key, .re.yest .re-more button:not(.go) { background: rgba(255,255,255,.04); }
+.re.yest .re-key.on { background: color-mix(in srgb, var(--c) 20%, transparent); }
+.re-when { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: rgba(165,180,252,.16); color: #c7d2fe; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+.re .re-when svg { width: 14px; height: 14px; stroke-width: 2.2; }
