@@ -36,3 +36,10 @@
 .mg-blk.on .mg-num { background: var(--c); color: #0b0c0e; }
 .mg-blk .mg-t small { white-space: normal; }
 .mg-note { margin: 8px 6px 0; font-size: 13px; color: #8b93a1; text-align: center; }
+
+/* Check-in settings: a setting, not a list. No fill, a gear, a chevron, and room below it */
+.mg-settings { margin: 10px 0 14px; }
+.mg-r:has(.mg-l.set) { height: 60px; }
+.mg-l.set { background: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.mg-gear, .mg-chev { flex: none; width: 20px; height: 20px; fill: none; stroke: #9ca3af; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mg-chev { margin-left: auto; stroke: #6b7280; }

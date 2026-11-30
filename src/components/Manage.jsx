@@ -13,15 +13,17 @@ import './manage.css';
 
 const KIND_LABEL = { symptom: 'Symptom', wellbeing: 'Wellbeing', supplement: 'Supplement', factor: 'Habit' };
 
+const Gear = () => <svg className="mg-gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>;
 const Plus = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
 
 function Row({ row }) {
   return (
     <div className="mg-r">
-      <button type="button" className="mg-l" onClick={row.open}>
-        <span className="mg-dot" style={{ '--c': row.c }} />
+      <button type="button" className={`mg-l${row.setting ? ' set' : ''}`} onClick={row.open}>
+        {row.setting ? <Gear /> : <span className="mg-dot" style={{ '--c': row.c }} />}
         <span className="mg-t"><b>{row.n}</b><small>{row.sub}</small></span>
         {row.count != null && <span className="mg-n">{row.count}</span>}
+        {row.setting && <svg className="mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
       </button>
       {row.add && <button type="button" className="mg-p" aria-label={row.addLabel} onClick={row.add}><Plus /></button>}
     </div>
@@ -69,8 +71,9 @@ export default function Manage({ counts, hidden, onRestore, on, onClose, checkin
   });
 
   const groups = [
+    // A setting, not a list: its own quiet row with a gear, set apart above the lists
+    ...(checkin ? [{ name: null, rows: [{ n: 'Check-in settings', sub: 'What it asks, morning and evening', setting: true, open: () => setPage('checkin') }] }] : []),
     { name: 'Track', rows: [
-      ...(checkin ? [{ n: 'Check-in', sub: 'What it asks, morning and evening', c: '#a78bfa', open: () => setPage('checkin') }] : []),
       { n: 'Symptoms', sub: 'Lower is better', count: counts.symptoms, c: '#fb7185', open: on.symptoms, add: on.addSymptom, addLabel: 'Add a symptom' },
       { n: 'Wellbeing', sub: 'Higher is better', count: counts.wellbeing, c: '#4ade80', open: on.wellbeing, add: on.addWellbeing, addLabel: 'Add wellbeing' },
     ] },
@@ -93,7 +96,7 @@ export default function Manage({ counts, hidden, onRestore, on, onClose, checkin
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
         )}
-        <h1>{page === 'hidden' ? 'Hidden & deleted' : page === 'checkin' ? 'Check-in' : 'Manage'}</h1>
+        <h1>{page === 'hidden' ? 'Hidden & deleted' : page === 'checkin' ? 'Check-in settings' : 'Manage'}</h1>
         <CloseButton onClick={onClose} />
       </div>
 
@@ -102,8 +105,8 @@ export default function Manage({ counts, hidden, onRestore, on, onClose, checkin
       ) : page === 'main' ? (
         <div className="mg-body">
           {groups.map((g) => (
-            <div key={g.name} className="mg-g">
-              <span className="mg-sec">{g.name}</span>
+            <div key={g.name || 'settings'} className={`mg-g${g.name ? '' : ' mg-settings'}`}>
+              {g.name && <span className="mg-sec">{g.name}</span>}
               {g.rows.map((r) => <Row key={r.n} row={r} />)}
             </div>
           ))}
