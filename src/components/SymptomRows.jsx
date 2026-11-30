@@ -97,7 +97,7 @@ export default function SymptomRows({
   // Outside Edit, grouping stays out of sight until the person has made a group: no switch, flat list.
   // Inside Edit the switch is always there, so Groups can be opened to start building them.
   const hasGroups = useMemo(() => symptoms.some((s) => s.active && s.group), [symptoms]) || draftGroups.length > 0;
-  const grouped = groupBy === 'groups' && (hasGroups || editing);
+  const grouped = hasGroups || editing;   // always grouped once there are groups: no Ordered | Grouped switch
   const [proposal, setProposal] = useState(null); // suggested grouping being previewed in Edit
 
   // What is on screen, in on-screen order. Rating, arrows and hover all walk this list.
@@ -619,16 +619,9 @@ export default function SymptomRows({
       </div>
     </div>
   );
-  const groupByControl = (
-    <div className={`dn-seg ${isDesktop ? 'sm' : ''} lr-groupby`} role="group" aria-label="Group symptoms by">
-      <button className={grouped ? '' : 'on'} onClick={() => setGroupBy('order')}>Ordered</button>
-      <button className={grouped ? 'on' : ''} onClick={() => setGroupBy('groups')}>Grouped</button>
-    </div>
-  );
   const bar = barSlot ? createPortal(
     <>
       {editing && <span className="dn-progress"><b>{orderedActive.length}</b> active</span>}
-      {isDesktop && (hasGroups || editing) && groupByControl}
       {/* Grouping help sits with the grouping control it affects */}
       {editing && <button className={`dn-btn ${proposal ? 'on' : ''}`} onClick={() => (proposal ? setProposal(null) : openProposal())}>Suggest grouping</button>}
       <span className="lr-spacer" />
@@ -649,7 +642,6 @@ export default function SymptomRows({
             <div />
           </div>
         )}
-        {!isDesktop && groupByControl}
         {proposal && proposalPanel}
         {grouped ? groupSymptoms(orderedSymptoms, draftGroups).map((sec) => {
           const key = sec.name ?? '';
@@ -771,7 +763,6 @@ export default function SymptomRows({
         hiddenMatches.length ? null : <>{<div className="lr-empty">{symptomSearch ? `Nothing matches "${symptomSearch}"` : view === 'wellbeing' ? (isDesktop ? 'No wellbeing signals yet.' : 'No wellbeing signals yet. Tap + to add one.') : (isDesktop ? 'Nothing tracked yet.' : 'Nothing tracked yet. Tap + to add a symptom.')}</div>}{isDesktop && desktopExtras}</>
       ) : (
         <>
-          {!isDesktop && hasGroups && groupByControl}
           <div className="lr-head lr-cols">
             <div />
             {isDesktop && <div className="strip-h">LAST 14 DAYS</div>}

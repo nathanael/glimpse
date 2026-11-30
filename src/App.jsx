@@ -989,10 +989,7 @@ function App() {
       addLabel: `Add ${FACTOR_LABEL.toLowerCase()}`,
     }
     : appMode === 'symptoms' && !symptomEditMode ? {
-      buttons: [
-        { label: 'Talk it through', onClick: () => openTalkMode() },
-        { label: 'Rapid entry', onClick: () => setShowRapidEntry(true), primary: true },
-      ],
+      buttons: [],
       onAdd: () => setAddFlow(symptomView === 'wellbeing' ? 'wellbeing' : 'symptom'),
       addLabel: symptomView === 'wellbeing' ? 'Add wellbeing' : 'Add symptom',
     }

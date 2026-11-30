@@ -76,7 +76,6 @@ export default function Manage({ counts, hidden, onRestore, on, onClose, checkin
     ] },
     { name: 'Take & do', rows: [
       { n: 'Supplements', sub: 'Daily protocol', count: counts.supplements, c: '#8b5cf6', open: on.supplements, add: on.addSupplement, addLabel: 'Add a supplement' },
-      { n: 'Ad hoc', sub: 'Off-list, by last taken', count: counts.adhoc, c: '#c4b5fd', open: on.adhoc, add: on.adhoc, addLabel: 'Log an ad hoc supplement' },
       { n: FACTORS_LABEL, sub: 'Things you do', count: counts.habits, c: '#3b82f6', open: on.habits, add: on.addHabit, addLabel: 'Add a habit' },
     ] },
     { name: 'Plan & records', rows: [
