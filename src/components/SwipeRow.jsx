@@ -10,7 +10,9 @@ import { useEffect, useRef, useState } from 'react';
 const ACTION_W = 76;
 let closeOpen = null;   // the one open row's close(), if any
 
-export default function SwipeRow({ actions, disabled, children }) {
+// `hold`: extra pointer handlers (a long-press reorder) that run beside the swipe's own.
+// `rowProps`: attributes for the outer box, e.g. the reorder ids, so the whole row moves.
+export default function SwipeRow({ actions, disabled, children, hold, rowProps }) {
   const fg = useRef(null);
   const drag = useRef(null);
   const swallow = useRef(false);
@@ -36,11 +38,13 @@ export default function SwipeRow({ actions, disabled, children }) {
   if (disabled || !width) return children;
 
   const onPointerDown = (e) => {
+    hold?.onPointerDown?.(e);
     if (e.button > 0) return;
     drag.current = { x0: e.clientX, y0: e.clientY, base: open ? -width : 0, axis: null, x: 0 };
     swallow.current = false;
   };
   const onPointerMove = (e) => {
+    hold?.onPointerMove?.(e);
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
@@ -57,7 +61,8 @@ export default function SwipeRow({ actions, disabled, children }) {
     d.x = Math.max(-width - 24, Math.min(0, d.base + dx));
     slide(d.x, false);
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e) => {
+    hold?.onPointerUp?.(e);
     const d = drag.current;
     drag.current = null;
     if (!d || d.axis !== 'x') return;
@@ -78,7 +83,7 @@ export default function SwipeRow({ actions, disabled, children }) {
   };
 
   return (
-    <div className={`sw${open ? ' open' : ''}`}>
+    <div className={`sw${open ? ' open' : ''}`} {...rowProps}>
       <div className="sw-acts" style={{ width }} aria-hidden={!open || undefined}>
         {actions.map((a) => (
           <button key={a.label} type="button" className={`sw-act ${a.tone || ''}`} tabIndex={open ? 0 : -1}
@@ -95,6 +100,7 @@ export default function SwipeRow({ actions, disabled, children }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onContextMenu={hold?.onContextMenu}
         onClickCapture={onClickCapture}
       >
         {children}

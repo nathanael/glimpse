@@ -49,6 +49,7 @@ export default function SimpleProtocol({
   onHome,
   instant,        // opened by the switch: no rise-in, it just appears
   startAdding,    // open straight on the + sheet (Home's Add > Ad hoc supplement)
+  ask,            // the check-in's last step: only what was unchecked when it opened, then Done (onClose)
   onClose,
 }) {
   const rootRef = useRef(null);
@@ -76,10 +77,14 @@ export default function SimpleProtocol({
   const entryOf = (id) => stackEntries[keyFor(id)];
   const items = stackItems || [];
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const due = items.filter((i) => i.active && isScheduledForDate(i.schedule, selectedDate));
-  const dueIds = new Set(due.map((i) => i.id));
+  const dueAll = items.filter((i) => i.active && isScheduledForDate(i.schedule, selectedDate));
+  // Asked at the end of a check-in: the rows unchecked when it opened stay put as they are checked
+  const [askIds] = useState(() => (ask ? new Set(dueAll.filter((i) => !stackEntries[`${dateKey}-${i.id}`]).map((i) => i.id)) : null));
+  const [showAll, setShowAll] = useState(false);
+  const due = askIds && !showAll ? dueAll.filter((i) => askIds.has(i.id)) : dueAll;
+  const dueIds = new Set(dueAll.map((i) => i.id));
   const extra = items.filter((i) => !dueIds.has(i.id) && entryOf(i.id));
-  const taken = due.filter((i) => entryOf(i.id)).length;
+  const taken = dueAll.filter((i) => entryOf(i.id)).length;
   const logged = useMemo(() => usualDoses(items, stackEntries), [items, stackEntries]);
   // The daily list keeps its set dose; anything else uses the median of what was logged
   const usualOf = (item) => (dueIds.has(item.id) && parseFloat(item.defaultDose) > 0 ? parseFloat(item.defaultDose) : logged[item.id]?.usual || 1);
@@ -272,9 +277,9 @@ export default function SimpleProtocol({
       <div className="sck-in">
         {hud || (
           <div className="sck-bar ui-drag" {...dragDismiss}>
-            <h2>Pills</h2>
-            <span>{onHome ? (due.length > 0 && `${taken} of ${due.length} taken`) : <>{formatDate(selectedDate)}{due.length > 0 && ` · ${taken} of ${due.length}`}</>}</span>
-            {!onHome && <CloseButton label="Close checklist" onClick={onClose} />}
+            <h2>{ask ? 'Did you take these?' : 'Pills'}</h2>
+            <span>{ask ? formatDate(selectedDate) : onHome ? (due.length > 0 && `${taken} of ${due.length} taken`) : <>{formatDate(selectedDate)}{due.length > 0 && ` · ${taken} of ${due.length}`}</>}</span>
+            {!onHome && <CloseButton label={ask ? 'Done' : 'Close checklist'} onClick={onClose} />}
           </div>
         )}
 
@@ -282,11 +287,16 @@ export default function SimpleProtocol({
           {due.length === 0 && extra.length === 0 ? (
             <p className="sck-empty">Nothing scheduled this day.</p>
           ) : due.map(row)}
-          {extra.length > 0 && <span className="sck-sec">Added today</span>}
-          {extra.map(row)}
+          {!ask && extra.length > 0 && <span className="sck-sec">Added today</span>}
+          {!ask && extra.map(row)}
         </div>
 
-        {onHome ? (
+        {ask ? (
+          <div className="sck-foot ask">
+            <button type="button" className="sck-full" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Only unchecked' : 'Show all'}</button>
+            <button type="button" className="sck-full go" onClick={onClose}>Done</button>
+          </div>
+        ) : onHome ? (
           <div className="sck-foot">
             <DayBar
               selectedDate={selectedDate}
@@ -304,7 +314,7 @@ export default function SimpleProtocol({
         )}
       </div>
 
-      {!dialItem && !adding && <button type="button" className="sck-fab" aria-label="Add a supplement taken today" onClick={() => setAdding(true)}><Plus /></button>}
+      {!ask && !dialItem && !adding && <button type="button" className="sck-fab" aria-label="Add a supplement taken today" onClick={() => setAdding(true)}><Plus /></button>}
 
       {adding && (
         <div className="sck-sheet" role="dialog" aria-label="Add a supplement">

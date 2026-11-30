@@ -75,6 +75,7 @@ export function BarMenu({ label, ariaLabel, className = 'dn-btn', items }) {
 // Rows of a group that sit apart (group headers with their symptoms between them) can't slide into
 // each other's places; for those the row still follows the pointer and the target is marked `over`.
 const EDGE = 90; // px from the top/bottom of the scroll area where auto-scroll starts
+const HOLD_MS = 380; // a still press this long lifts a row (holdProps)
 
 const scrollParent = (el) => {
   for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -171,15 +172,14 @@ export function useReorderDrag(onCommit) {
     d.frame = requestAnimationFrame(tick);
   };
 
-  const gripProps = (id, group = 'default') => ({
-    onPointerDown: (e) => {
-      if (active.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      const root = e.currentTarget.closest('.lr') || document;
+  // Lifts row `id` and follows pointer `pointerId` from `clientY`. The grip starts it at once;
+  // holdProps start it after a still press, so a whole row can be held and moved.
+  const start = (target, pointerId, clientY, id, group, held) => {
+      const root = target.closest('.lr') || document;
       const els = [...root.querySelectorAll(`[data-reorder-group="${group}"]`)];
       const row = els.find((el) => el.getAttribute('data-reorder-id') === id);
-      if (!row || els.length < 2) return;
-      e.preventDefault();
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      if (!row || els.length < 2) return false;
+      try { target.setPointerCapture(pointerId); } catch { /* pointer already gone */ }
       const scroller = scrollParent(row);
       const items = els.map((el) => {
         const rect = el.getBoundingClientRect();
@@ -191,10 +191,18 @@ export function useReorderDrag(onCommit) {
       const gap = contiguous && gaps.length ? Math.max(0, gaps[Math.min(from, gaps.length - 1)]) : 0;
       // Listen on the window, not the grip: a phone can drop pointer capture mid-drag, and any
       // scroll it manages to start cancels the pointer outright, so touchmove is blocked too
-      const pointerId = e.pointerId;
       const mine = (fn) => (ev) => { if (ev.pointerId === pointerId) fn(ev); };
       const move = mine((ev) => { active.current.pointerY = ev.clientY; place(); });
-      const up = mine(() => { haptic('medium'); finish(true); });
+      const up = mine(() => {
+        haptic('medium');
+        finish(true);
+        if (held) {
+          // The release of a held row is not a tap on it
+          const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+          window.addEventListener('click', stop, true);
+          setTimeout(() => window.removeEventListener('click', stop, true), 400);
+        }
+      });
       const cancel = mine(() => finish(false));
       const block = (ev) => ev.preventDefault();
       window.addEventListener('pointermove', move);
@@ -207,22 +215,49 @@ export function useReorderDrag(onCommit) {
         window.removeEventListener('pointercancel', cancel);
         document.removeEventListener('touchmove', block);
       };
-      active.current = { id, group, row, items, from, index: from, contiguous, slot: items[from].height + gap, scroller, startScroll: scroller.scrollTop, startY: e.clientY, pointerY: e.clientY, frame: 0, unlisten };
+      active.current = { id, group, row, items, from, index: from, contiguous, slot: items[from].height + gap, scroller, startScroll: scroller.scrollTop, startY: clientY, pointerY: clientY, frame: 0, unlisten };
       // Each moving row gets its own compositor layer, or a phone repaints the text every frame
       items.forEach((item, i) => { if (i !== from) Object.assign(item.el.style, { transition: 'transform .22s cubic-bezier(.2,.8,.2,1)', willChange: 'transform' }); });
       Object.assign(row.style, { position: 'relative', zIndex: 60, willChange: 'transform', transition: 'box-shadow .15s, background .15s', boxShadow: '0 16px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(129,140,248,.45)', background: '#1d2030', borderRadius: '12px', transform: 'scale(1.03)' });
       document.body.classList.add('lr-reordering');
       active.current.frame = requestAnimationFrame(tick);
       haptic('medium');
+      return true;
+  };
+
+  const gripProps = (id, group = 'default') => ({
+    onPointerDown: (e) => {
+      if (active.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (start(e.currentTarget, e.pointerId, e.clientY, id, group, false)) e.preventDefault();
     },
   });
 
-  useEffect(() => () => finish(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Touch: press and hold a row still for a moment to lift it, then drag. Moving first (a scroll,
+  // a sideways swipe) or letting go early cancels the hold, so taps and swipes work as before.
+  const hold = useRef(null);
+  const dropHold = () => { if (hold.current) { clearTimeout(hold.current.t); hold.current = null; } };
+  const holdProps = (id, group = 'default') => ({
+    onPointerDown: (e) => {
+      if (active.current || e.pointerType === 'mouse') return;
+      dropHold();
+      const target = e.currentTarget, pointerId = e.pointerId, x = e.clientX, y = e.clientY;
+      hold.current = { pointerId, x, y, t: setTimeout(() => { hold.current = null; start(target, pointerId, y, id, group, true); }, HOLD_MS) };
+    },
+    onPointerMove: (e) => {
+      const h = hold.current;
+      if (h && h.pointerId === e.pointerId && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) dropHold();
+    },
+    onPointerUp: dropHold,
+    onPointerCancel: dropHold,
+    onContextMenu: (e) => e.preventDefault(),
+  });
+
+  useEffect(() => () => { dropHold(); finish(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kept for callers: the drag styles itself now
   const rowClass = () => '';
 
-  return { gripProps, rowClass };
+  return { gripProps, holdProps, rowClass };
 }
 
 // Change history with Revert on every entry except the latest

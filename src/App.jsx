@@ -93,6 +93,7 @@ import VoiceNote from './components/VoiceNote';
 import { appendToNote } from './utils/voiceNote';
 import SymptomGraph from './components/SymptomGraph';
 import { isWellbeing, missingStarters, WELLBEING_LABELS } from './utils/wellbeing';
+import { CHECKIN_BLOCKS_KEY } from './utils/checkinBlocks';
 import SupplementGraph from './components/SupplementGraph';
 import AddFlow from './components/AddFlow';
 import Manage from './components/Manage';
@@ -275,7 +276,9 @@ function App() {
   // One-shot: Home's "Add symptom" / "Add supplement" opens the list in edit mode with its new
   // row's name field already open; the list clears this once it has opened the row.
   const [addFlow, setAddFlow] = useState(null);     // 'supplement' | 'symptom' | 'factor' | 'any' (asks which) | null: the step-by-step add
-  const [protocolTab, setProtocolTab] = useState('s'); // phone Supplements list: 's' supplements | 'f' other factors
+  const [protocolTab, setProtocolTab] = useState('s'); // Supplements list: 's' supplements | 'f' habits
+  const [symptomView, setSymptomView] = useState('symptoms'); // Tracking list: 'symptoms' | 'wellbeing'
+  const [checkinBlocks, setCheckinBlocks] = useLocalStorage(CHECKIN_BLOCKS_KEY, {}); // this device only
   const [itemPage, setItemPage] = useState(null);   // { kind, id }: one item's full-screen settings
 
   // Desktop mode
@@ -990,8 +993,8 @@ function App() {
         { label: 'Talk it through', onClick: () => openTalkMode() },
         { label: 'Rapid entry', onClick: () => setShowRapidEntry(true), primary: true },
       ],
-      onAdd: () => setAddFlow('symptom'),
-      addLabel: 'Add symptom',
+      onAdd: () => setAddFlow(symptomView === 'wellbeing' ? 'wellbeing' : 'symptom'),
+      addLabel: symptomView === 'wellbeing' ? 'Add wellbeing' : 'Add symptom',
     }
     : null;
 
@@ -1041,6 +1044,11 @@ function App() {
           setCalendarMonth={setCalendarMonth}
           appMode={appMode}
           setAppMode={setAppMode}
+          listTab={appMode === 'symptoms' ? symptomView : protocolTab === 'f' ? 'habits' : 'stack'}
+          onListTab={(tab) => {
+            if (tab === 'symptoms' || tab === 'wellbeing') { setSymptomView(tab); setAppMode('symptoms'); }
+            else { setProtocolTab(tab === 'habits' ? 'f' : 's'); setAppMode('stack'); }
+          }}
           showInsights={showInsights}
           setShowInsights={setShowInsights}
           slotRef={setNavSlot}
@@ -1191,6 +1199,8 @@ function App() {
                 onEditItem={(symptom) => setItemPage({ kind: 'symptom', id: symptom.id })}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 onFlareAnswer={addDayNote}
+                view={symptomView}
+                onView={setSymptomView}
                 editing={symptomEditMode}
                 setEditing={setSymptomEditMode}
                 keyboardEnabled={listKeyboardEnabled}
@@ -1218,7 +1228,7 @@ function App() {
             onRapidEntry={() => setShowRapidEntry(true)}
             onTalkMode={() => openTalkMode()}
             onProgress={() => setShowInsights(true)}
-            onSymptomList={() => openFromHome('symptoms')}
+            onSymptomList={() => { setSymptomView('symptoms'); openFromHome('symptoms'); }}
             onPills={() => setShowSimpleProtocol(true)}
             onFactors={() => { setProtocolTab('f'); openFromHome('stack'); }}
             onSupplementList={() => { setProtocolTab('s'); openFromHome('stack'); }}
@@ -1283,6 +1293,8 @@ function App() {
                 onEditItem={(symptom) => setItemPage({ kind: 'symptom', id: symptom.id })}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 onFlareAnswer={addDayNote}
+                view={symptomView}
+                onView={setSymptomView}
                 editing={symptomEditMode}
                 setEditing={setSymptomEditMode}
                 keyboardEnabled={listKeyboardEnabled}
@@ -1339,6 +1351,11 @@ function App() {
           inputEntries={inputEntries}
           setInputEntries={setInputEntries}
           setCopyToastMessage={setCopyToastMessage}
+          checkinBlocks={checkinBlocks}
+          stackItems={liveStackItems}
+          setStackItems={setStackItems}
+          stackEntries={stackEntries}
+          setStackEntries={setStackEntries}
           onSelectDate={selectDate}
           onAdvanced={() => toList('symptoms')}
           onHome={isDesktop ? undefined : goHome}
@@ -1378,6 +1395,7 @@ function App() {
           .sort((a, b) => (b.deleted - a.deleted) || a.item.name.localeCompare(b.item.name));
         return (
           <Manage
+            checkin={{ blocks: checkinBlocks, setBlocks: setCheckinBlocks, periods: timePeriods }}
             counts={{
               symptoms: liveSymptoms.filter((x) => x.active && !isWellbeing(x)).length,
               wellbeing: liveSymptoms.filter((x) => x.active && isWellbeing(x)).length,
@@ -1392,8 +1410,8 @@ function App() {
             hidden={hidden}
             onRestore={(m) => bringBackItem(m.kind, m.item)}
             on={{
-              symptoms: done(() => openFromHome('symptoms')),
-              wellbeing: done(() => openFromHome('symptoms')),
+              symptoms: done(() => { setSymptomView('symptoms'); openFromHome('symptoms'); }),
+              wellbeing: done(() => { setSymptomView('wellbeing'); openFromHome('symptoms'); }),
               addSymptom: done(() => setAddFlow('symptom')),
               addWellbeing: done(() => setAddFlow('wellbeing')),
               supplements: done(() => { setProtocolTab('s'); openFromHome('stack'); }),

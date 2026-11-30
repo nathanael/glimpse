@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CloseButton, useRiseIn, useDragDismiss } from './overlay';
 import { daysUntilPurge } from '../utils/softDelete';
 import { FACTORS_LABEL } from '../utils/labels';
+import { BLOCKS, blocksFor, toggleBlock } from '../utils/checkinBlocks';
 import './manage.css';
 
 const KIND_LABEL = { symptom: 'Symptom', wellbeing: 'Wellbeing', supplement: 'Supplement', factor: 'Habit' };
@@ -27,20 +28,49 @@ function Row({ row }) {
   );
 }
 
-export default function Manage({ counts, hidden, onRestore, on, onClose }) {
+// Check-in page (design C3): which blocks the check-in asks, per time period, in the order it asks
+function CheckinBlocks({ blocks, setBlocks, periods, counts }) {
+  const [period, setPeriod] = useState(() => (periods.length > 1 && new Date().getHours() < 12 ? periods[0].id : periods[periods.length - 1].id));
+  const on = blocksFor(blocks, period);
+  const sub = { symptoms: `${counts.symptoms} items`, wellbeing: `${counts.wellbeing} items`, habits: `${counts.habits} items`, supplements: 'Did you take these? Only what is unchecked' };
+  let n = 0;
+  return (
+    <div className="mg-body">
+      {periods.length > 1 && (
+        <div className="mg-seg" role="group" aria-label="Check-in">
+          {periods.map((p) => <button key={p.id} type="button" className={p.id === period ? 'on' : ''} onClick={() => setPeriod(p.id)}>{p.id === 'morning' ? 'Morning' : p.id === 'evening' ? 'Evening' : p.label}</button>)}
+        </div>
+      )}
+      {BLOCKS.map((b) => {
+        const yes = !!on[b.id];
+        if (yes) n += 1;
+        return (
+          <button key={b.id} type="button" className={`mg-blk${yes ? ' on' : ''}`} style={{ '--c': b.color }} aria-pressed={yes} onClick={() => setBlocks(toggleBlock(blocks, period, b.id))}>
+            <span className="mg-num">{yes ? n : ''}</span>
+            <span className="mg-t"><b>{b.id === 'habits' ? FACTORS_LABEL : b.label}</b><small>{sub[b.id]}</small></span>
+          </button>
+        );
+      })}
+      <p className="mg-note">Tap to add or remove. Each list also has its own Hide.</p>
+    </div>
+  );
+}
+
+export default function Manage({ counts, hidden, onRestore, on, onClose, checkin }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   const drag = useDragDismiss(rootRef, onClose);
-  const [page, setPage] = useState('main');   // 'main' | 'hidden'
+  const [page, setPage] = useState('main');   // 'main' | 'hidden' | 'checkin'
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') (page === 'hidden' ? setPage('main') : onClose()); };
+    const onKey = (e) => { if (e.key === 'Escape') (page !== 'main' ? setPage('main') : onClose()); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
   const groups = [
     { name: 'Track', rows: [
+      ...(checkin ? [{ n: 'Check-in', sub: 'What it asks, morning and evening', c: '#a78bfa', open: () => setPage('checkin') }] : []),
       { n: 'Symptoms', sub: 'Lower is better', count: counts.symptoms, c: '#fb7185', open: on.symptoms, add: on.addSymptom, addLabel: 'Add a symptom' },
       { n: 'Wellbeing', sub: 'Higher is better', count: counts.wellbeing, c: '#4ade80', open: on.wellbeing, add: on.addWellbeing, addLabel: 'Add wellbeing' },
     ] },
@@ -59,16 +89,18 @@ export default function Manage({ counts, hidden, onRestore, on, onClose }) {
   return (
     <div className="mg" ref={rootRef} role="dialog" aria-label="Manage">
       <div className="mg-top" {...drag}>
-        {page === 'hidden' && (
+        {page !== 'main' && (
           <button type="button" className="mg-back" aria-label="Back to Manage" onClick={() => setPage('main')}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
         )}
-        <h1>{page === 'hidden' ? 'Hidden & deleted' : 'Manage'}</h1>
+        <h1>{page === 'hidden' ? 'Hidden & deleted' : page === 'checkin' ? 'Check-in' : 'Manage'}</h1>
         <CloseButton onClick={onClose} />
       </div>
 
-      {page === 'main' ? (
+      {page === 'checkin' ? (
+        <CheckinBlocks {...checkin} counts={counts} />
+      ) : page === 'main' ? (
         <div className="mg-body">
           {groups.map((g) => (
             <div key={g.name} className="mg-g">

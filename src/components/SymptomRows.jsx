@@ -60,6 +60,8 @@ export default function SymptomRows({
   onEditItem,         // mobile: a row's swipe Edit opens the item's full-screen page
   dayNote,            // the viewed day's note text: the flare question is asked once per day
   onFlareAnswer,      // (line) => void: the answer, added to that day's note
+  view = 'all',       // 'symptoms' | 'wellbeing' | 'all': which list this screen shows
+  onView,             // mobile: (view) => void, the Symptoms | Wellbeing tabs
 }) {
   const dateKey = getDateKey(selectedDate);
   const rootRef = useRef(null);
@@ -100,13 +102,13 @@ export default function SymptomRows({
 
   // What is on screen, in on-screen order. Rating, arrows and hover all walk this list.
   // Symptoms (in the person's groups when grouped), then wellbeing signals in a section of their own
-  const symptomList = useMemo(() => activeSymptoms.filter((s) => !isWellbeing(s)), [activeSymptoms]);
-  const wellbeingList = useMemo(() => activeSymptoms.filter(isWellbeing), [activeSymptoms]);
+  const symptomList = useMemo(() => (view === 'wellbeing' ? [] : activeSymptoms.filter((s) => !isWellbeing(s))), [activeSymptoms, view]);
+  const wellbeingList = useMemo(() => (view === 'symptoms' ? [] : activeSymptoms.filter(isWellbeing)), [activeSymptoms, view]);
   const sections = useMemo(() => {
     const out = grouped
       ? groupSymptoms(symptomList).map((sec) => ({ ...sec, key: sec.name ?? '', label: sec.name ?? 'Ungrouped', color: groupColor(sec.name), head: true }))
       : symptomList.length ? [{ name: undefined, rows: symptomList, key: '__symptoms', label: 'Symptoms', color: SYMPTOMS_COLOR, head: wellbeingList.length > 0 }] : [];
-    if (wellbeingList.length) out.push({ name: undefined, wellbeing: true, rows: wellbeingList, key: '__wellbeing', label: 'Wellbeing', color: WELLBEING_COLOR, head: true });
+    if (wellbeingList.length) out.push({ name: undefined, wellbeing: true, rows: wellbeingList, key: '__wellbeing', label: 'Wellbeing', color: WELLBEING_COLOR, head: view === 'all' }); // on its own list it needs no header
     return out;
   }, [grouped, symptomList, wellbeingList]);
   const rows = useMemo(
@@ -418,7 +420,7 @@ export default function SymptomRows({
     }
   };
 
-  const { gripProps, rowClass: dragClass } = useReorderDrag(commitReorder);
+  const { gripProps, holdProps, rowClass: dragClass } = useReorderDrag(commitReorder);
 
   // Group menu on every edit row: groups in use, unused defaults, New group…, Ungrouped
   const renderGroupSelect = (symptom) => (namingFor === symptom.id ? (
@@ -735,10 +737,10 @@ export default function SymptomRows({
     <>
       {adding ? (
         <div className="lr-row lr-add lr-addline">
-          <DraftInput className="lr-input name" value="" placeholder="New symptom name" autoFocus onCommit={addSymptom} onAbandon={() => setAdding(false)} />
+          <DraftInput className="lr-input name" value="" placeholder={view === 'wellbeing' ? 'New wellbeing signal' : 'New symptom name'} autoFocus onCommit={(v) => addSymptom(v, view === 'wellbeing' ? WELLBEING : undefined)} onAbandon={() => setAdding(false)} />
         </div>
       ) : (
-        <div className="lr-row lr-add lr-addline" onClick={() => setAdding(true)}>+ Add symptom</div>
+        <div className="lr-row lr-add lr-addline" onClick={() => setAdding(true)}>{view === 'wellbeing' ? '+ Add wellbeing signal' : '+ Add symptom'}</div>
       )}
       {hiddenSymptoms.length > 0 && (
         <>
@@ -759,8 +761,14 @@ export default function SymptomRows({
     <div ref={rootRef} className={rootClass} style={rootStyle}>
       {bar}
       {flareCard}
-      {activeSymptoms.length === 0 ? (
-        hiddenMatches.length ? null : <>{<div className="lr-empty">{symptomSearch ? `No symptoms match "${symptomSearch}"` : (isDesktop ? 'Nothing tracked yet.' : 'Nothing tracked yet. Tap + to add a symptom.')}</div>}{isDesktop && desktopExtras}</>
+      {!isDesktop && onView && (
+        <div className="lr-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={view !== 'wellbeing'} className={view !== 'wellbeing' ? 'on' : ''} onClick={() => onView('symptoms')}>Symptoms</button>
+          <button type="button" role="tab" aria-selected={view === 'wellbeing'} className={view === 'wellbeing' ? 'on' : ''} onClick={() => onView('wellbeing')}>Wellbeing</button>
+        </div>
+      )}
+      {symptomList.length + wellbeingList.length === 0 ? (
+        hiddenMatches.length ? null : <>{<div className="lr-empty">{symptomSearch ? `Nothing matches "${symptomSearch}"` : view === 'wellbeing' ? (isDesktop ? 'No wellbeing signals yet.' : 'No wellbeing signals yet. Tap + to add one.') : (isDesktop ? 'Nothing tracked yet.' : 'Nothing tracked yet. Tap + to add a symptom.')}</div>}{isDesktop && desktopExtras}</>
       ) : (
         <>
           {!isDesktop && hasGroups && groupByControl}
@@ -791,7 +799,9 @@ export default function SymptomRows({
             // Until this slot is rated, outline the value picked last time
             const lastSeverity = open && !current ? getLastSeverity(entries, symptom.id, focus.period, selectedDate) : null;
             return (
-              <SwipeRow key={symptom.id} actions={swipeActions(symptom)}>
+              <SwipeRow key={symptom.id} actions={swipeActions(symptom)}
+                hold={isDesktop || symptomSearch ? undefined : holdProps(symptom.id, isWellbeing(symptom) ? WELLBEING : 'default')}
+                rowProps={isDesktop || symptomSearch ? undefined : { 'data-reorder-id': symptom.id, 'data-reorder-group': isWellbeing(symptom) ? WELLBEING : 'default' }}>
               <div
                 className={`lr-row lr-cols ${open ? 'open' : ''} ${done ? 'done' : ''}`}
                 // Desktop: the row under the mouse is the selected row. Uses mousemove, not mouseenter, so rows

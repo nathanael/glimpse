@@ -11,6 +11,11 @@ import { isWellbeing, colorIndex, WELLBEING_LABELS } from '../utils/wellbeing';
 import DayBar from './DayBar';
 import { trackingDayStatus } from '../utils/dayStatus';
 import { factorKey, isAnswered, isYes, isNo, countOf, noEntry, yesEntry, dailyFactors, factorPeriodId, amountLabel } from '../utils/dailyFactors';
+import { isScheduledForDate } from '../utils/helpers';
+import { blocksFor, asksSupplements } from '../utils/checkinBlocks';
+import SimpleProtocol from './SimpleProtocol';
+
+const ASKED_Y_KEY = 'symptomTracker_askedYesterdayPills';
 
 // Full-screen, one-symptom-at-a-time logging. Rating jumps to the next unlogged symptom;
 // finishing a period offers the other one, then closes with confetti. Once a day (the last
@@ -27,6 +32,11 @@ export default function RapidEntry({
   inputEntries = {},
   setInputEntries,
   setCopyToastMessage,
+  checkinBlocks,       // per period: which of Symptoms, Wellbeing, Habits, Supplements it asks
+  stackItems = [],     // the Supplements block: a last step with the day's unchecked pills
+  setStackItems,
+  stackEntries = {},
+  setStackEntries,
   onSelectDate,  // (date): the day chips move the day being logged
   onAdvanced,    // the switch: the Advanced Tracking list
   onHome,
@@ -41,12 +51,15 @@ export default function RapidEntry({
   // A factor card answers for its own day (`_day`): today's in the last period, and in the
   // earlier period (AM) yesterday's, for any factor yesterday left unanswered.
   const factorEntry = (item, dk = dateKey) => inputEntries[factorKey(item._day || dk, item.id)];
-  const listFor = (periodId) => [
-    ...queue.listFor(symptoms, periodId),
-    ...(periodId === factorPeriod
-      ? factors.map((f) => ({ ...f, _factor: true }))
-      : factors.filter((f) => !isAnswered(inputEntries[factorKey(prevKey, f.id)])).map((f) => ({ ...f, _factor: true, _day: prevKey }))),
-  ];
+  const listFor = (periodId) => {
+    const on = blocksFor(checkinBlocks, periodId);
+    return [
+      ...queue.listFor(symptoms, periodId).filter((s) => (isWellbeing(s) ? on.wellbeing : on.symptoms)),
+      ...(!on.habits ? [] : periodId === factorPeriod
+        ? factors.map((f) => ({ ...f, _factor: true }))
+        : factors.filter((f) => !isAnswered(inputEntries[factorKey(prevKey, f.id)])).map((f) => ({ ...f, _factor: true, _day: prevKey }))),
+    ];
+  };
   const loggedOn = (item, periodId, dk = dateKey) =>
     item._factor ? isAnswered(factorEntry(item, dk)) : !!entries[queue.entryKey(dk, item.id, periodId)];
   const leftIn = (periodId, dk = dateKey) => listFor(periodId).filter((i) => !loggedOn(i, periodId, dk)).length;
@@ -115,6 +128,29 @@ export default function RapidEntry({
   // Next unlogged symptom after `from`, wrapping; -1 when everything else is logged
   const nextUnlogged = (from, skipId) => queue.nextUnlogged(list, isLogged, from, skipId);
 
+  // The Supplements block: after the last item, the Pills list with only what's unchecked.
+  // Yesterday's comes first when nothing was checked at all that day.
+  const [askDays, setAskDays] = useState(null);
+  const pillDays = () => {
+    if (!setStackEntries) return [];
+    const dueOn = (dk) => stackItems.filter((i) => i.active && isScheduledForDate(i.schedule, new Date(`${dk}T12:00:00`)));
+    const days = [];
+    const yDue = dueOn(prevKey);
+    let askedY = null;
+    try { askedY = localStorage.getItem(ASKED_Y_KEY); } catch { /* private mode */ }
+    if (askedY !== prevKey && asksSupplements(checkinBlocks, timePeriods) && yDue.length && !yDue.some((i) => stackEntries[`${prevKey}-${i.id}`])) {
+      days.push(prevKey);
+      try { localStorage.setItem(ASKED_Y_KEY, prevKey); } catch { /* private mode */ }  // asked once, not at every check-in
+    }
+    if (blocksFor(checkinBlocks, period).supplements && dueOn(dateKey).some((i) => !stackEntries[`${dateKey}-${i.id}`])) days.push(dateKey);
+    return days;
+  };
+  const wrapUp = () => {
+    const days = pillDays();
+    if (days.length) setAskDays(days);
+    else onClose();
+  };
+
   const finish = () => {
     if (otherIncomplete) {
       setDone(true);
@@ -123,7 +159,7 @@ export default function RapidEntry({
     confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     setCopyToastMessage('✓ All logged!');
     setTimeout(() => setCopyToastMessage(''), 3000);
-    onClose();
+    wrapUp();
   };
 
   // Crossing between today's items and yesterday's (AM habits) plays a zigzag "going back in
@@ -263,6 +299,22 @@ export default function RapidEntry({
     </div>
   );
 
+  if (askDays?.length) {
+    return (
+      <SimpleProtocol
+        key={askDays[0]}
+        ask
+        stackItems={stackItems}
+        setStackItems={setStackItems}
+        stackEntries={stackEntries}
+        setStackEntries={setStackEntries}
+        selectedDate={new Date(`${askDays[0]}T12:00:00`)}
+        instant
+        onClose={() => (askDays.length > 1 ? setAskDays(askDays.slice(1)) : onClose())}
+      />
+    );
+  }
+
   if (done || !current) {
     return (
       <div className="re" ref={rootRef}>
@@ -274,7 +326,7 @@ export default function RapidEntry({
             <p>{formatDate(selectedDate)} · {list.length} of {list.length}</p>
             <div className="re-done-actions">
               {otherIncomplete && <button className="dn-btn primary" onClick={() => switchPeriod(otherIncomplete.id)}>Continue to {otherIncomplete.label} · {otherIncomplete.left} left</button>}
-              <button className={`dn-btn ${otherIncomplete ? '' : 'primary'}`} onClick={onClose}>Done</button>
+              <button className={`dn-btn ${otherIncomplete ? '' : 'primary'}`} onClick={wrapUp}>Done</button>
               <button className="dn-btn ghost" onClick={startOver}>Start {periodLabel} over</button>
             </div>
           </div>

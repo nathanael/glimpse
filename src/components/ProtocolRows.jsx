@@ -145,9 +145,9 @@ export default function ProtocolRows({
   }, [dueItems, factors]);
   const navRows = useMemo(
     () => (isDesktop
-      ? [...deskSections.supp, ...deskSections.life].map((r) => ({ id: r.item.id, kind: r.kind }))
+      ? (tab === 'f' ? deskSections.life : deskSections.supp).map((r) => ({ id: r.item.id, kind: r.kind }))
       : [...dueItems.map((i) => ({ id: i.id, kind: 'supplement' })), ...factors.map((i) => ({ id: i.id, kind: 'factor' }))]),
-    [isDesktop, deskSections, dueItems, factors]
+    [isDesktop, deskSections, dueItems, factors, tab]
   );
 
   useEffect(() => {
@@ -343,7 +343,7 @@ export default function ProtocolRows({
     if (group === 'supplement') setStackItems(apply); else setInputItems(apply);
     haptic('medium');
   };
-  const { gripProps, rowClass: dragClass } = useReorderDrag(commitReorder);
+  const { gripProps, holdProps, rowClass: dragClass } = useReorderDrag(commitReorder);
 
   const summaryOf = (item, kind) => {
     if (kind === 'supplement') return formatSchedule(item.schedule) || 'Daily';
@@ -569,7 +569,9 @@ export default function ProtocolRows({
   };
 
   const renderSupplementRow = (item, due) => (
-    <SwipeRow key={item.id} actions={swipeActions(item, 'supplement')}>{renderSupplementRowInner(item, due)}</SwipeRow>
+    <SwipeRow key={item.id} actions={swipeActions(item, 'supplement')}
+      hold={isDesktop || search ? undefined : holdProps(item.id, 'supplement')}
+      rowProps={isDesktop || search ? undefined : { 'data-reorder-id': item.id, 'data-reorder-group': 'supplement' }}>{renderSupplementRowInner(item, due)}</SwipeRow>
   );
   const renderSupplementRowInner = (item, due) => {
     const entry = stackEntries[`${dateKey}-${item.id}`];
@@ -624,7 +626,9 @@ export default function ProtocolRows({
   };
 
   const renderFactorRow = (item) => (
-    <SwipeRow key={item.id} actions={swipeActions(item, 'factor')}>{renderFactorRowInner(item)}</SwipeRow>
+    <SwipeRow key={item.id} actions={swipeActions(item, 'factor')}
+      hold={isDesktop || search ? undefined : holdProps(item.id, 'factor')}
+      rowProps={isDesktop || search ? undefined : { 'data-reorder-id': item.id, 'data-reorder-group': 'factor' }}>{renderFactorRowInner(item)}</SwipeRow>
   );
   const renderFactorRowInner = (item) => {
     const raw = inputEntries[`${dateKey}-${item.id}`];
@@ -713,7 +717,7 @@ export default function ProtocolRows({
       {showS && !isDesktop && otherItems.map((item) => renderSupplementRow(item, false))}
       {showF && !isDesktop && factors.length === 0 && !(search && hiddenMatches.length) && <div className="lr-empty">{search ? `Nothing matches "${search}"` : 'No factors yet.'}</div>}
       {showF && !isDesktop && factors.map(renderFactorRow)}
-      {isDesktop && [['supp', 'SUPPLEMENTS', 'taken'], ['life', 'DIET AND LIFESTYLE', isToday ? 'today' : 'logged']].map(([sec, title, word]) => {
+      {isDesktop && [['supp', 'SUPPLEMENTS', 'taken'], ['life', FACTORS_LABEL.toUpperCase(), isToday ? 'today' : 'logged']].filter(([sec]) => (tab === 'f' ? sec === 'life' : sec === 'supp')).map(([sec, title, word]) => {
         const rows = deskSections[sec];
         const done = rows.filter(deskDone).length;
         const untakenSupps = rows.some((r) => r.kind === 'supplement' && !deskDone(r));
@@ -723,7 +727,7 @@ export default function ProtocolRows({
               <b>{title}</b> {done} of {rows.length} {word}
               {sec === 'supp' && untakenSupps && <button type="button" className="lr-secact" onClick={onCheckAll}>Check all</button>}
             </div>
-            {rows.length === 0 && <div className="lr-fold lr-hintline">{search ? `Nothing matches "${search}"` : sec === 'supp' ? 'No supplements yet. Add one below.' : 'Foods, habits and activities to check off each day. Add one below, or drag one here.'}</div>}
+            {rows.length === 0 && <div className="lr-fold lr-hintline">{search ? `Nothing matches "${search}"` : sec === 'supp' ? 'No supplements yet. Add one below.' : 'Foods, habits and activities to check off each day. Add one below.'}</div>}
             {rows.map((r) => (r.kind === 'supplement' ? renderSupplementRow(r.item, true) : renderFactorRow(r.item)))}
             {sec === 'supp' ? renderMore(otherItems, upSupps) : renderMore([], upFactors)}
             {renderAddRow(sec === 'supp' ? 'supplement' : 'factor', sec === 'supp' ? 'Add supplement' : 'Add item')}

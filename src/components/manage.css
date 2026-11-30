@@ -22,3 +22,17 @@
 .mg-h .mg-t { flex: 1; }
 .mg-bring { flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #1a1530; color: #ddd6fe; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(167,139,250,.3); }
 .mg-empty { margin: 40px 0; text-align: center; color: #8b93a1; font-size: 15px; }
+
+/* Check-in page (C3): Morning | Evening, then the four blocks in the order they are asked */
+.mg-seg { display: flex; gap: 4px; padding: 4px; margin-top: 6px; border-radius: 14px; background: #121417; }
+.mg .mg-seg button { flex: 1; height: 44px; border: 0; border-radius: 10px; background: none; color: #9ca3af; font-size: 15px; font-weight: 600; }
+.mg .mg-seg button.on { background: #f3f4f6; color: #0b0c0e; }
+.mg-blk { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 0 18px; border: 0; border-radius: 16px; background: #121417; color: #f3f4f6; text-align: left; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.mg-blk:first-of-type { margin-top: 10px; }
+.mg-blk.on { background: color-mix(in srgb, var(--c) 12%, #121417); box-shadow: inset 0 0 0 1.5px var(--c); }
+.mg-blk:not(.on) b { color: #9ca3af; }
+.mg-blk:active { transform: scale(.98); }
+.mg-num { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 15px; font-weight: 700; background: rgba(255,255,255,.06); color: #6b7280; }
+.mg-blk.on .mg-num { background: var(--c); color: #0b0c0e; }
+.mg-blk .mg-t small { white-space: normal; }
+.mg-note { margin: 8px 6px 0; font-size: 13px; color: #8b93a1; text-align: center; }

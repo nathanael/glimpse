@@ -3,9 +3,13 @@ import './desktopNav.css';
 import { formatDate } from '../utils/helpers';
 
 // Sleep (only once Garmin nights exist) sits before Progress, which is always last
+// The four lists each have a tab of their own: Symptoms and Wellbeing (Tracking), Habits and
+// Supplements (Protocol)
 const tabsFor = (sleepAvailable) => [
-  { id: 'symptoms', label: 'Tracking' },
-  { id: 'stack', label: 'Protocol' },
+  { id: 'symptoms', label: 'Symptoms' },
+  { id: 'wellbeing', label: 'Wellbeing' },
+  { id: 'habits', label: 'Habits' },
+  { id: 'stack', label: 'Supplements' },
   ...(sleepAvailable ? [{ id: 'sleep', label: 'Sleep' }] : []),
   { id: 'insights', label: 'Progress' },
 ];
@@ -45,6 +49,8 @@ export default function DesktopToolbar({
   // Tab state
   appMode,
   setAppMode,
+  listTab,      // 'symptoms' | 'wellbeing' | 'habits' | 'stack': which list is showing
+  onListTab,
   showInsights,
   setShowInsights,
   // The active view portals its scope + actions into this node
@@ -70,8 +76,9 @@ export default function DesktopToolbar({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const isToday = selectedDate.toDateString() === new Date().toDateString();
-  const activeTab = showSleep ? 'sleep' : showInsights ? 'insights' : appMode === 'symptoms' ? 'symptoms' : 'stack';
-  const timeline = activeTab === 'stack' && showPlan;
+  const activeTab = showSleep ? 'sleep' : showInsights ? 'insights' : (listTab || (appMode === 'symptoms' ? 'symptoms' : 'stack'));
+  const mode = activeTab === 'wellbeing' ? 'symptoms' : activeTab === 'habits' ? 'stack' : activeTab;  // the app mode behind the tab
+  const timeline = mode === 'stack' && showPlan;
 
   const handleTabClick = (tab) => {
     onCloseSettings?.();
@@ -82,7 +89,7 @@ export default function DesktopToolbar({
       setShowInsights(true);
     } else {
       setShowInsights(false);
-      setAppMode(tab);
+      if (onListTab) onListTab(tab); else setAppMode(tab);
     }
   };
 
@@ -98,8 +105,8 @@ export default function DesktopToolbar({
   const relativeLabel = formatDate(selectedDate);
   const fullDate = selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   // A day only matters on the two daily lists; the timeline, Progress and Sleep carry their own range
-  const showDay = !settingsOpen && !editing && !timeline && (activeTab === 'symptoms' || activeTab === 'stack');
-  const dayList = !settingsOpen && !editing && !timeline && (activeTab === 'symptoms' || activeTab === 'stack');
+  const showDay = !settingsOpen && !editing && !timeline && (mode === 'symptoms' || mode === 'stack');
+  const dayList = !settingsOpen && !editing && !timeline && (mode === 'symptoms' || mode === 'stack');
   const item = (label, fn, cls = '') => (
     <button role="menuitem" className={cls} onClick={() => { setMenuOpen(false); fn(); }}>{label}</button>
   );
@@ -152,7 +159,7 @@ export default function DesktopToolbar({
         <div className="dn-slot" ref={slotRef} />
 
         <div className="dn-right">
-          {activeTab === 'stack' && !settingsOpen && !editing && (
+          {mode === 'stack' && !settingsOpen && !editing && (
             <div className="dn-seg sm" role="group" aria-label="Protocol view">
               <button className={timeline ? '' : 'on'} onClick={() => setShowPlan(false)}>Today</button>
               <button className={timeline ? 'on' : ''} onClick={() => setShowPlan(true)}>Timeline</button>
@@ -173,9 +180,9 @@ export default function DesktopToolbar({
             </button>
             {menuOpen && (
               <div className="dn-menu" role="menu">
-                {dayList && activeTab === 'stack' && onMatchYesterday && item('Match yesterday', onMatchYesterday)}
+                {dayList && mode === 'stack' && onMatchYesterday && item('Match yesterday', onMatchYesterday)}
                 {dayList && onClearDay && item('Clear day', onClearDay)}
-                {dayList && activeTab === 'symptoms' && onArrange && item('Arrange list and groups', onArrange)}
+                {dayList && mode === 'symptoms' && onArrange && item('Arrange list and groups', onArrange)}
                 {dayList && <hr />}
                 {item(`Copy last ${copyDays} days for AI`, onCopyData)}
                 {item(settingsOpen ? 'Close settings' : 'Settings', onOpenSettings)}

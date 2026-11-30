@@ -101,3 +101,8 @@
 .sck-units { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 16px; }
 .sck .sck-units button { height: 40px; min-width: 52px; padding: 0 12px; border: 0; border-radius: 12px; background: #1b1e22; color: #cbd5e1; font-size: 14px; font-weight: 600; }
 .sck .sck-units button.on { background: #f3f4f6; color: #0b0c0e; }
+
+/* The check-in's last step: Show all | Done side by side */
+.sck-foot.ask { flex-direction: row; }
+.sck-foot.ask .sck-full { flex: 1; }
+.sck .sck-full.go { color: #f3f4f6; }
