@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { niceStep, doseRange, doseAt, usualDoses, adHocChoices, fmtDose } from '../doseSlider';
+import { niceStep, doseRange, doseAt, snapPoints, usualDoses, adHocChoices, fmtDose } from '../doseSlider';
 
 describe('doseSlider', () => {
   it('picks steps that suit the dose', () => {
@@ -13,11 +13,20 @@ describe('doseSlider', () => {
     expect(doseRange(200)).toEqual({ step: 10, min: 20, max: 400 });
   });
   it('snaps, sticks at the usual dose and flags the end zones', () => {
-    expect(doseAt(200, 207)).toEqual({ dose: 200, over: null });
-    expect(doseAt(200, 254)).toEqual({ dose: 250, over: null });
-    expect(doseAt(200, 420)).toEqual({ dose: 400, over: null });
-    expect(doseAt(200, 470)).toEqual({ dose: 400, over: 'hi' });
-    expect(doseAt(200, -45)).toEqual({ dose: 20, over: 'lo' });
+    expect(doseAt(200, 207)).toEqual({ dose: 200, over: null, snap: true });
+    expect(doseAt(200, 254)).toEqual({ dose: 250, over: null, snap: false });
+    expect(doseAt(200, 420)).toEqual({ dose: 400, over: null, snap: false });
+    expect(doseAt(200, 470)).toEqual({ dose: 400, over: 'hi', snap: false });
+    expect(doseAt(200, -45)).toEqual({ dose: 20, over: 'lo', snap: false });
+  });
+  it('clicks into a couple of round doses', () => {
+    expect(snapPoints(75, 'mg')).toEqual([50, 100, 150]);
+    expect(snapPoints(500, 'mg')).toEqual([250, 500, 750, 1000]);
+    expect(snapPoints(1, 'g')).toEqual([0.5, 1, 1.5, 2]);
+    expect(snapPoints(3, 'caps')).toEqual([2, 4, 6]);
+    expect(doseAt(75, 53, 'mg')).toEqual({ dose: 50, over: null, snap: true });
+    expect(doseAt(75, 60, 'mg')).toEqual({ dose: 60, over: null, snap: false });
+    expect(doseAt(500, 280, 'mg').dose).toBe(250);
   });
   it('uses the median logged dose', () => {
     const items = [{ id: 'a', unit: 'mg', defaultDose: 0 }, { id: 'b', unit: 'IU' }];

@@ -3,8 +3,9 @@
 // Drag a row left or right to set the dose (10% to 200% of the usual dose, in steps that suit its
 // size); letting go marks it taken. The dose shows big on the row and in the top bar, where the
 // finger can't hide it. Past either end of the range is an "other dose" zone: letting go there
-// asks for a typed amount. Tapping a row opens the same control as a big dial; the check on the
-// right takes it or not.
+// asks for a typed amount. The slider clicks into the usual dose and a couple of round doses
+// (snapPoints). Tapping a row opens the same control as a big dial: the dose set there is saved
+// only by its Take button. The check on the right takes it or not.
 //
 // The + bottom right logs something off the daily list: it opens on the supplements most often
 // taken or switched on and off (no keyboard until the search field is tapped); typing a name that
@@ -17,7 +18,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDateKey, isScheduledForDate, haptic, formatDate, createHistoryEntry } from '../utils/helpers';
 import { makeId } from '../utils/listHelpers';
-import { usualDoses, adHocChoices, doseAt, dosePos, doseRange, fmtDose } from '../utils/doseSlider';
+import { usualDoses, adHocChoices, doseAt, dosePos, doseRange, snapPoints, fmtDose } from '../utils/doseSlider';
 import { primeKeyboard } from '../utils/primeKeyboard';
 import { UNITS } from './AddFlow';
 import './simpleProtocol.css';
@@ -57,7 +58,9 @@ export default function SimpleProtocol({
   const dragDismiss = useDragDismiss(rootRef, onClose);
 
   const [drag, setDrag] = useState(null);       // { id, dose, over } while a finger drags a dose
-  const [dialId, setDialId] = useState(null);   // the row opened as a dial
+  const [dialId, setDialIdRaw] = useState(null);   // the row opened as a dial
+  const [dialDose, setDialDose] = useState(null);  // the dose set on the dial, saved only by Take
+  const setDialId = (id) => { setDialIdRaw(id); setDialDose(null); };
   const [other, setOther] = useState(null);     // { id } or { name } (a new one): typing a dose
   const [typed, setTyped] = useState('');
   const [newUnit, setNewUnit] = useState('mg');
@@ -140,15 +143,16 @@ export default function SimpleProtocol({
       }
       const { min, max } = doseRange(d.usual);
       // The whole range spans 60% of the row, so both ends (and past them) are in thumb reach
-      const res = doseAt(d.usual, d.start + ((e.clientX - d.x) / (d.w * 0.6)) * (max - min));
-      const { dose } = res;
+      const res = doseAt(d.usual, d.start + ((e.clientX - d.x) / (d.w * 0.6)) * (max - min), item.unit);
+      const { dose, snap } = res;
       let { over } = res;
       // At an end with the finger near the screen edge counts as past it too
       const edge = 44, vw = window.innerWidth || 0;
       if (!over && dose >= max && e.clientX > vw - edge) over = 'hi';
       if (!over && dose <= min && e.clientX < edge) over = 'lo';
       if (dose !== d.dose || over !== d.over) {
-        if (dose !== d.dose || (over && !d.over)) haptic('light');
+        // Landing on the usual dose or a round one clicks harder
+        if (dose !== d.dose || (over && !d.over)) haptic(snap && dose !== d.dose ? 'medium' : 'light');
         d.dose = dose; d.over = over;
         setDrag({ id: item.id, dose, over });
       }
@@ -240,15 +244,20 @@ export default function SimpleProtocol({
   if (dialItem) {
     const usual = usualOf(dialItem);
     const live = drag?.id === dialItem.id;
-    const v = live ? drag.dose : doseOf(dialItem);
+    const saved = doseOf(dialItem);
+    const set = dialDose ?? saved;
+    const v = live ? drag.dose : set;
     const over = live && drag.over;
     const on = !!entryOf(dialItem.id);
+    // Taken at this dose already: the button untakes it. Otherwise it takes (or re-saves) the dial's dose.
+    const done = on && set === saved;
     const { step, min, max } = doseRange(usual);
+    const snaps = snapPoints(usual, dialItem.unit);
     const n = Math.round((max - min) / step), every = Math.max(1, Math.round(n / 40));
     const ticks = [];
     for (let k = 0; k <= n; k += every) {
       const tv = min + k * step;
-      ticks.push(<i key={k} className={Math.abs(tv - usual) < step / 2 ? 'm' : k % (5 * every) === 0 ? 'mj' : ''} style={{ left: pct(k / n) }} />);
+      ticks.push(<i key={k} className={Math.abs(tv - usual) < step / 2 ? 'm' : snaps.some((p) => Math.abs(tv - p) < step / 2) ? 'mj' : ''} style={{ left: pct(k / n) }} />);
     }
     dial = (
       <>
@@ -259,14 +268,23 @@ export default function SimpleProtocol({
             type="button"
             className={`sck-pad${over ? ' ovr' : ''}`}
             aria-label="Drag left or right to set the dose"
-            {...dragProps(dialItem, { start: doseOf(dialItem), onDose: (dose) => take(dialItem.id, dose), live: true })}
+            {...dragProps(dialItem, { start: set, onDose: (dose) => setDialDose(dose), live: true })}
           >
             <span className="sck-big">{over ? 'Other dose' : <>{fmtDose(v)}<small>{dialItem.unit}</small></>}</span>
             <span className="sck-pc">{over ? 'Choose a different dose' : `Usual ${fmtDose(usual)} ${dialItem.unit || ''}`}</span>
             <span className="sck-rl">{ticks}<b style={{ left: over ? (drag.over === 'hi' ? '100%' : '0%') : pct(dosePos(usual, v)) }} /></span>
             <span className="sck-ends"><span>{fmtDose(min)}</span><span>{fmtDose(max)} {dialItem.unit}</span></span>
           </button>
-          <button type="button" className={`sck-take${on ? ' on' : ''}`} onClick={() => toggle(dialItem)}><Check />{on ? 'Taken' : 'Take'}</button>
+          <button
+            type="button"
+            className={`sck-take${done ? ' on' : ''}`}
+            onClick={() => {
+              if (done) { toggle(dialItem); return; }
+              take(dialItem.id, set);
+              haptic('light');
+              setDialId(null);
+            }}
+          ><Check />{done ? 'Taken' : 'Take'}</button>
         </div>
       </>
     );

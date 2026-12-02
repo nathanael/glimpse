@@ -1,6 +1,6 @@
 // Dose math for the drag-to-dose rows on Pills: a range from 10% to 200% of the usual dose, in
 // steps that suit its size (about 5% of it, rounded to 1, 2, 2.5 or 5 × a power of ten), sticky at
-// the usual dose. Past either end of the range is the "other dose" zone, where letting go asks for
+// the usual dose and at a couple of round doses (snapPoints). Past either end of the range is the "other dose" zone, where letting go asks for
 // a typed amount.
 
 import { nameScore } from './fuzzyMatch';
@@ -28,14 +28,47 @@ export const doseRange = (usual) => {
 // How far past an end the finger must go (as a share of the range) before it means "other dose"
 export const OVER_ZONE = 0.15;
 
-/** The dose a drag lands on: { dose, over } where over is 'hi' | 'lo' | null. */
-export const doseAt = (usual, raw) => {
+/**
+ * Round doses the slider clicks into besides the usual one: multiples of 1, 2.5 or 5 × a power of
+ * ten (so 50/100 mg, 0.5/1 g; whole numbers for capsules and drops), at the finest spacing that leaves no more than four
+ * inside the range, so there are only a couple.
+ */
+const WHOLE_UNITS = new Set(['caps', 'drops']);
+
+export const snapPoints = (usual, unit) => {
+  const { step, min, max } = doseRange(usual);
+  // Capsules and drops click into whole numbers (1, 2, 4, 6...), never 2.5
+  const whole = WHOLE_UNITS.has(unit);
+  const lo = Math.log10(step * 2);
+  for (let e = Math.floor(lo) - 1; e < Math.ceil(Math.log10(max)) + 2; e++) {
+    for (const c of whole ? [1, 2, 5] : [1, 2.5, 5]) {
+      const sp = Number((c * 10 ** e).toPrecision(6));
+      if (sp < step * 2 - 1e-9 || (whole && sp % 1)) continue;
+      const pts = [];
+      for (let k = Math.ceil(min / sp - 1e-9); k * sp <= max + 1e-9; k++) pts.push(Number((k * sp).toPrecision(6)));
+      if (pts.length <= 4) return pts;
+    }
+  }
+  return [];
+};
+
+// How close (in steps) the finger must come to the usual dose or a snap point to click into it
+export const SNAP = 1.4;
+
+/** The dose a drag lands on: { dose, over, snap } where over is 'hi' | 'lo' | null and snap says it clicked into a round dose. */
+export const doseAt = (usual, raw, unit) => {
   const { step, min, max } = doseRange(usual);
   const span = max - min;
   const over = raw > max + span * OVER_ZONE ? 'hi' : raw < min - span * OVER_ZONE ? 'lo' : null;
-  if (Math.abs(raw - usual) < step * 0.9) return { dose: usual, over };
+  // The nearest of the usual dose and the round doses, if the finger is within its zone
+  let near = null, nd = Infinity;
+  for (const p of [usual, ...snapPoints(usual, unit)]) {
+    const d = Math.abs(raw - p);
+    if (d < nd) { nd = d; near = p; }
+  }
+  if (near != null && nd < step * SNAP) return { dose: near, over, snap: true };
   const v = Math.min(max, Math.max(min, Math.round(raw / step) * step));
-  return { dose: Number(v.toPrecision(6)), over };
+  return { dose: Number(v.toPrecision(6)), over, snap: false };
 };
 
 /** Where a dose sits on the range, 0 to 1. */
