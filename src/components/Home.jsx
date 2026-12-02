@@ -12,11 +12,12 @@
 // The photographs keep the .hm-card class and their background-image: shatter.js cuts them into
 // tiles for the Advanced-mode transition.
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { solar } from './solarIcons';
 import { springs, reducedMotion } from './motion';
 import { primeKeyboard } from '../utils/primeKeyboard';
 import { FACTORS_LABEL } from '../utils/labels';
+import { trendPaths } from '../utils/homeStats';
 import symptomsArt from '../assets/home/symptoms.jpg';
 import supplementsArt from '../assets/home/supplements.jpg';
 import './home.css';
@@ -44,6 +45,26 @@ const Option = ({ opt }) => (
     <span>{opt.label}</span>
   </button>
 );
+
+// The last 30 days as a faded graph behind a tile's number: a thin line in the stat's colour over a
+// fill that fades out toward the tile's bottom edge, kept to the lower half so the title stays clear.
+function Trend({ values, tone }) {
+  const id = useId();
+  const p = values ? trendPaths(values) : null;
+  if (!p) return null;
+  return (
+    <svg className={`hm-trend ${tone}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity=".45" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={p.area} fill={`url(#${id})`} />
+      <path d={p.line} className="ln" />
+    </svg>
+  );
+}
 
 export default function Home({
   summary,            // { symptoms }: a string, or null when nothing is logged yet
@@ -74,7 +95,7 @@ export default function Home({
 
   // Each panel: the ways of logging as frosted bars, then the door into the full tab as plain
   // text under them.
-  const { health, sleep, sleepError, supplements, factors } = stats;
+  const { health, sleep, sleepError, supplements, factors, trends = {} } = stats;
   // Each tile is its title and one number, nothing else: the latest health score, the share of
   // today's supplements taken, the latest sleep score.
   const pct = supplements.due ? Math.round((supplements.taken / supplements.due) * 100) : null;
@@ -276,6 +297,7 @@ export default function Home({
             aria-label={`${card.title}: ${(card.line || card.empty).replace(/\n/g, ', ')}. Show options`}
             onClick={() => show(card.id)}
           >
+            <Trend values={trends[card.id]} tone={card.id} />
             <span className="hm-face">
               <span className="hm-title">{card.title}</span>
               {card.stat}
@@ -283,6 +305,7 @@ export default function Home({
           </button>
         ))}
         <button type="button" className="hm-stat sleep" onClick={onSleep}>
+          <Trend values={trends.sleep} tone="sleep" />
           <span className="hm-face">
             <span className="hm-title">Sleep</span>
             {sleep ? (

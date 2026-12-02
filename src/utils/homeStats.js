@@ -1,7 +1,7 @@
 // The numbers on Home's four stat tiles: supplements, health score, sleep and blood pressure.
 // Pure over the raw stores, like homeSummary.js, so Home stays presentational.
 
-import { getDateKey } from './helpers';
+import { getDateKey, isScheduledForDate } from './helpers';
 import { computeHealthScore } from './healthScore';
 import { METRICS as SLEEP_METRICS, valueForRow } from './sleepMetrics';
 import { bpCategory, lastRecord } from './bloodPressure';
@@ -20,6 +20,72 @@ export function healthTrend(symptoms, entries, trackingMode, date = new Date()) 
   const week = mean(points.filter((v) => v != null));
   const before = mean(prev.filter((v) => v != null));
   return { today: points[6], points, week, change: week != null && before != null ? week - before : null };
+}
+
+// The Home tiles' faded graphs: one value per day for the last `days` days, oldest first, null
+// where there's nothing to show.
+const MONTH = 30;
+const lastDays = (date, days = MONTH) => Array.from({ length: days }, (_, i) => dayBefore(date, days - 1 - i));
+
+export function healthMonth(symptoms, entries, trackingMode, date = new Date()) {
+  return lastDays(date).map((d) => computeHealthScore(symptoms || [], entries || {}, getDateKey(d), trackingMode).score);
+}
+
+/**
+ * Share of each day's due supplements that were taken. A day with nothing taken reads as not
+ * tracked (null) rather than 0%, so a missed log or this morning doesn't crash the line.
+ * Uses today's list and schedules for every day; the line is a trend, not a ledger.
+ */
+export function protocolMonth(stackItems, stackEntries, date = new Date()) {
+  const active = (stackItems || []).filter((i) => i.active);
+  return lastDays(date).map((d) => {
+    const key = getDateKey(d);
+    const due = active.filter((i) => isScheduledForDate(i.schedule, d));
+    const taken = due.filter((i) => stackEntries?.[`${key}-${i.id}`]).length;
+    return due.length && taken ? Math.round((taken / due.length) * 100) : null;
+  });
+}
+
+/** Garmin sleep score per night, ending at the latest night Garmin has (or today). */
+export function sleepMonth(days, date = new Date()) {
+  const byDate = new Map((days || []).filter((d) => d?.date).map((d) => [d.date, d.sleepScore ?? null]));
+  const latest = [...byDate.keys()].sort().pop();
+  const end = latest && latest < getDateKey(date) ? new Date(`${latest}T12:00:00`) : date;
+  return lastDays(end).map((d) => byDate.get(getDateKey(d)) ?? null);
+}
+
+/**
+ * A smoothed area under `values` in a 100×100 box: the curve runs between y = top (the highest
+ * value) and y = bottom (the lowest). Values are averaged over 3 days, gaps bridged straight,
+ * then drawn as a Catmull-Rom curve. Returns { line, area } or null with fewer than two values.
+ */
+export function trendPaths(values, top = 55, bottom = 90) {
+  const n = values.length;
+  const known = values.map((v, i) => [i, v]).filter(([, v]) => v != null);
+  if (known.length < 2) return null;
+  const filled = values.map((v, i) => {
+    if (v != null) return v;
+    const a = [...known].reverse().find(([k]) => k < i), b = known.find(([k]) => k > i);
+    if (!a) return b[1];
+    if (!b) return a[1];
+    return a[1] + ((b[1] - a[1]) * (i - a[0])) / (b[0] - a[0]);
+  });
+  // Days before the first value or after the last are left off rather than drawn flat.
+  const first = known[0][0], last = known[known.length - 1][0];
+  const smooth = filled.map((_, i) => {
+    const w = filled.slice(Math.max(first, i - 1), Math.min(last, i + 1) + 1);
+    return w.reduce((s, x) => s + x, 0) / w.length;
+  }).slice(first, last + 1);
+  const lo = Math.min(...smooth) - 4, hi = Math.max(...smooth) + 2;
+  const pts = smooth.map((v, j) => [((first + j) / (n - 1)) * 100, top + ((hi - v) / (hi - lo)) * (bottom - top)]);
+  const f = (x) => x.toFixed(2);
+  let line = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    line += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  const area = `${line} L${f(pts[pts.length - 1][0])} 100 L${f(pts[0][0])} 100 Z`;
+  return { line, area };
 }
 
 const DURATION = SLEEP_METRICS.find((m) => m.key === 'duration');

@@ -54,7 +54,7 @@ import { usualDoses } from './utils/doseSlider';
 import { repeatedEntries } from './utils/dailyFactors';
 import { summaryLines, supplementsTaken, factorsLogged } from './utils/homeSummary';
 import { FACTOR_LABEL } from './utils/labels';
-import { healthTrend, lastSleep, bpTrend } from './utils/homeStats';
+import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth } from './utils/homeStats';
 
 // Components
 import Header from './components/Header';
@@ -410,6 +410,12 @@ function App() {
     sleep: lastSleep(garminSleepDays),
     sleepError: garminSleepError ? 'couldn’t update' : !firebase.user ? 'signed out' : null,
     bp: bpTrend(bloodPressure),
+    // The last 30 days behind each tile's number.
+    trends: {
+      tracking: healthMonth(liveSymptoms, deferredEntries, trackingMode, selectedDate),
+      protocol: protocolMonth(liveStackItems, deferredStackEntries, selectedDate),
+      sleep: sleepMonth(garminSleepDays, selectedDate),
+    },
   }), [appMode, liveStackItems, deferredStackEntries, liveInputItems, inputEntries, liveSymptoms, deferredEntries, trackingMode, selectedDate, garminSleepDays, garminSleepError, firebase.user, bloodPressure]);
 
   // Protocol plan → the lists. "Add to my list" creates (or re-shows) the supplement or factor and
