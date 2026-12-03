@@ -9,6 +9,7 @@ import { mergeSupplements, previewMerge } from '../utils/supplementTools';
 import { listSnapshots, restoreSnapshot, saveSnapshot } from '../utils/snapshots';
 import { APP_VERSION } from '../version';
 import { mergeBackupMeals } from '../food/mealBackup';
+import { fetchGarminSteps } from '../utils/garminSteps';
 
 const chevron = <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg>;
 
@@ -226,7 +227,13 @@ export default function Settings({
     window.location.reload();
   };
 
-  const backupToFile = () => {
+  const backupToFile = async () => {
+    // Steps live only in the cloud (the Mac pushes them), so read them now; a failure
+    // (offline, signed out) still saves everything else
+    const garminSteps = await fetchGarminSteps().catch((e) => {
+      console.warn('[backup] could not read Garmin steps:', e);
+      return [];
+    });
     const backup = {
       version: APP_VERSION,
       exportedAt: new Date().toISOString(),
@@ -242,6 +249,7 @@ export default function Settings({
       meals,
       bloodPressure,
       garminSleep: garminSleepDays,
+      garminSteps,
     };
 
     const json = JSON.stringify(backup, null, 2);
