@@ -92,3 +92,13 @@
 .re.yest .re-key.on { background: color-mix(in srgb, var(--c) 20%, transparent); }
 .re-when { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: rgba(165,180,252,.16); color: #c7d2fe; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
 .re .re-when svg { width: 14px; height: 14px; stroke-width: 2.2; }
+
+/* Section title screen (RapidEntry fadeThrough): the check-in's own background over everything,
+   the next part's title in the middle, held about a second. Timings match SEC_IN_MS/SEC_TOTAL_MS. */
+.re-sec { position: fixed; inset: 0; z-index: 300; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: grid; place-items: center; padding: 24px; background: #08090a; color: #f3f4f6; text-align: center; animation: re-sec 1.6s ease-in-out both; }
+.re-sec > div { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: re-sec-t 1.6s cubic-bezier(.22,1,.36,1) both; }
+.re-sec h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.re-sec .re-when { order: -1; }
+.re-sec .re-when svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes re-sec { 0% { opacity: 0; } 17.5% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes re-sec-t { 0%, 12% { opacity: 0; transform: translateY(8px); } 35% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }

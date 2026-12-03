@@ -59,6 +59,7 @@ import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth
 // Components
 import Header from './components/Header';
 import Home from './components/Home';
+import { currentFlare, FLARE_ENDED } from './utils/flareCheck';
 import BottomNav from './components/BottomNav';
 import DesktopToolbar from './components/DesktopToolbar';
 import RapidEntry from './components/RapidEntry';
@@ -417,6 +418,17 @@ function App() {
       sleep: sleepMonth(garminSleepDays, selectedDate),
     },
   }), [appMode, liveStackItems, deferredStackEntries, liveInputItems, inputEntries, liveSymptoms, deferredEntries, trackingMode, selectedDate, garminSleepDays, garminSleepError, firebase.user, bloodPressure]);
+
+  // "Currently flaring" strip on Home: the latest flare answer in the notes. End adds a line to today's note.
+  const flare = useMemo(() => (appMode === 'home' ? currentFlare(dailyNotes) : null), [appMode, dailyNotes]);
+  const endFlare = useCallback(() => {
+    const dateKey = getDateKey(new Date());
+    setDailyNotes((prev) => {
+      const existing = noteText(prev[dateKey]);
+      return { ...prev, [dateKey]: { text: existing ? `${existing}\n${FLARE_ENDED}` : FLARE_ENDED } };
+    });
+    haptic('light');
+  }, [setDailyNotes]);
 
   // Protocol plan → the lists. "Add to my list" creates (or re-shows) the supplement or factor and
   // links it to the plan item; when the item ends, "hide it" hides that linked definition.
@@ -1239,6 +1251,8 @@ function App() {
             onNote={() => setShowNoteModal(true)}
             onBloodPressure={() => setShowBloodPressure('entry')}
             stats={homeStats}
+            flare={flare}
+            onEndFlare={endFlare}
             onSleep={() => setShowSleepNight(true)}
             onMore={() => setShowQuickActions(true)}
           />

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { symptomsUp, flareAnswered, flareNoteLine } from '../flareCheck';
+import { symptomsUp, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED } from '../flareCheck';
 import { getDateKey } from '../helpers';
 
 const today = new Date(2026, 10, 22);
@@ -31,5 +31,20 @@ describe('flare check', () => {
     expect(flareAnswered(`Slept badly\n${yes}`)).toBe(true);
     expect(flareAnswered('Slept badly')).toBe(false);
     expect(flareAnswered(undefined)).toBe(false);
+  });
+});
+
+describe('current flare', () => {
+  const yes = flareNoteLine({ flare: true, up: symptoms.slice(0, 2) });
+  const no = flareNoteLine({ flare: false, up: symptoms.slice(0, 2) });
+  it('is on while the latest flare line says so, within the lookback', () => {
+    expect(currentFlare({ [day(-2)]: { text: `slept badly\n${yes}` } }, today)).toEqual({ since: day(-2) });
+    expect(currentFlare({ [day(-40)]: { text: yes } }, today)).toBeNull();
+    expect(currentFlare({}, today)).toBeNull();
+  });
+  it('ends with an ended line or a later "not a flare"', () => {
+    expect(currentFlare({ [day(-2)]: { text: yes }, [day(0)]: { text: FLARE_ENDED } }, today)).toBeNull();
+    expect(currentFlare({ [day(-1)]: { text: yes }, [day(0)]: { text: no } }, today)).toBeNull();
+    expect(currentFlare({ [day(0)]: { text: `${FLARE_ENDED}\n${yes}` } }, today)).toEqual({ since: day(0) });
   });
 });

@@ -134,3 +134,10 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-trend.protocol { color: #6ee7b7; }
 .hm-trend.sleep { color: #93c5fd; }
 .hm-trend .ln { fill: none; stroke: currentColor; stroke-opacity: .6; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* "Currently flaring" (Home.jsx): one thin line over the tiles while a flare is on, with End. */
+.hm-flare { flex: none; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 6px 0 14px; border-radius: 12px; background: rgba(245,158,11,.12); color: #fcd34d; font-size: 13.5px; font-weight: 600; }
+.hm-flare i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
+.hm-flare span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-flare button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 9px; background: rgba(255,255,255,.08); color: #f3f4f6; font-size: 13px; font-weight: 600; }
+.hm-flare button:active { background: rgba(255,255,255,.16); }

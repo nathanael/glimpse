@@ -69,6 +69,8 @@ function Trend({ values, tone }) {
 export default function Home({
   summary,            // { symptoms }: a string, or null when nothing is logged yet
   stats,              // { health, sleep } from utils/homeStats.js
+  flare,              // { since } while the latest flare answer says "in a flare", else null
+  onEndFlare,
   onSleep,
   // Health tracking panel
   onRapidEntry,
@@ -285,6 +287,13 @@ export default function Home({
 
   return (
     <div className={`hm${open ? ' recede' : ''}`} ref={rootRef}>
+      {flare && (
+        <div className="hm-flare" role="status">
+          <i aria-hidden="true" />
+          <span>Currently flaring</span>
+          <button type="button" onClick={onEndFlare}>End</button>
+        </div>
+      )}
       <div className="hm-tiles">
         {cards.map((card) => (
           <button

@@ -4,6 +4,7 @@
 import { getStripDateKeys, getSeverityStrip } from './listHelpers';
 import { flareThresholds } from './flareGroups';
 import { isWellbeing } from './wellbeing';
+import { getDateKey, noteText } from './helpers';
 
 export const MIN_SYMPTOMS_UP = 3;
 const MARK = 'Flare check:';
@@ -27,4 +28,17 @@ export const flareNoteLine = ({ flare, up, causes }) => {
   if (!flare) return `${MARK} not a flare (${what}).`;
   const why = (causes || '').trim();
   return `${MARK} in a flare (${what}).${why ? ` Possible contributors: ${why}` : ''}`;
+};
+
+// "Currently flaring": the latest flare line in the day notes of the last few weeks says "in a
+// flare". Ending it adds FLARE_ENDED to today's note, so the state syncs like every other note.
+export const FLARE_ENDED = `${MARK} flare ended.`;
+const LOOKBACK_DAYS = 30;
+export const currentFlare = (dailyNotes, today = new Date()) => {
+  for (let i = 0; i < LOOKBACK_DAYS; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const lines = noteText((dailyNotes || {})[getDateKey(d)]).split('\n').filter((l) => l.includes(MARK));
+    if (lines.length) return lines[lines.length - 1].includes('in a flare') ? { since: getDateKey(d) } : null;
+  }
+  return null;
 };

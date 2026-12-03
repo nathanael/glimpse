@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
 import './desktopNav.css';
 import './rapidEntry.css';
@@ -14,8 +15,13 @@ import { factorKey, isAnswered, isYes, isNo, countOf, noEntry, yesEntry, dailyFa
 import { isScheduledForDate } from '../utils/helpers';
 import { blocksFor, asksSupplements } from '../utils/checkinBlocks';
 import SimpleProtocol from './SimpleProtocol';
+import { FACTORS_LABEL } from '../utils/labels';
 
 const ASKED_Y_KEY = 'symptomTracker_askedYesterdayPills';
+// The section title screen: fade in, hold the title about a second, fade out. The next part
+// swaps in underneath once the screen is fully up.
+const SEC_IN_MS = 280;
+const SEC_TOTAL_MS = 1600;
 
 // Full-screen, one-symptom-at-a-time logging. Rating jumps to the next unlogged symptom;
 // finishing a period offers the other one, then closes with confetti. Once a day (the last
@@ -54,7 +60,9 @@ export default function RapidEntry({
   const listFor = (periodId) => {
     const on = blocksFor(checkinBlocks, periodId);
     return [
-      ...queue.listFor(symptoms, periodId).filter((s) => (isWellbeing(s) ? on.wellbeing : on.symptoms)),
+      // Symptoms first, then Wellbeing, so each part of the check-in comes as one block
+      ...queue.listFor(symptoms, periodId).filter((s) => !isWellbeing(s) && on.symptoms),
+      ...queue.listFor(symptoms, periodId).filter((s) => isWellbeing(s) && on.wellbeing),
       ...(!on.habits ? [] : periodId === factorPeriod
         ? factors.map((f) => ({ ...f, _factor: true }))
         : factors.filter((f) => !isAnswered(inputEntries[factorKey(prevKey, f.id)])).map((f) => ({ ...f, _factor: true, _day: prevKey }))),
@@ -147,8 +155,8 @@ export default function RapidEntry({
   };
   const wrapUp = () => {
     const days = pillDays();
-    if (days.length) setAskDays(days);
-    else onClose();
+    if (!days.length) return onClose();
+    return fadeThrough('Supplements', days[0] !== dateKey ? `Yesterday · ${dayLabel(days[0])}` : null, () => setAskDays(days));
   };
 
   const finish = () => {
@@ -162,6 +170,30 @@ export default function RapidEntry({
     wrapUp();
   };
 
+  // Moving on to a new part of the check-in (Symptoms → Wellbeing → Habits → Supplements) fades
+  // through a screen with that part's title for about a second, so the change is noticed.
+  const sectionOf = (item) => (!item ? null : item._factor ? FACTORS_LABEL : isWellbeing(item) ? 'Wellbeing' : 'Symptoms');
+  const dayLabel = (dk) => new Date(`${dk}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const [sec, setSec] = useState(null);   // { title, sub, n } while the title screen is up
+  const secTimers = useRef([]);
+  useEffect(() => () => secTimers.current.forEach(clearTimeout), []);
+  const fadeThrough = (title, sub, swap) => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return swap();
+    if (sec) return undefined;
+    setSec({ title, sub, n: Date.now() });
+    secTimers.current = [setTimeout(swap, SEC_IN_MS), setTimeout(() => setSec(null), SEC_TOTAL_MS)];
+    return undefined;
+  };
+  const secScreen = sec && createPortal(
+    <div key={sec.n} className="re-sec" aria-live="polite">
+      <div>
+        <h1>{sec.title}</h1>
+        {sec.sub && <span className="re-when"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>{sec.sub}</span>}
+      </div>
+    </div>,
+    document.body,
+  );
+
   // Crossing between today's items and yesterday's (AM habits) plays a zigzag "going back in
   // time" warp; the item swaps at its peak and the dusk background fades in or out with it.
   const zz = useRef({ busy: false, raf: 0 });
@@ -169,7 +201,11 @@ export default function RapidEntry({
   const turbRef = useRef(null);
   const dispRef = useRef(null);
   useEffect(() => () => cancelAnimationFrame(zz.current.raf), []);
-  const move = (next) => {
+  const move = (next, { back = false } = {}) => {
+    const to = list[next];
+    if (!back && to && current && sectionOf(to) !== sectionOf(current)) {
+      return fadeThrough(sectionOf(to), to._day ? `Yesterday · ${dayLabel(to._day)}` : null, () => setIndex(next));
+    }
     const cross = !!list[next]?._day !== !!current?._day;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!cross || reduce || !inRef.current) return setIndex(next);
@@ -242,7 +278,7 @@ export default function RapidEntry({
     advanceFrom(current);
   };
 
-  const step = (dir) => move((index + dir + list.length) % list.length);
+  const step = (dir) => move((index + dir + list.length) % list.length, { back: dir < 0 });
   const skipToUnlogged = () => {
     const next = nextUnlogged(index);
     if (next === -1) finish();
@@ -269,7 +305,7 @@ export default function RapidEntry({
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
-      else if (done) return;
+      else if (done || sec) return;
       else if (e.key === 'ArrowLeft') step(-1);
       else if (e.key === 'ArrowRight') step(1);
       else if (/^[0-5]$/.test(e.key)) rate(parseInt(e.key, 10));
@@ -301,6 +337,8 @@ export default function RapidEntry({
 
   if (askDays?.length) {
     return (
+      <>
+      {secScreen}
       <SimpleProtocol
         key={askDays[0]}
         ask
@@ -312,11 +350,14 @@ export default function RapidEntry({
         instant
         onClose={() => (askDays.length > 1 ? setAskDays(askDays.slice(1)) : onClose())}
       />
+      </>
     );
   }
 
   if (done || !current) {
     return (
+      <>
+      {secScreen}
       <div className="re" ref={rootRef}>
         <div className="re-in">
           {header}
@@ -333,6 +374,7 @@ export default function RapidEntry({
           {foot && <div className="re-pad">{foot}</div>}
         </div>
       </div>
+      </>
     );
   }
 
@@ -345,6 +387,8 @@ export default function RapidEntry({
   const yestLabel = yest && new Date(`${current._day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
   return (
+    <>
+    {secScreen}
     <div className={`re${yest ? ' yest' : ''}`} ref={rootRef}>
       <div className="re-yb" aria-hidden="true" />
       <svg className="re-zz" width="0" height="0" aria-hidden="true">
@@ -434,5 +478,6 @@ export default function RapidEntry({
         </div>
       </div>
     </div>
+    </>
   );
 }
