@@ -47,7 +47,7 @@ const Option = ({ opt }) => (
 );
 
 // The last 30 days as a faded graph behind a tile's number: a thin line in the stat's colour over a
-// fill that fades out toward the tile's bottom edge, kept to the lower half so the title stays clear.
+// fill that stays solid down to the tile's bottom edge, kept to the lower half so the title stays clear.
 function Trend({ values, tone }) {
   const id = useId();
   const p = values ? trendPaths(values) : null;
@@ -56,8 +56,8 @@ function Trend({ values, tone }) {
     <svg className={`hm-trend ${tone}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity=".45" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="0" stopColor="currentColor" stopOpacity=".5" />
+          <stop offset="1" stopColor="currentColor" stopOpacity=".32" />
         </linearGradient>
       </defs>
       <path d={p.area} fill={`url(#${id})`} />
@@ -307,7 +307,7 @@ export default function Home({
             key={card.id}
             ref={(el) => { cardRefs.current[card.id] = el; }}
             type="button"
-            className={`hm-card${open === card.id ? ' hide' : ''}`}
+            className={`hm-card ${card.id}${open === card.id ? ' hide' : ''}`}
             style={{ backgroundImage: `url(${card.art})` }}
             aria-expanded={open === card.id}
             aria-label={`${card.title}: ${(card.line || card.empty).replace(/\n/g, ', ')}. Show options`}
@@ -359,7 +359,7 @@ export default function Home({
           onPointerCancel={onPointerUp}
           onClick={onPanelClick}
         >
-          <div className="hm-xp-bg" style={{ backgroundImage: `url(${openCard.art})` }}>
+          <div className={`hm-xp-bg ${openCard.id}`} style={{ backgroundImage: `url(${openCard.art})` }}>
             <i className="g1" /><i className="g2" />
           </div>
           <button type="button" className="hm-xp-x" aria-label={`${openCard.title}: hide options`} onClick={close}>

@@ -7,10 +7,15 @@
 
 /* A photograph is one button: tap anywhere on it to open its tab. */
 .hm-card { position: relative; flex: 1 1 0; min-height: 84px; display: flex; align-items: center; border: 0; padding: 0 22px; border-radius: 15px; background-blend-mode: luminosity; overflow: hidden; background-size: cover; background-position: center; background-color: #17191c; color: #f3f4f6; text-align: left; }
-/* Photos are shown in monotone (luminosity blend over the card colour) so the numbers stand out.
+/* Photos are duotone in the tile's own colour: the luminosity blend keeps the photo's light and
+   dark but takes its hue from the card's background colour, so the numbers stand out.
+   shatter.js copies the colour onto its tiles. */
+.hm-card.tracking, .hm-xp-bg.tracking { background-color: #4c3d8f; }
+.hm-card.protocol, .hm-xp-bg.protocol { background-color: #1f6b56; }
+/*
    Darkest through the middle band, where the title sits, lighter at the top and bottom edges so
    the photograph still reads. shatter.js copies this gradient into its tiles. */
-.hm-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8,9,10,.64) 0%, rgba(8,9,10,.82) 34%, rgba(8,9,10,.82) 78%, rgba(8,9,10,.72) 100%); }
+.hm-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8,9,10,.74) 0%, rgba(8,9,10,.86) 34%, rgba(8,9,10,.86) 78%, rgba(8,9,10,.8) 100%); }
 .hm-card:active { transform: scale(.97); transition-duration: .2s; }
 .hm-card:focus-visible { outline: 2px solid #a78bfa; outline-offset: -4px; }
 .hm-face { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; transition: opacity .3s; }
@@ -81,7 +86,7 @@
 .hm-xp { position: absolute; z-index: 5; top: 14px; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); transform-origin: 50% 25%; touch-action: none; color: #f3f4f6; }
 .hm-xp-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 15px; overflow: hidden; background: #17191c center / cover no-repeat; background-blend-mode: luminosity; }
 .hm-xp-bg i { position: absolute; inset: 0; }
-.hm-xp-bg .g1 { background: linear-gradient(to bottom, rgba(8,9,10,.64) 0%, rgba(8,9,10,.82) 34%, rgba(8,9,10,.82) 78%, rgba(8,9,10,.72) 100%); }
+.hm-xp-bg .g1 { background: linear-gradient(to bottom, rgba(8,9,10,.74) 0%, rgba(8,9,10,.86) 34%, rgba(8,9,10,.86) 78%, rgba(8,9,10,.8) 100%); }
 /* Open: dark behind the header at the top and the options at the bottom. */
 .hm-xp-bg .g2 { background: linear-gradient(to bottom, rgba(8,9,10,.72) 0%, rgba(8,9,10,.4) 26%, rgba(8,9,10,.5) 40%, rgba(8,9,10,.9) 62%, rgba(8,9,10,.97) 100%); }
 .hm-xp-head { position: absolute; left: 22px; right: 60px; top: 44px; pointer-events: none; }

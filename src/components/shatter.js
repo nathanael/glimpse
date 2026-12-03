@@ -9,7 +9,7 @@
 import { springs, reducedMotion, rand, wait, nextFrame } from './motion';
 
 // Same as .hm-card::before, so a tile is indistinguishable from its piece of the card.
-const GRAD = 'linear-gradient(to bottom, rgba(8,9,10,.64) 0%, rgba(8,9,10,.82) 34%, rgba(8,9,10,.82) 78%, rgba(8,9,10,.72) 100%)';
+const GRAD = 'linear-gradient(to bottom, rgba(8,9,10,.74) 0%, rgba(8,9,10,.86) 34%, rgba(8,9,10,.86) 78%, rgba(8,9,10,.8) 100%)';
 const TARGETS = '.mn-top, .lr-head, .lr-ghead, .lr-row';
 const COLS = 6;           // tiles across each card
 const CHAOS = 1;          // scales the burst distance, spin and timing spread
@@ -46,6 +46,7 @@ async function photoTiles() {
   const cards = [...document.querySelectorAll('.hm-card')];
   const out = [];
   for (const card of cards) {
+    const tint = getComputedStyle(card).backgroundColor;   // the duotone colour (luminosity blend)
     const url = getComputedStyle(card).backgroundImage.replace(/^url\(["']?|["']?\)$/g, '');
     const im = await imageSize(url);
     const r = rect(card);
@@ -56,7 +57,7 @@ async function photoTiles() {
       out.push({
         x: r.x + tx, y: r.y + ty, w: tw, h: th,
         bg: `${GRAD}, url("${url}")`, size: `${r.w}px ${r.h}px, ${iw}px ${ih}px`,
-        pos: `${-tx}px ${-ty}px, ${ox - tx}px ${oy - ty}px`,
+        pos: `${-tx}px ${-ty}px, ${ox - tx}px ${oy - ty}px`, tint,
       });
     }
   }
@@ -96,7 +97,7 @@ function fly(layer, photos, cells, toAdv, origin) {
     const p = P[i % P.length], s = S[i % S.length];
     const el = document.createElement('div');
     el.className = 'fx-tile';
-    Object.assign(el.style, { left: p.x + 'px', top: p.y + 'px', width: p.w + 0.6 + 'px', height: p.h + 0.6 + 'px', backgroundImage: p.bg, backgroundSize: p.size, backgroundPosition: p.pos });
+    Object.assign(el.style, { left: p.x + 'px', top: p.y + 'px', width: p.w + 0.6 + 'px', height: p.h + 0.6 + 'px', backgroundImage: p.bg, backgroundSize: p.size, backgroundPosition: p.pos, ...(p.tint ? { backgroundColor: p.tint } : {}) });
     const tint = document.createElement('i');
     tint.style.background = s.color;
     el.appendChild(tint);
@@ -142,7 +143,7 @@ function placeholders(layer, tiles) {
     const el = document.createElement('div');
     el.className = 'fx-tile';
     Object.assign(el.style, { left: t.x + 'px', top: t.y + 'px', width: t.w + 0.6 + 'px', height: t.h + 0.6 + 'px' });
-    if (t.bg) Object.assign(el.style, { backgroundImage: t.bg, backgroundSize: t.size, backgroundPosition: t.pos });
+    if (t.bg) Object.assign(el.style, { backgroundImage: t.bg, backgroundSize: t.size, backgroundPosition: t.pos, ...(t.tint ? { backgroundColor: t.tint } : {}) });
     else el.style.background = t.color;
     frag.appendChild(el);
   }
