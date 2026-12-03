@@ -24,9 +24,9 @@ import { primeKeyboard } from '../utils/primeKeyboard';
 import { TIMES, timeLabel } from '../utils/timeOfDay';
 import { formatSchedule } from './SchedulePicker';
 import { CloseButton, useRiseIn } from './overlay';
+import { UNITS, FIRST_DOSE, isSpoon, spoonStep } from '../utils/units';
 import './flow.css';
 
-export const UNITS = ['mg', 'mcg', 'g', 'IU', 'ml', 'drops', 'caps'];
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const DECAY = [
@@ -37,9 +37,7 @@ export const DECAY = [
 ];
 
 // The +/− step for a dose: coarse for big numbers, fine for small ones
-export const doseStep = (d) => (d >= 1000 ? 250 : d >= 100 ? 50 : d >= 10 ? 5 : d >= 2 ? 1 : 0.5);
-// Where + starts from an empty dose, by unit
-const FIRST_DOSE = { mg: 100, mcg: 100, g: 1, IU: 1000, ml: 1, drops: 1, caps: 1 };
+export const doseStep = (d, unit) => (isSpoon(unit) ? spoonStep(d) : d >= 1000 ? 250 : d >= 100 ? 50 : d >= 10 ? 5 : d >= 2 ? 1 : 0.5);
 export const scheduleText = (s) => formatSchedule(s) || 'Every day';
 
 export const Back = ({ onClick }) => (
@@ -110,8 +108,8 @@ export function DosePicker({ dose, setDose, unit, setUnit, inputProps }) {
   const n = parseFloat(dose) || 0;
   const step = (dir) => {
     if (!n && dir > 0) return setDose(String(FIRST_DOSE[unit] || 1));
-    const s = doseStep(dir < 0 ? Math.max(0, n - 0.01) : n);
-    setDose(String(Math.max(0, Math.round((n + dir * s) * 100) / 100)));
+    const s = doseStep(dir < 0 ? Math.max(0, n - 0.01) : n, unit);
+    setDose(String(Math.max(0, Math.round((n + dir * s) * 1000) / 1000)));
   };
   return (
     <>

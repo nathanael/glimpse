@@ -26,8 +26,8 @@ import SchedulePicker, { formatSchedule } from './SchedulePicker';
 import { isTyping, DraftInput, useReorderDrag, ChangeLog } from './listParts';
 import SwipeRow, { swipeIcons } from './SwipeRow';
 import { groupByTime } from '../utils/timeOfDay';
+import { UNITS } from '../utils/units';
 
-const UNITS = ['mg', 'mcg', 'g', 'IU', 'ml', 'drops', 'caps'];
 const VERDICTS = [
   { value: null, label: 'None' },
   { value: 'testing', label: 'Testing' },

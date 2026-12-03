@@ -6,6 +6,7 @@ import { applySupplementPatch, applyInputPatch, formatSupplementChange, formatIn
 import { kindOf, SOURCE_LABELS, phaseOf, daysBetween } from '../protocolPlan/plan';
 import SchedulePicker, { formatSchedule } from './SchedulePicker';
 import { DraftInput, ChangeLog } from './listParts';
+import { UNITS } from '../utils/units';
 
 // The one editor for anything on the protocol. It opens beside the Today checklist and beside the
 // Timeline, and edits both halves of an item in place: the list definition (name, dose, schedule:
@@ -13,7 +14,6 @@ import { DraftInput, ChangeLog } from './listParts';
 //   def  – the supplement or factor on the list, or null (a test, or something that hasn't started)
 //   plan – its plan item, or null (a factor nobody planned)
 
-const UNITS = ['mg', 'mcg', 'g', 'IU', 'ml', 'drops', 'caps'];
 const VERDICTS = [
   { value: null, label: 'None' },
   { value: 'testing', label: 'Testing' },

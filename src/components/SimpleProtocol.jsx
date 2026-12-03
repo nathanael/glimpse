@@ -20,7 +20,7 @@ import { getDateKey, isScheduledForDate, haptic, formatDate, createHistoryEntry 
 import { makeId } from '../utils/listHelpers';
 import { usualDoses, adHocChoices, doseAt, dosePos, doseRange, snapPoints, fmtDose } from '../utils/doseSlider';
 import { primeKeyboard } from '../utils/primeKeyboard';
-import { UNITS } from './AddFlow';
+import { UNITS } from '../utils/units';
 import './simpleProtocol.css';
 import { CloseButton, useRiseIn, useDragDismiss } from './overlay';
 import DayBar from './DayBar';
@@ -141,7 +141,7 @@ export default function SimpleProtocol({
         setDrag({ id: item.id, dose: d.start, over: null });
         return;
       }
-      const { min, max } = doseRange(d.usual);
+      const { min, max } = doseRange(d.usual, item.unit);
       // The whole range spans 60% of the row, so both ends (and past them) are in thumb reach
       const res = doseAt(d.usual, d.start + ((e.clientX - d.x) / (d.w * 0.6)) * (max - min), item.unit);
       const { dose, snap } = res;
@@ -214,18 +214,18 @@ export default function SimpleProtocol({
     const changed = v !== usualOf(item);
     return (
       <div key={item.id} className={`sck-row${on ? ' on' : ''}${live ? ' act' : ''}${live && drag.over ? ' ovr' : ''}`}>
-        {live && <i className="sck-fill" style={{ width: drag.over ? '100%' : pct(dosePos(usualOf(item), v)) }} />}
+        {live && <i className="sck-fill" style={{ width: drag.over ? '100%' : pct(dosePos(usualOf(item), v, item.unit)) }} />}
         <button
           type="button"
           className="sck-bd"
-          aria-label={`${item.name}, ${fmtDose(v)} ${item.unit || ''}. Drag sideways to change the dose, tap for the dial`}
+          aria-label={`${item.name}, ${fmtDose(v, item.unit)} ${item.unit || ''}. Drag sideways to change the dose, tap for the dial`}
           {...dragProps(item, { start: doseOf(item), onDose: (dose) => take(item.id, dose) })}
           {...tapProps(() => setDialId(item.id))}
         >
           <span className="sck-tx">
             <b>{item.name}</b>
             <small className={live ? (drag.over ? 'big o' : 'big') : changed ? 'ch' : ''}>
-              {live && drag.over ? 'Other dose…' : `${fmtDose(v)} ${item.unit || ''}`}
+              {live && drag.over ? 'Other dose…' : `${fmtDose(v, item.unit)} ${item.unit || ''}`}
             </small>
           </span>
         </button>
@@ -236,7 +236,7 @@ export default function SimpleProtocol({
 
   const hud = drag && dragItem && (
     <div className={`sck-hud${drag.over ? ' ovr' : ''}`} aria-live="polite">
-      {drag.over ? <b>Choose a different dose</b> : <b>{fmtDose(drag.dose)}<small>{dragItem.unit}</small></b>}
+      {drag.over ? <b>Choose a different dose</b> : <b>{fmtDose(drag.dose, dragItem.unit)}<small>{dragItem.unit}</small></b>}
     </div>
   );
 
@@ -251,7 +251,7 @@ export default function SimpleProtocol({
     const on = !!entryOf(dialItem.id);
     // Taken at this dose already: the button untakes it. Otherwise it takes (or re-saves) the dial's dose.
     const done = on && set === saved;
-    const { step, min, max } = doseRange(usual);
+    const { step, min, max } = doseRange(usual, dialItem.unit);
     const snaps = snapPoints(usual, dialItem.unit);
     const n = Math.round((max - min) / step), every = Math.max(1, Math.round(n / 40));
     const ticks = [];
@@ -270,10 +270,10 @@ export default function SimpleProtocol({
             aria-label="Drag left or right to set the dose"
             {...dragProps(dialItem, { start: set, onDose: (dose) => setDialDose(dose), live: true })}
           >
-            <span className="sck-big">{over ? 'Other dose' : <>{fmtDose(v)}<small>{dialItem.unit}</small></>}</span>
-            <span className="sck-pc">{over ? 'Choose a different dose' : `Usual ${fmtDose(usual)} ${dialItem.unit || ''}`}</span>
-            <span className="sck-rl">{ticks}<b style={{ left: over ? (drag.over === 'hi' ? '100%' : '0%') : pct(dosePos(usual, v)) }} /></span>
-            <span className="sck-ends"><span>{fmtDose(min)}</span><span>{fmtDose(max)} {dialItem.unit}</span></span>
+            <span className="sck-big">{over ? 'Other dose' : <>{fmtDose(v, dialItem.unit)}<small>{dialItem.unit}</small></>}</span>
+            <span className="sck-pc">{over ? 'Choose a different dose' : `Usual ${fmtDose(usual, dialItem.unit)} ${dialItem.unit || ''}`}</span>
+            <span className="sck-rl">{ticks}<b style={{ left: over ? (drag.over === 'hi' ? '100%' : '0%') : pct(dosePos(usual, v, dialItem.unit)) }} /></span>
+            <span className="sck-ends"><span>{fmtDose(min, dialItem.unit)}</span><span>{fmtDose(max, dialItem.unit)} {dialItem.unit}</span></span>
           </button>
           <button
             type="button"
@@ -345,7 +345,7 @@ export default function SimpleProtocol({
               const v = live ? drag.dose : usual;
               return (
                 <div key={item.id} className={`sck-row res${live ? ' act' : ''}${live && drag.over ? ' ovr' : ''}`}>
-                  {live && <i className="sck-fill" style={{ width: drag.over ? '100%' : pct(dosePos(usual, v)) }} />}
+                  {live && <i className="sck-fill" style={{ width: drag.over ? '100%' : pct(dosePos(usual, v, item.unit)) }} />}
                   <button
                     type="button"
                     className="sck-bd"
@@ -354,7 +354,7 @@ export default function SimpleProtocol({
                   >
                     <span className="sck-tx">
                       <b>{item.name}</b>
-                      <small className={live ? (drag.over ? 'big o' : 'big') : ''}>{live && drag.over ? 'Other dose…' : `${fmtDose(v)} ${item.unit || ''}${!live && logged[item.id]?.last ? `  ·  ${ago(logged[item.id].last)}` : ''}`}</small>
+                      <small className={live ? (drag.over ? 'big o' : 'big') : ''}>{live && drag.over ? 'Other dose…' : `${fmtDose(v, item.unit)} ${item.unit || ''}${!live && logged[item.id]?.last ? `  ·  ${ago(logged[item.id].last)}` : ''}`}</small>
                     </span>
                     <span className="sck-plus"><Plus /></span>
                   </button>

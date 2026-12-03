@@ -45,5 +45,18 @@ describe('doseSlider', () => {
     expect(adHocChoices([{ id: "p", name: "P" }, { id: "q", name: "Q" }], { usual: same, excludeIds: new Set() }).map((i) => i.id)).toEqual(["q", "p"]);
     expect(same.p.last).toBe("2026-11-28");
   });
+  it('moves teaspoons in measuring-spoon steps and clicks into round spoons', () => {
+    expect(doseRange(1, 'tsp')).toEqual({ step: 0.25, min: 0.25, max: 2 });
+    expect(snapPoints(1, 'tsp')).toEqual([0.5, 1, 1.5, 2]);
+    expect(snapPoints(0.5, 'tsp')).toEqual([0.25, 0.5, 0.75, 1]);
+    expect(snapPoints(2, 'tsp')).toEqual([1, 2, 3, 4]);
+    // A quarter beside a round spoon stays reachable
+    expect(doseAt(1, 0.76, 'tsp')).toEqual({ dose: 0.75, over: null, snap: false });
+    expect(doseAt(1, 0.95, 'tsp')).toEqual({ dose: 1, over: null, snap: true });
+    expect(fmtDose(0.25, 'tsp')).toBe('¼');
+    expect(fmtDose(1.5, 'tsp')).toBe('1½');
+    expect(fmtDose(0.375, 'tsp')).toBe('⅜');
+    expect(fmtDose(2, 'tsp')).toBe('2');
+  });
   it('formats', () => { expect(fmtDose(5000)).toBe('5,000'); expect(fmtDose(0.25)).toBe('0.25'); });
 });
