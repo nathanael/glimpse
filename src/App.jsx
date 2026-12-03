@@ -1473,6 +1473,7 @@ function App() {
           symptoms={symptoms}
           setSymptoms={setSymptoms}
           entries={entries}
+          timePeriods={timePeriods}
           inputItems={inputItems}
           setInputItems={setInputItems}
           inputEntries={inputEntries}

@@ -51,7 +51,7 @@ function Sheet({ title, onClose, onSave, children }) {
   );
 }
 
-export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onDelete, setLastAction, onClose }) {
+export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onDelete, setLastAction, onClose }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   useFlowViewport(rootRef);
@@ -191,6 +191,18 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
               </>
             )}
             {!isSupp && !isFactor && !isWellbeing(item) && <button type="button" className="fl-field" onClick={() => open('group')}><span>Group</span><b>{item.group || 'None'}</b><i /></button>}
+            {!isSupp && !isFactor && timePeriods.length > 1 && (
+              <label className="fl-field">
+                <span>Shows in</span>
+                <select
+                  value={item.applicablePeriods?.length === 1 ? item.applicablePeriods[0] : 'all'}
+                  onChange={(e) => patch({ applicablePeriods: e.target.value === 'all' ? null : [e.target.value] })}
+                >
+                  <option value="all">{timePeriods.map((p) => p.label).join(' and ')}</option>
+                  {timePeriods.map((p) => <option key={p.id} value={p.id}>{p.label} only</option>)}
+                </select>
+              </label>
+            )}
             <button type="button" className="fl-field" onClick={() => open('note')}><span>Description</span><b style={item.description ? undefined : { color: '#6b7280' }}>{item.description || 'Add a description'}</b><i /></button>
             {isSupp && plan && (planEnded
               ? <div className="fl-field"><span>Plan dates</span><b>{planDates}</b></div>
