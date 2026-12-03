@@ -141,3 +141,5 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-flare span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-flare button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 9px; background: rgba(255,255,255,.08); color: #f3f4f6; font-size: 13px; font-weight: 600; }
 .hm-flare button:active { background: rgba(255,255,255,.16); }
+.hm-flare.calm { background: rgba(74,222,128,.1); color: #86efac; }
+.hm-flare.calm i { background: #4ade80; }

@@ -48,3 +48,11 @@ describe('current flare', () => {
     expect(currentFlare({ [day(0)]: { text: `${FLARE_ENDED}\n${yes}` } }, today)).toEqual({ since: day(0) });
   });
 });
+
+describe('flare started by hand', () => {
+  it('writes a line that turns the flare on even with nothing above normal', () => {
+    const line = flareNoteLine({ flare: true, up: [], causes: 'bad sleep' });
+    expect(line).toBe('Flare check: in a flare (started by hand). Possible contributors: bad sleep');
+    expect(currentFlare({ [day(0)]: { text: `${FLARE_ENDED}\n${line}` } }, today)).toEqual({ since: day(0) });
+  });
+});

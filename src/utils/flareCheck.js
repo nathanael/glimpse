@@ -24,7 +24,7 @@ export const flareAnswered = (noteText) => (noteText || '').includes(MARK);
 
 const names = (up) => up.map((s) => s.name).join(', ');
 export const flareNoteLine = ({ flare, up, causes }) => {
-  const what = `${names(up)} above normal`;
+  const what = up?.length ? `${names(up)} above normal` : 'started by hand';
   if (!flare) return `${MARK} not a flare (${what}).`;
   const why = (causes || '').trim();
   return `${MARK} in a flare (${what}).${why ? ` Possible contributors: ${why}` : ''}`;

@@ -71,6 +71,7 @@ export default function Home({
   stats,              // { health, sleep } from utils/homeStats.js
   flare,              // { since } while the latest flare answer says "in a flare", else null
   onEndFlare,
+  onStartFlare,
   onSleep,
   // Health tracking panel
   onRapidEntry,
@@ -287,11 +288,17 @@ export default function Home({
 
   return (
     <div className={`hm${open ? ' recede' : ''}`} ref={rootRef}>
-      {flare && (
+      {flare ? (
         <div className="hm-flare" role="status">
           <i aria-hidden="true" />
           <span>Currently flaring</span>
           <button type="button" onClick={onEndFlare}>End</button>
+        </div>
+      ) : (
+        <div className="hm-flare calm" role="status">
+          <i aria-hidden="true" />
+          <span>No flare</span>
+          <button type="button" onClick={onStartFlare}>Start flare</button>
         </div>
       )}
       <div className="hm-tiles">

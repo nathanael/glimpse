@@ -5,8 +5,9 @@ import './flareCheck.css';
 // A pop-up on Tracking when several symptoms are above normal for the day. One question, then one
 // optional line of free text. "Not now" (or Escape, or a click outside) puts it off until the app
 // is next opened.
-export default function FlareCheck({ up, isToday, onAnswer, onDismiss }) {
-  const [step, setStep] = useState('ask'); // ask | why
+// `manual` (Home's "Start flare"): first says what starting a flare means, then asks what contributed.
+export default function FlareCheck({ up, isToday, onAnswer, onDismiss, manual = false }) {
+  const [step, setStep] = useState(manual ? 'intro' : 'ask'); // intro | ask | why
   const [causes, setCauses] = useState('');
   const list = up.map((s) => s.name);
   const shown = list.length > 4 ? `${list.slice(0, 4).join(', ')} and ${list.length - 4} more` : list.join(', ');
@@ -20,7 +21,16 @@ export default function FlareCheck({ up, isToday, onAnswer, onDismiss }) {
   return createPortal(
     <div className="fc-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onDismiss(); }}>
       <div className="fc" role="dialog" aria-modal="true" aria-label="Flare check">
-        {step === 'ask' ? (
+        {step === 'intro' ? (
+          <>
+            <h3>Start a flare?</h3>
+            <p>This marks you as in a flare from today. Home shows "Currently flaring" until you tap End, and the flare is saved in today's note, so your flare days show up in your history and exports.</p>
+            <div className="fc-acts">
+              <button className="fc-btn ghost" onClick={onDismiss}>Cancel</button>
+              <button className="fc-btn primary" autoFocus onClick={() => setStep('why')}>Start flare</button>
+            </div>
+          </>
+        ) : step === 'ask' ? (
           <>
             <h3>Would you call this a flare?</h3>
             <p>{up.length} symptoms are above your normal {isToday ? 'today' : 'on this day'}: {shown}.</p>

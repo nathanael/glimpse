@@ -59,7 +59,8 @@ import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth
 // Components
 import Header from './components/Header';
 import Home from './components/Home';
-import { currentFlare, FLARE_ENDED } from './utils/flareCheck';
+import { currentFlare, FLARE_ENDED, symptomsUp, flareNoteLine } from './utils/flareCheck';
+import FlareCheck from './components/FlareCheck';
 import BottomNav from './components/BottomNav';
 import DesktopToolbar from './components/DesktopToolbar';
 import RapidEntry from './components/RapidEntry';
@@ -421,14 +422,17 @@ function App() {
 
   // "Currently flaring" strip on Home: the latest flare answer in the notes. End adds a line to today's note.
   const flare = useMemo(() => (appMode === 'home' ? currentFlare(dailyNotes) : null), [appMode, dailyNotes]);
-  const endFlare = useCallback(() => {
+  const addTodayLine = useCallback((line) => {
     const dateKey = getDateKey(new Date());
     setDailyNotes((prev) => {
       const existing = noteText(prev[dateKey]);
-      return { ...prev, [dateKey]: { text: existing ? `${existing}\n${FLARE_ENDED}` : FLARE_ENDED } };
+      return { ...prev, [dateKey]: { text: existing ? `${existing}\n${line}` : line } };
     });
     haptic('light');
   }, [setDailyNotes]);
+  const endFlare = useCallback(() => addTodayLine(FLARE_ENDED), [addTodayLine]);
+  // "Start flare" on the No flare strip: explains, asks what contributed, then writes the same line the flare question does
+  const [flareStart, setFlareStart] = useState(false);
 
   // Protocol plan → the lists. "Add to my list" creates (or re-shows) the supplement or factor and
   // links it to the plan item; when the item ends, "hide it" hides that linked definition.
@@ -1253,9 +1257,22 @@ function App() {
             stats={homeStats}
             flare={flare}
             onEndFlare={endFlare}
+            onStartFlare={() => setFlareStart(true)}
             onSleep={() => setShowSleepNight(true)}
             onMore={() => setShowQuickActions(true)}
           />
+          {flareStart && (
+            <FlareCheck
+              manual
+              isToday
+              up={symptomsUp(liveSymptoms, entries, new Date())}
+              onAnswer={({ causes }) => {
+                addTodayLine(flareNoteLine({ flare: true, up: symptomsUp(liveSymptoms, entries, new Date()), causes }));
+                setFlareStart(false);
+              }}
+              onDismiss={() => setFlareStart(false)}
+            />
+          )}
         </div>
       ) : (
         /* Mobile: tab-switching layout */
