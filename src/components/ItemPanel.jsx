@@ -208,17 +208,6 @@ export default function ItemPanel({
 
       {more && def && (
         <div className="ip-morebody">
-          {isSupp && (
-            <div className="lr-field" title="Used by the body-level chart">
-              <label>Decay rate</label>
-              <select className="lr-input boxed" value={def.halfLifeCategory || ''} onChange={(e) => patchDef({ halfLifeCategory: e.target.value || null })}>
-                <option value="">Auto (moderate)</option>
-                <option value="fast">Fast (~12 hours)</option>
-                <option value="moderate">Moderate (~3 days)</option>
-                <option value="slow">Slow (~21 days)</option>
-              </select>
-            </div>
-          )}
           <ChangeLog history={def.history} format={isSupp ? (e) => formatSupplementChange(e, def.unit) : formatInputChange} onRevert={isSupp ? revert : null} />
         </div>
       )}

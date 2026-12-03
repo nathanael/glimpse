@@ -6,10 +6,11 @@
 .hm button { font-family: inherit; cursor: pointer; }
 
 /* A photograph is one button: tap anywhere on it to open its tab. */
-.hm-card { position: relative; flex: 1 1 0; min-height: 84px; display: flex; align-items: center; border: 0; padding: 0 22px; border-radius: 22px; overflow: hidden; background-size: cover; background-position: center; background-color: #17191c; color: #f3f4f6; text-align: left; }
-/* Darkest through the middle band, where the title sits, lighter at the top and bottom edges so
+.hm-card { position: relative; flex: 1 1 0; min-height: 84px; display: flex; align-items: center; border: 0; padding: 0 22px; border-radius: 15px; background-blend-mode: luminosity; overflow: hidden; background-size: cover; background-position: center; background-color: #17191c; color: #f3f4f6; text-align: left; }
+/* Photos are shown in monotone (luminosity blend over the card colour) so the numbers stand out.
+   Darkest through the middle band, where the title sits, lighter at the top and bottom edges so
    the photograph still reads. shatter.js copies this gradient into its tiles. */
-.hm-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8,9,10,.34) 0%, rgba(8,9,10,.78) 34%, rgba(8,9,10,.78) 78%, rgba(8,9,10,.5) 100%); }
+.hm-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8,9,10,.64) 0%, rgba(8,9,10,.82) 34%, rgba(8,9,10,.82) 78%, rgba(8,9,10,.72) 100%); }
 .hm-card:active { transform: scale(.97); transition-duration: .2s; }
 .hm-card:focus-visible { outline: 2px solid #a78bfa; outline-offset: -4px; }
 .hm-face { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; transition: opacity .3s; }
@@ -29,8 +30,8 @@
 .hm-tiles .hm-num b { font-size: 64px; }
 .hm-tiles .hm-spark { height: 36px; }
 .hm-tiles .hm-num small { font-size: 14px; }
-.hm-stat { position: relative; display: flex; border: 0; border-radius: 22px; overflow: hidden; color: #f3f4f6; text-align: left; }
-.hm-stat.sleep { background: radial-gradient(120% 90% at 85% 0%, #1e3a8a 0%, #111827 55%, #0d1117 100%); }
+.hm-stat { position: relative; display: flex; border: 0; border-radius: 15px; overflow: hidden; color: #f3f4f6; text-align: left; }
+.hm-stat.sleep { background: radial-gradient(120% 90% at 85% 0%, #1a2c5e 0%, #111827 55%, #0d1117 100%); }
 .hm-stat:active { transform: scale(.97); transition-duration: .2s; }
 .hm-stat:focus-visible { outline: 2px solid #a78bfa; outline-offset: -4px; }
 .hm-num { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -57,7 +58,7 @@
 /* Quick actions: three across, each one card with a bare icon over its label. The three used
    most are tinted the same gradients as the rest of the app's primary actions. */
 .hm-grid { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
-.hm-act { min-width: 0; height: 92px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: #17191c; color: #f3f4f6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; font-size: 13.5px; font-weight: 600; transition: transform .15s, filter .15s; }
+.hm-act { min-width: 0; height: 92px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: #17191c; color: #f3f4f6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; font-size: 13.5px; font-weight: 600; transition: transform .15s, filter .15s; }
 .hm-act:active { transform: scale(.95); filter: brightness(1.15); }
 .hm-act span { max-width: 100%; padding: 0 4px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-act svg { width: 26px; height: 26px; fill: currentColor; }
@@ -78,9 +79,9 @@
 
 /* The open panel: fills the whole Home area (the same box as .hm's padding), grid included. */
 .hm-xp { position: absolute; z-index: 5; top: 14px; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); transform-origin: 50% 25%; touch-action: none; color: #f3f4f6; }
-.hm-xp-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; background: #17191c center / cover no-repeat; }
+.hm-xp-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 15px; overflow: hidden; background: #17191c center / cover no-repeat; background-blend-mode: luminosity; }
 .hm-xp-bg i { position: absolute; inset: 0; }
-.hm-xp-bg .g1 { background: linear-gradient(to bottom, rgba(8,9,10,.34) 0%, rgba(8,9,10,.78) 34%, rgba(8,9,10,.78) 78%, rgba(8,9,10,.5) 100%); }
+.hm-xp-bg .g1 { background: linear-gradient(to bottom, rgba(8,9,10,.64) 0%, rgba(8,9,10,.82) 34%, rgba(8,9,10,.82) 78%, rgba(8,9,10,.72) 100%); }
 /* Open: dark behind the header at the top and the options at the bottom. */
 .hm-xp-bg .g2 { background: linear-gradient(to bottom, rgba(8,9,10,.72) 0%, rgba(8,9,10,.4) 26%, rgba(8,9,10,.5) 40%, rgba(8,9,10,.9) 62%, rgba(8,9,10,.97) 100%); }
 .hm-xp-head { position: absolute; left: 22px; right: 60px; top: 44px; pointer-events: none; }
@@ -96,7 +97,7 @@
   display: flex; align-items: center; justify-content: center; gap: 12px;
   width: 100%; border: 0; cursor: pointer;
   color: #fff; font-family: inherit; font-size: 20px; font-weight: 700; letter-spacing: -.015em;
-  padding: 19px 20px; line-height: 26px; border-radius: 18px; background: rgba(255,255,255,.14);
+  padding: 19px 20px; line-height: 26px; border-radius: 13px; background: rgba(255,255,255,.14);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   transition: transform .15s, background .15s;
 }
@@ -109,7 +110,7 @@
 /* Advanced-mode shatter (shatter.js): the tiles fly on a layer over everything but the sheets,
    swallowing taps; the screen underneath is held invisible until they land, then fades in. */
 .fx-layer { position: fixed; inset: 0; z-index: 150; perspective: 900px; }
-.fx-tile { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-repeat: no-repeat; will-change: transform; }
+.fx-tile { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-repeat: no-repeat; background-color: #17191c; background-blend-mode: normal, luminosity; will-change: transform; }
 .fx-tile i { position: absolute; inset: 0; opacity: 0; }
 .fx-ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); }
 html.fx-noface .hm-face { opacity: 0; transition-duration: .12s; }
@@ -136,10 +137,10 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-trend .ln { fill: none; stroke: currentColor; stroke-opacity: .6; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 
 /* "Currently flaring" (Home.jsx): one thin line over the tiles while a flare is on, with End. */
-.hm-flare { flex: none; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 6px 0 14px; border-radius: 12px; background: rgba(245,158,11,.12); color: #fcd34d; font-size: 13.5px; font-weight: 600; }
+.hm-flare { flex: none; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 6px 0 14px; border-radius: 8px; background: rgba(245,158,11,.12); color: #fcd34d; font-size: 13.5px; font-weight: 600; }
 .hm-flare i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
 .hm-flare span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hm-flare button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 9px; background: rgba(255,255,255,.08); color: #f3f4f6; font-size: 13px; font-weight: 600; }
+.hm-flare button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: rgba(255,255,255,.08); color: #f3f4f6; font-size: 13px; font-weight: 600; }
 .hm-flare button:active { background: rgba(255,255,255,.16); }
 .hm-flare.calm { background: rgba(74,222,128,.1); color: #86efac; }
 .hm-flare.calm i { background: #4ade80; }

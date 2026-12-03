@@ -21,7 +21,6 @@ import {
   formatInputChange,
   nextDueLabel,
 } from '../utils/protocolHistory';
-import { matchSupplementCategory } from '../utils/supplementLookup';
 import SchedulePicker, { formatSchedule } from './SchedulePicker';
 import { isTyping, DraftInput, useReorderDrag, ChangeLog } from './listParts';
 import SwipeRow, { swipeIcons } from './SwipeRow';
@@ -300,7 +299,7 @@ export default function ProtocolRows({
       const item = {
         id: makeId(name), name, unit: 'mg', defaultDose: 0, description: '',
         schedule: { type: 'daily', startDate: getDateKey(new Date()) },
-        halfLifeCategory: matchSupplementCategory(name) || null, active: true, order,
+        active: true, order,
       };
       item.history = [createHistoryEntry(item)];
       setStackItems((prev) => [...prev, item]);
@@ -377,16 +376,6 @@ export default function ProtocolRows({
                   </div>
                 )}
               </div>
-            </div>
-            <div className="lr-field">
-              <label>Decay rate</label>
-              <select className="lr-input boxed" value={item.halfLifeCategory || ''} onChange={(e) => patchSupplement(item.id, { halfLifeCategory: e.target.value || null })}>
-                <option value="">Auto / Default (Moderate)</option>
-                <option value="fast">Fast (~12 hours)</option>
-                <option value="moderate">Moderate (~3 days)</option>
-                <option value="slow">Slow (~21 days)</option>
-              </select>
-              <small>Used by the body-level chart</small>
             </div>
           </>
         ) : (

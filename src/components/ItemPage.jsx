@@ -10,16 +10,26 @@ import { applySupplementPatch, formatSupplementChange, applyInputPatch, formatIn
 import { INPUT_CATEGORIES } from '../utils/constants';
 import { isYes, isNo } from '../utils/dailyFactors';
 import { applySymptomPatch, formatSymptomChange } from '../utils/symptomHistory';
-import { matchSupplementCategory } from '../utils/supplementLookup';
 import { availableGroups, nextGroupOrder } from '../utils/symptomGroups';
 import { isWellbeing, colorIndex } from '../utils/wellbeing';
 import { timeLabel } from '../utils/timeOfDay';
 import { STRIP_COLOR } from './severityStyle';
 import { CloseButton, useRiseIn } from './overlay';
-import { DosePicker, WhenPicker, DECAY, scheduleText, useFlowViewport, useFocusOnMount } from './AddFlow';
+import { DosePicker, WhenPicker, scheduleText, useFlowViewport, useFocusOnMount } from './AddFlow';
 import './flow.css';
 
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const dayText = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: key.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' });
+
+// A tile showing a date; tapping it opens the phone's own date picker (same look as AddFlow's "Other day")
+function DateTile({ value, label, onChange, style }) {
+  return (
+    <label className={value ? 'on' : ''} style={style}>
+      <span>{value ? dayText(value) : label}</span>
+      <input type="date" aria-label={label} value={value || ''} onChange={(e) => e.target.value && onChange(e.target.value)} />
+    </label>
+  );
+}
 
 // A sheet's text field, focused as the sheet opens without the page jumping to it
 function SheetInput(props) {
@@ -41,7 +51,7 @@ function Sheet({ title, onClose, onSave, children }) {
   );
 }
 
-export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, inputItems = [], setInputItems, inputEntries = {}, onDelete, setLastAction, onClose }) {
+export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onDelete, setLastAction, onClose }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   useFlowViewport(rootRef);
@@ -76,6 +86,8 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       schedule: item.schedule || { type: 'daily' },
       time: item.timeOfDay || null,
       group: item.group || null,
+      start: plan?.startDate || null,
+      end: plan?.endDate || null,
     });
     setSheet(which);
   };
@@ -92,6 +104,12 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
         : draft.schedule.type === 'interval' ? { type: 'interval', interval: draft.schedule.interval, startDate: draft.schedule.startDate || startDate }
         : { type: 'daily', startDate };
       patch({ schedule: s, timeOfDay: draft.time || null });
+    }
+    if (sheet === 'dates' && draft.start) {
+      const fields = {};
+      if (draft.start !== (plan.startDate || null)) fields.startDate = draft.start;
+      if (draft.end !== (plan.endDate || null)) fields.endDate = draft.end;
+      if (Object.keys(fields).length) onEditPlan(plan, fields);
     }
     if (sheet === 'group') {
       const g = draft.group;
@@ -120,7 +138,10 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
 
   const history = (item.history || []).map((h) => ({ at: h.timestamp, text: isSupp ? formatSupplementChange(h, item.unit) : isFactor ? formatInputChange(h) : formatSymptomChange(h) }))
     .filter((h) => h.text).reverse().slice(0, 6);
-  const autoDecay = matchSupplementCategory(item.name) || 'moderate';
+  const planEnded = plan?.status === 'ended';
+  const planDates = plan && (plan.startDate
+    ? `${dayText(plan.startDate)}${(planEnded && plan.endedOn) || plan.endDate ? ` → ${dayText((planEnded && plan.endedOn) || plan.endDate)}` : ' · no end'}`
+    : 'Not set');
   const groups = availableGroups(symptoms);
 
   return (
@@ -171,14 +192,9 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
             )}
             {!isSupp && !isFactor && !isWellbeing(item) && <button type="button" className="fl-field" onClick={() => open('group')}><span>Group</span><b>{item.group || 'None'}</b><i /></button>}
             <button type="button" className="fl-field" onClick={() => open('note')}><span>Description</span><b style={item.description ? undefined : { color: '#6b7280' }}>{item.description || 'Add a description'}</b><i /></button>
-            {isSupp && (
-              <label className="fl-field">
-                <span>Decay rate</span>
-                <select value={item.halfLifeCategory || ''} onChange={(e) => patch({ halfLifeCategory: e.target.value || null })}>
-                  {DECAY.map((d) => <option key={d.value} value={d.value}>{d.value ? d.label : `Auto (${autoDecay})`}</option>)}
-                </select>
-              </label>
-            )}
+            {isSupp && plan && (planEnded
+              ? <div className="fl-field"><span>Plan dates</span><b>{planDates}</b></div>
+              : <button type="button" className="fl-field" onClick={() => open('dates')}><span>Plan dates</span><b>{planDates}</b><i /></button>)}
           </div>
 
           {history.length > 0 && (
@@ -220,6 +236,26 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       {sheet === 'when' && (
         <Sheet title="When" onClose={() => setSheet(null)} onSave={save}>
           <WhenPicker schedule={draft.schedule} setSchedule={set('schedule')} time={draft.time} setTime={set('time')} />
+        </Sheet>
+      )}
+      {sheet === 'dates' && (
+        <Sheet title="Plan dates" onClose={() => setSheet(null)} onSave={save}>
+          <div className="fl-lbl">STARTS</div>
+          <div className="fl-start">
+            <DateTile value={draft.start} label="Start date" style={{ gridColumn: '1 / -1' }}
+              onChange={(v) => setDraft((d) => ({ ...d, start: v, end: d.end && d.end < v ? v : d.end }))} />
+          </div>
+          <div className="fl-lbl">ENDS</div>
+          <div className="fl-start">
+            <DateTile value={draft.end} label="Pick end date" style={{ gridColumn: 'span 2' }}
+              onChange={(v) => setDraft((d) => ({ ...d, end: d.start && v < d.start ? d.start : v }))} />
+            <button type="button" className={draft.end ? '' : 'on'} aria-pressed={!draft.end} onClick={() => set('end')(null)}>No end</button>
+          </div>
+          {plan.planned && (plan.planned.startDate !== undefined || plan.planned.endDate !== undefined) && (
+            <p className="fl-hint" style={{ textAlign: 'center' }}>
+              The plan said {[plan.planned.startDate !== undefined && `start ${plan.planned.startDate ? dayText(plan.planned.startDate) : 'unset'}`, plan.planned.endDate !== undefined && `end ${plan.planned.endDate ? dayText(plan.planned.endDate) : 'open'}`].filter(Boolean).join(', ')}.
+            </p>
+          )}
         </Sheet>
       )}
       {sheet === 'group' && (

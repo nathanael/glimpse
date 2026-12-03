@@ -9,7 +9,7 @@
 import { springs, reducedMotion, rand, wait, nextFrame } from './motion';
 
 // Same as .hm-card::before, so a tile is indistinguishable from its piece of the card.
-const GRAD = 'linear-gradient(to bottom, rgba(8,9,10,.34) 0%, rgba(8,9,10,.78) 34%, rgba(8,9,10,.78) 78%, rgba(8,9,10,.5) 100%)';
+const GRAD = 'linear-gradient(to bottom, rgba(8,9,10,.64) 0%, rgba(8,9,10,.82) 34%, rgba(8,9,10,.82) 78%, rgba(8,9,10,.72) 100%)';
 const TARGETS = '.mn-top, .lr-head, .lr-ghead, .lr-row';
 const COLS = 6;           // tiles across each card
 const CHAOS = 1;          // scales the burst distance, spin and timing spread

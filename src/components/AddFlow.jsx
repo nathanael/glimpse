@@ -13,7 +13,6 @@ import { createHistoryEntry } from '../utils/helpers';
 import { makeId } from '../utils/listHelpers';
 import { applySupplementPatch, applyInputPatch } from '../utils/protocolHistory';
 import { INPUT_CATEGORIES } from '../utils/constants';
-import { matchSupplementCategory } from '../utils/supplementLookup';
 import { createSymptomHistoryEntry, applySymptomPatch } from '../utils/symptomHistory';
 import { suggestGroup, groupNames, availableGroups, nextGroupOrder } from '../utils/symptomGroups';
 import { WELLBEING } from '../utils/wellbeing';
@@ -29,12 +28,6 @@ import './flow.css';
 
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-export const DECAY = [
-  { value: '', label: 'Auto' },
-  { value: 'fast', label: 'Fast, about 12 hours' },
-  { value: 'moderate', label: 'Moderate, about 3 days' },
-  { value: 'slow', label: 'Slow, about 21 days' },
-];
 
 // The +/− step for a dose: coarse for big numbers, fine for small ones
 export const doseStep = (d, unit) => (isSpoon(unit) ? spoonStep(d) : d >= 1000 ? 250 : d >= 100 ? 50 : d >= 10 ? 5 : d >= 2 ? 1 : 0.5);
@@ -226,7 +219,6 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
   const [schedule, setSchedule] = useState({ type: 'daily' });
   const [time, setTime] = useState(null);
   const [note, setNote] = useState('');
-  const [decay, setDecay] = useState(null);   // null: follow the name's lookup
   const [wellbeing, setWellbeing] = useState(startKind === 'wellbeing');
   const [group, setGroup] = useState(undefined);   // undefined: the suggestion; null: none
   const [newGroup, setNewGroup] = useState(null);  // string while naming one
@@ -253,7 +245,6 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
   const matchKey = matches.map((m) => m.item.id).join('|');
   const showPop = step === 0 && !!kind && trimmed.length >= 3 && matches.length > 0 && matchKey !== dismissed;
 
-  const autoDecay = isSupp ? matchSupplementCategory(trimmed) || null : null;
   const groups = availableGroups(symptoms);
   const suggested = !isSupp && !isFactor && !wellbeing ? suggestGroup(trimmed, '', groups) : null;
   const chosenGroup = wellbeing ? null : group === undefined ? suggested : group;
@@ -275,7 +266,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
       : { type: 'daily', startDate };
     const item = {
       id: makeId(trimmed), name: trimmed, unit, defaultDose: parseFloat(dose) || 0, description: note.trim(),
-      schedule: s, halfLifeCategory: decay ?? autoDecay, active: true, order,
+      schedule: s, active: true, order,
       ...(time ? { timeOfDay: time } : {}),
     };
     item.history = [createHistoryEntry(item)];
@@ -417,12 +408,6 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
               <h1 style={{ marginTop: 4 }}>{trimmed}</h1>
               <button type="button" className="fl-field" onClick={() => setStep(1)}><span>Dose</span><b>{parseFloat(dose) ? `${parseFloat(dose)} ${unit}` : 'No set dose'}</b><i /></button>
               <button type="button" className="fl-field" onClick={() => setStep(2)}><span>When</span><b>{scheduleText(schedule)}{time ? ` · ${timeLabel(time)}` : ''}</b><i /></button>
-              <label className="fl-field">
-                <span>Decay rate</span>
-                <select value={decay ?? ''} onChange={(e) => setDecay(e.target.value || null)}>
-                  {DECAY.map((d) => <option key={d.value} value={d.value}>{d.value ? d.label : `Auto (${autoDecay || 'moderate'})`}</option>)}
-                </select>
-              </label>
               <label className="fl-label" htmlFor="fl-note" style={{ marginTop: 22 }}>Description (optional)</label>
               <input id="fl-note" className="fl-input" value={note} placeholder="e.g. with dinner, for sleep" onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
               <p className="fl-hint">Shows under the name in your list.</p>

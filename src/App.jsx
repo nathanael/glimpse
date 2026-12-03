@@ -84,7 +84,7 @@ import SleepTab from './components/SleepTab';
 import ProtocolPlan from './components/ProtocolPlan';
 import PlanAlerts from './components/PlanAlerts';
 import { useProtocolPlan } from './hooks/useProtocolPlan';
-import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName } from './protocolPlan/plan';
+import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef } from './protocolPlan/plan';
 import ItemPanel from './components/ItemPanel';
 import { makeId } from './utils/listHelpers';
 import { applySupplementPatch, applyInputPatch } from './utils/protocolHistory';
@@ -1476,6 +1476,8 @@ function App() {
           inputItems={inputItems}
           setInputItems={setInputItems}
           inputEntries={inputEntries}
+          plan={(() => { const p = itemPage.kind === 'supplement' && planForDef(planView, 'supplement', itemPage.id, planTodayKey, { includeEnded: true }); return p && !p.fromList ? p : null; })()}
+          onEditPlan={editPlanItem}
           onDelete={(item) => softDeleteItem(itemPage.kind, item)}
           setLastAction={setLastAction}
           onClose={() => setItemPage(null)}

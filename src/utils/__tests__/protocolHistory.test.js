@@ -11,7 +11,7 @@ describe('applySupplementPatch', () => {
     expect(formatSupplementChange(next.history[0], 'mg')).toBe('Dose: 18mg → 30mg');
   });
   it('records nothing for untracked or unchanged fields', () => {
-    expect(applySupplementPatch(item, { halfLifeCategory: 'fast' }).history).toHaveLength(0);
+    expect(applySupplementPatch(item, { order: 5 }).history).toHaveLength(0);
     expect(applySupplementPatch(item, { name: 'Zinc' }).history).toHaveLength(0);
   });
 });
