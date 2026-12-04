@@ -1,4 +1,4 @@
-// The easy-mode landing screen: three sections stacked, Health tracking and Protocol (photographs)
+// The easy-mode landing screen: three sections stacked, Health & Wellbeing and Protocol & Habits (photographs)
 // and Sleep,
 // over a grid of the quick actions, all within reach of the thumb. Tapping the photograph morphs it into a panel that
 // fills Home: the photo grows out of its tile, the title flies up into a header and that kind of
@@ -105,7 +105,7 @@ export default function Home({
   const pct = supplements.due ? Math.round((supplements.taken / supplements.due) * 100) : null;
   const cards = [
     {
-      id: 'tracking', title: 'Health tracking', art: symptomsArt, line: summary.symptoms, empty: 'Not checked in yet',
+      id: 'tracking', title: 'Health & Wellbeing', art: symptomsArt, line: summary.symptoms, empty: 'Not checked in yet',
       stat: (
         // Before today's check-in, the latest score from the past week, dimmed like an old sleep night.
         <span className={`hm-num${health.today == null && lastScore != null ? ' stale' : ''}`}>
@@ -121,7 +121,7 @@ export default function Home({
     },
     {
       // What you take and do: today's pills and the habits.
-      id: 'protocol', title: 'Protocol', art: supplementsArt,
+      id: 'protocol', title: 'Protocol & Habits', art: supplementsArt,
       line: supplements.due || factors.total ? [
         supplements.due ? `${supplements.taken} of ${supplements.due} supplements taken` : null,
         factors.total ? `${factors.logged} of ${factors.total} ${FACTORS_LABEL.toLowerCase()} done` : null,
