@@ -998,10 +998,7 @@ function App() {
   // tabs. The + sits right above the ⋯ on both tabs, so adding is always in the same spot.
   const listBar = isDesktop || showInsights ? null
     : appMode === 'stack' && !protocolEditMode && protocolTab === 's' ? {
-      buttons: [
-        { label: 'Match yesterday', onClick: () => protocolMatchYesterday() },
-        { label: 'Check all', onClick: () => protocolCheckAll(), primary: true },
-      ],
+      buttons: [],
       onAdd: () => setAddFlow('supplement'),
       addLabel: 'Add supplement',
     }
@@ -1495,6 +1492,7 @@ function App() {
           selectedDate={selectedDate}
           onSelectDate={selectDate}
           onFullDetail={() => toList('stack')}
+          onMatchYesterday={protocolMatchYesterday}
           onHome={isDesktop ? undefined : goHome}
           instant={instantOpen}
           onClose={() => { setShowSimpleProtocol(false); setPillsAdding(false); }}

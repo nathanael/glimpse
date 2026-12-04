@@ -57,6 +57,9 @@
 /* + : bottom right, the same spot as everywhere else */
 .sck .sck-fab { position: absolute; right: max(16px, calc(50% - 234px)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 2; width: 58px; height: 58px; border: 0; border-radius: 20px; background: #8b5cf6; color: #fff; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 .sck-fab svg { width: 24px; height: 24px; stroke-width: 2.6; }
+/* Match yesterday: the same button, just left of the + and quieter */
+.sck .sck-fab.sck-match { right: calc(max(16px, calc(50% - 234px)) + 70px); background: #1f2026; color: #e5e7eb; border: 1px solid rgba(255,255,255,.12); }
+.sck-match svg { stroke-width: 2.2; }
 
 .sck-sheet { position: absolute; inset: 0; z-index: 5; background: #08090a; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
 .sck-sheet > * { width: 100%; max-width: 500px; margin-left: auto; margin-right: auto; box-sizing: border-box; }

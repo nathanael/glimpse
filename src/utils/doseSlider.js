@@ -1,6 +1,6 @@
 // Dose math for the drag-to-dose rows on Pills: a range from 10% to 200% of the usual dose, in
 // steps that suit its size (about 5% of it, rounded to 1, 2, 2.5 or 5 × a power of ten), sticky at
-// the usual dose and at a couple of round doses (snapPoints). Past either end of the range is the "other dose" zone, where letting go asks for
+// the usual dose and at one or two round doses (snapPoints). Past either end of the range is the "other dose" zone, where letting go asks for
 // a typed amount.
 
 import { nameScore } from './fuzzyMatch';
@@ -29,35 +29,37 @@ export const doseRange = (usual, unit) => {
 export const OVER_ZONE = 0.15;
 
 /**
- * Round doses the slider clicks into besides the usual one: multiples of 1, 2.5 or 5 × a power of
- * ten (so 50/100 mg, 0.5/1 g; whole numbers for capsules and drops), at the finest spacing that leaves no more than four
- * inside the range, so there are only a couple.
+ * Round doses the slider clicks into besides the usual one: at most two, at the finest round spacing
+ * (1, 2.5 or 5 × a power of ten; whole numbers for capsules and drops; quarter, half or whole
+ * spoons for teaspoons) that leaves no more than two. Points at the very ends of the range or right
+ * next to the usual dose don't count, since they add a click without adding a choice. So 100 mg
+ * clicks at 50 and 150, 5,000 IU at 2,500 and 7,500, 2 caps at 1 and 3.
  */
 const WHOLE_UNITS = new Set(['caps', 'drops']);
+const MAX_SNAPS = 2;
 
 export const snapPoints = (usual, unit) => {
   const { step, min, max } = doseRange(usual, unit);
-  // Teaspoons click into quarter, half or whole spoons (whichever leaves no more than four)
-  if (isSpoon(unit)) {
-    for (const sp of [0.25, 0.5, 1, 2, 5, 10]) {
-      if (sp < step * 2 - 1e-9) continue;
-      const pts = [];
-      for (let k = Math.ceil(min / sp - 1e-9); k * sp <= max + 1e-9; k++) pts.push(k * sp);
-      if (pts.length <= 4) return pts;
-    }
-    return [];
-  }
-  // Capsules and drops click into whole numbers (1, 2, 4, 6...), never 2.5
+  const spoon = isSpoon(unit);
   const whole = WHOLE_UNITS.has(unit);
-  const lo = Math.log10(step * 2);
-  for (let e = Math.floor(lo) - 1; e < Math.ceil(Math.log10(max)) + 2; e++) {
-    for (const c of whole ? [1, 2, 5] : [1, 2.5, 5]) {
-      const sp = Number((c * 10 ** e).toPrecision(6));
-      if (sp < step * 2 - 1e-9 || (whole && sp % 1)) continue;
-      const pts = [];
-      for (let k = Math.ceil(min / sp - 1e-9); k * sp <= max + 1e-9; k++) pts.push(Number((k * sp).toPrecision(6)));
-      if (pts.length <= 4) return pts;
+  const near = step * (spoon ? 1 : SNAP * 2);
+  const spacings = [];
+  if (spoon) spacings.push(0.25, 0.5, 1, 2, 5, 10);
+  else {
+    const lo = Math.log10(step * 2);
+    for (let e = Math.floor(lo) - 1; e < Math.ceil(Math.log10(max)) + 2; e++) {
+      for (const c of whole ? [1, 2, 5] : [1, 2.5, 5]) spacings.push(Number((c * 10 ** e).toPrecision(6)));
     }
+  }
+  for (const sp of spacings) {
+    if (sp < step * 2 - 1e-9 || (whole && sp % 1)) continue;
+    const pts = [];
+    for (let k = Math.ceil(min / sp - 1e-9); k * sp <= max + 1e-9; k++) {
+      const p = Number((k * sp).toPrecision(6));
+      if (p <= min + 1e-9 || p >= max - 1e-9 || Math.abs(p - usual) < near) continue;
+      pts.push(p);
+    }
+    if (pts.length <= MAX_SNAPS) return pts;
   }
   return [];
 };

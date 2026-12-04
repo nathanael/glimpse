@@ -20,10 +20,10 @@ describe('doseSlider', () => {
     expect(doseAt(200, -45)).toEqual({ dose: 20, over: 'lo', snap: false });
   });
   it('clicks into a couple of round doses', () => {
-    expect(snapPoints(75, 'mg')).toEqual([50, 100, 150]);
-    expect(snapPoints(500, 'mg')).toEqual([250, 500, 750, 1000]);
-    expect(snapPoints(1, 'g')).toEqual([0.5, 1, 1.5, 2]);
-    expect(snapPoints(3, 'caps')).toEqual([2, 4, 6]);
+    expect(snapPoints(75, 'mg')).toEqual([50, 100]);
+    expect(snapPoints(500, 'mg')).toEqual([250, 750]);
+    expect(snapPoints(1, 'g')).toEqual([0.5, 1.5]);
+    expect(snapPoints(3, 'caps')).toEqual([2, 4]);
     expect(doseAt(75, 53, 'mg')).toEqual({ dose: 50, over: null, snap: true });
     expect(doseAt(75, 60, 'mg')).toEqual({ dose: 60, over: null, snap: false });
     expect(doseAt(500, 280, 'mg').dose).toBe(250);
@@ -47,9 +47,9 @@ describe('doseSlider', () => {
   });
   it('moves teaspoons in measuring-spoon steps and clicks into round spoons', () => {
     expect(doseRange(1, 'tsp')).toEqual({ step: 0.25, min: 0.25, max: 2 });
-    expect(snapPoints(1, 'tsp')).toEqual([0.5, 1, 1.5, 2]);
-    expect(snapPoints(0.5, 'tsp')).toEqual([0.25, 0.5, 0.75, 1]);
-    expect(snapPoints(2, 'tsp')).toEqual([1, 2, 3, 4]);
+    expect(snapPoints(1, 'tsp')).toEqual([0.5, 1.5]);
+    expect(snapPoints(0.5, 'tsp')).toEqual([0.25, 0.75]);
+    expect(snapPoints(2, 'tsp')).toEqual([1, 3]);
     // A quarter beside a round spoon stays reachable
     expect(doseAt(1, 0.76, 'tsp')).toEqual({ dose: 0.75, over: null, snap: false });
     expect(doseAt(1, 0.95, 'tsp')).toEqual({ dose: 1, over: null, snap: true });

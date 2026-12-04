@@ -27,6 +27,7 @@ import DayBar from './DayBar';
 import { protocolDayStatus } from '../utils/dayStatus';
 
 const Check = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
+const Repeat = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2" /></svg>;
 const Plus = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 // "today", "yesterday", "5 days ago", "3 weeks ago" for the last time something was taken
@@ -48,6 +49,7 @@ export default function SimpleProtocol({
   onSelectDate,   // (date): the day arrows move the day being checked off
   onFullDetail,   // the switch: the Advanced protocol list
   onHome,
+  onMatchYesterday, // the Match button beside +: check off what was taken the day before, at the same doses
   instant,        // opened by the switch: no rise-in, it just appears
   startAdding,    // open straight on the + sheet (Home's Add > Ad hoc supplement)
   ask,            // the check-in's last step: only what was unchecked when it opened, then Done (onClose)
@@ -332,6 +334,7 @@ export default function SimpleProtocol({
         )}
       </div>
 
+      {!ask && !dialItem && !adding && onMatchYesterday && <button type="button" className="sck-fab sck-match" aria-label="Match yesterday" title="Match yesterday" onClick={onMatchYesterday}><Repeat /></button>}
       {!ask && !dialItem && !adding && <button type="button" className="sck-fab" aria-label="Add a supplement taken today" onClick={() => setAdding(true)}><Plus /></button>}
 
       {adding && (
