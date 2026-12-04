@@ -280,6 +280,8 @@ function App() {
   const [addFlow, setAddFlow] = useState(null);     // 'supplement' | 'symptom' | 'factor' | 'any' (asks which) | null: the step-by-step add
   const [protocolTab, setProtocolTab] = useState('s'); // Supplements list: 's' supplements | 'f' habits
   const [symptomView, setSymptomView] = useState('symptoms'); // Tracking list: 'symptoms' | 'wellbeing'
+  // Phone Tracking list in AM/PM mode shows one period at a time, starting on the current time of day
+  const [symptomPeriod, setSymptomPeriod] = useState(() => getCurrentTimePeriod('ampm'));
   const [checkinBlocks, setCheckinBlocks] = useLocalStorage(CHECKIN_BLOCKS_KEY, {}); // this device only
   const [itemPage, setItemPage] = useState(null);   // { kind, id }: one item's full-screen settings
 
@@ -398,6 +400,8 @@ function App() {
 
   // Derived values
   const timePeriods = trackingModes[trackingMode].periods;
+  // Opening the Tracking list starts it on the current time of day again
+  useEffect(() => { if (appMode === 'symptoms') setSymptomPeriod(getCurrentTimePeriod('ampm')); }, [appMode]);
 
   // Soft-deleted items stay in state (and sync) until purged, but nothing renders them
   const liveSymptoms = useMemo(() => liveItems(symptoms), [symptoms]);
@@ -1011,6 +1015,7 @@ function App() {
       buttons: [],
       onAdd: () => setAddFlow(symptomView === 'wellbeing' ? 'wellbeing' : 'symptom'),
       addLabel: symptomView === 'wellbeing' ? 'Add wellbeing' : 'Add symptom',
+      segment: timePeriods.length > 1 ? { options: timePeriods, value: symptomPeriod, onChange: setSymptomPeriod, label: 'Show AM or PM' } : null,
     }
     : null;
 
@@ -1216,6 +1221,7 @@ function App() {
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 onFlareAnswer={addDayNote}
                 view={symptomView}
+                period={symptomPeriod}
                 onView={setSymptomView}
                 editing={symptomEditMode}
                 setEditing={setSymptomEditMode}
@@ -1325,6 +1331,7 @@ function App() {
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 onFlareAnswer={addDayNote}
                 view={symptomView}
+                period={symptomPeriod}
                 onView={setSymptomView}
                 editing={symptomEditMode}
                 setEditing={setSymptomEditMode}

@@ -40,7 +40,7 @@ export default function SymptomRows({
   entries,
   setEntries,
   selectedDate,
-  timePeriods,
+  timePeriods: allPeriods,
   pinnedSymptoms,
   quickLog,
   setLastAction,
@@ -62,7 +62,15 @@ export default function SymptomRows({
   onFlareAnswer,      // (line) => void: the answer, added to that day's note
   view = 'all',       // 'symptoms' | 'wellbeing' | 'all': which list this screen shows
   onView,             // mobile: (view) => void, the Symptoms | Wellbeing tabs
+  period,             // mobile, AM/PM mode: the one period shown (the AM | PM switch beside +)
 }) {
+  // Phone list outside Edit shows only the chosen period: one column, and only the rows tracked in it
+  const timePeriods = useMemo(() => {
+    if (isDesktop || editing || !period || allPeriods.length < 2) return allPeriods;
+    const one = allPeriods.filter((p) => p.id === period);
+    return one.length ? one : allPeriods;
+  }, [allPeriods, isDesktop, editing, period]);
+  const onlyPeriod = timePeriods.length === 1 && allPeriods.length > 1 ? timePeriods[0] : null;
   const dateKey = getDateKey(selectedDate);
   const rootRef = useRef(null);
   const thumbAnchor = useRef(null);
@@ -102,8 +110,9 @@ export default function SymptomRows({
 
   // What is on screen, in on-screen order. Rating, arrows and hover all walk this list.
   // Symptoms (in the person's groups when grouped), then wellbeing signals in a section of their own
-  const symptomList = useMemo(() => (view === 'wellbeing' ? [] : activeSymptoms.filter((s) => !isWellbeing(s))), [activeSymptoms, view]);
-  const wellbeingList = useMemo(() => (view === 'symptoms' ? [] : activeSymptoms.filter(isWellbeing)), [activeSymptoms, view]);
+  const inPeriod = (s) => !onlyPeriod || isApplicable(s, onlyPeriod.id);
+  const symptomList = useMemo(() => (view === 'wellbeing' ? [] : activeSymptoms.filter((s) => !isWellbeing(s) && inPeriod(s))), [activeSymptoms, view, onlyPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wellbeingList = useMemo(() => (view === 'symptoms' ? [] : activeSymptoms.filter((s) => isWellbeing(s) && inPeriod(s))), [activeSymptoms, view, onlyPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
   const sections = useMemo(() => {
     const out = grouped
       ? groupSymptoms(symptomList).map((sec) => ({ ...sec, key: sec.name ?? '', label: sec.name ?? 'Ungrouped', color: groupColor(sec.name), head: true }))
@@ -760,13 +769,13 @@ export default function SymptomRows({
         </div>
       )}
       {symptomList.length + wellbeingList.length === 0 ? (
-        hiddenMatches.length ? null : <>{<div className="lr-empty">{symptomSearch ? `Nothing matches "${symptomSearch}"` : view === 'wellbeing' ? (isDesktop ? 'No wellbeing signals yet.' : 'No wellbeing signals yet. Tap + to add one.') : (isDesktop ? 'Nothing tracked yet.' : 'Nothing tracked yet. Tap + to add a symptom.')}</div>}{isDesktop && desktopExtras}</>
+        hiddenMatches.length ? null : <>{<div className="lr-empty">{symptomSearch ? `Nothing matches "${symptomSearch}"` : onlyPeriod && activeSymptoms.some((x) => (view === 'wellbeing') === isWellbeing(x)) ? `Nothing tracked in ${onlyPeriod.label}.` : view === 'wellbeing' ? (isDesktop ? 'No wellbeing signals yet.' : 'No wellbeing signals yet. Tap + to add one.') : (isDesktop ? 'Nothing tracked yet.' : 'Nothing tracked yet. Tap + to add a symptom.')}</div>}{isDesktop && desktopExtras}</>
       ) : (
         <>
           <div className="lr-head lr-cols">
             <div />
             {isDesktop && <div className="strip-h">LAST 14 DAYS</div>}
-            {timePeriods.map((p) => <div className="c" key={p.id}>{timePeriods.length > 1 ? p.label : 'TODAY'}</div>)}
+            {timePeriods.map((p) => <div className="c" key={p.id}>{allPeriods.length > 1 ? p.label : 'TODAY'}</div>)}
           </div>
           {sections.map((sec) => {
             const key = sec.key;

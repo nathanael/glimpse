@@ -53,6 +53,13 @@ export default function BottomNav({
                 ))}
               </div>
             ) : <div style={{ flex: 1 }} />}
+            {actions.segment && (
+              <div className="mn-acts-in mn-seg" role="tablist" aria-label={actions.segment.label}>
+                {actions.segment.options.map((o) => (
+                  <button key={o.id} type="button" role="tab" aria-selected={actions.segment.value === o.id} className={actions.segment.value === o.id ? 'on' : ''} onClick={() => actions.segment.onChange(o.id)}>{o.label}</button>
+                ))}
+              </div>
+            )}
             <button type="button" className="mn-add" aria-label={actions.addLabel} onClick={actions.onAdd}>
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
             </button>
