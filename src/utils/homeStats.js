@@ -57,9 +57,12 @@ export function sleepMonth(days, date = new Date()) {
 /**
  * A smoothed area under `values` in a 100×100 box: the curve runs between y = top (the highest
  * value) and y = bottom (the lowest). Values are averaged over 3 days, gaps bridged straight,
- * then drawn as a Catmull-Rom curve. Returns { line, area } or null with fewer than two values.
+ * then drawn as a Catmull-Rom curve. An empty last day (today) is dropped so the curve reaches the edge. Returns { line, area } or null with fewer than two values.
  */
-export function trendPaths(values, top = 55, bottom = 90) {
+export function trendPaths(series, top = 55, bottom = 90) {
+  // Today with nothing logged yet is dropped, so the curve stretches to the right edge instead of
+  // stopping short and looking cut off.
+  const values = series.length > 2 && series[series.length - 1] == null ? series.slice(0, -1) : series;
   const n = values.length;
   const known = values.map((v, i) => [i, v]).filter(([, v]) => v != null);
   if (known.length < 2) return null;

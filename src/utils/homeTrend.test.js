@@ -13,6 +13,11 @@ describe('trendPaths', () => {
   it('leaves off days before the first value', () => {
     expect(trendPaths([null, null, 50, 60]).line.startsWith('M66.67')).toBe(true);
   });
+  it('stretches to the right edge when today is empty', () => {
+    const p = trendPaths([50, 60, 70, null]);
+    expect(p.line).toMatch(/ 100\.00 [\d.]+$/);
+    expect(p.area).toContain('L100.00 100');
+  });
 });
 
 describe('month series', () => {
