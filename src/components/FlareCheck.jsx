@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { signalOf, unusualLabel } from '../utils/flareCheck';
 import './flareCheck.css';
 
-// A pop-up on Tracking when several symptoms are above normal for the day. One question, then one
+// A pop-up on Tracking when two flare signals (irritability, low mood, brain fog) or several other
+// symptoms are clearly above normal for the day. One question, then one
 // optional line of free text. "Not now" (or Escape, or a click outside) puts it off until the app
 // is next opened.
 // `manual` (Home's "Start flare"): first says what starting a flare means, then asks what contributed.
-export default function FlareCheck({ up, isToday, onAnswer, onDismiss, manual = false }) {
+export default function FlareCheck({ up = [], signals = [], isToday, onAnswer, onDismiss, manual = false }) {
   const [step, setStep] = useState(manual ? 'intro' : 'ask'); // intro | ask | why
   const [causes, setCauses] = useState('');
-  const list = up.map((s) => s.name);
-  const shown = list.length > 4 ? `${list.slice(0, 4).join(', ')} and ${list.length - 4} more` : list.join(', ');
+  const when = isToday ? 'today' : 'on this day';
+  const joined = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] || '');
+  const others = up.filter((s) => !signalOf(s)).map(unusualLabel);
+  const shownOthers = others.length > 4 ? `${others.slice(0, 4).join(', ')} and ${others.length - 4} more` : others.join(', ');
+  const lead = signals.length >= 2
+    ? `${joined(signals).replace(/^./, (c) => c.toUpperCase())} ${when}.`
+    : `${others.length} symptoms are well above your normal ${when}.`;
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onDismiss(); } };
@@ -33,7 +40,7 @@ export default function FlareCheck({ up, isToday, onAnswer, onDismiss, manual = 
         ) : step === 'ask' ? (
           <>
             <h3>Would you call this a flare?</h3>
-            <p>{up.length} symptoms are above your normal {isToday ? 'today' : 'on this day'}: {shown}.</p>
+            <p>{lead}{signals.length >= 2 && others.length ? ` Also unusual for you: ${shownOthers}.` : ''}{signals.length < 2 ? ` ${shownOthers.replace(/^./, (c) => c.toUpperCase())}.` : ''}</p>
             <div className="fc-acts">
               <button className="fc-btn ghost" onClick={onDismiss}>Not now</button>
               <button className="fc-btn" onClick={() => onAnswer({ flare: false })}>No</button>

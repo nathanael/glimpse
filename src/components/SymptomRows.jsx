@@ -17,7 +17,7 @@ import {
 } from '../utils/symptomHistory';
 import { SEVERITIES, SEV_BG, SEV_FG, STRIP_COLOR } from './severityStyle';
 import { isWellbeing, colorIndex, WELLBEING } from '../utils/wellbeing';
-import { symptomsUp, flareAnswered, flareNoteLine, MIN_SYMPTOMS_UP } from '../utils/flareCheck';
+import { flarePrompt, flareAnswered, flareNoteLine } from '../utils/flareCheck';
 import FlareCheck from './FlareCheck';
 
 const SYMPTOMS_COLOR = '#fb7185';
@@ -569,25 +569,27 @@ export default function SymptomRows({
     );
   };
 
-  // The flare question: several symptoms above their own normal on the day being viewed, not answered yet
-  const flareUp = useMemo(
-    () => (onFlareAnswer && !flareAnswered(dayNote) ? symptomsUp(symptoms, entries, selectedDate) : []),
+  // The flare question: two of irritability / low mood / brain fog (or 3+ other symptoms clearly
+  // above normal) on the day being viewed, not answered yet
+  const flare = useMemo(
+    () => (onFlareAnswer && !flareAnswered(dayNote) ? flarePrompt(symptoms, entries, selectedDate) : null),
     [onFlareAnswer, dayNote, symptoms, entries, dateKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const flareDue = !editing && flareUp.length >= MIN_SYMPTOMS_UP && !flareSkipped.has(dateKey);
+  const flareDue = !editing && !!flare?.due && !flareSkipped.has(dateKey);
   // Wait for a pause in logging before the pop-up opens, so it doesn't interrupt mid-entry
   const [flareOpen, setFlareOpen] = useState(false);
   useEffect(() => {
     if (!flareDue) { setFlareOpen(false); return undefined; }
     const t = setTimeout(() => setFlareOpen(true), 1500);
     return () => clearTimeout(t);
-  }, [flareDue, flareUp.length, dateKey]);
+  }, [flareDue, dateKey]);
   const flareCard = flareDue && flareOpen && (
     <FlareCheck
       key={dateKey}
-      up={flareUp}
+      up={flare.up}
+      signals={flare.signals}
       isToday={selectedDate.toDateString() === new Date().toDateString()}
-      onAnswer={({ flare, causes }) => { onFlareAnswer(flareNoteLine({ flare, up: flareUp, causes })); setLastAction("Saved to the day's note"); }}
+      onAnswer={({ flare: yes, causes }) => { onFlareAnswer(flareNoteLine({ flare: yes, up: flare.up, causes })); setLastAction("Saved to the day's note"); }}
       onDismiss={() => setFlareSkipped((prev) => new Set(prev).add(dateKey))}
     />
   );

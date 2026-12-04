@@ -59,7 +59,7 @@ import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth
 // Components
 import Header from './components/Header';
 import Home from './components/Home';
-import { currentFlare, FLARE_ENDED, symptomsUp, flareNoteLine } from './utils/flareCheck';
+import { currentFlare, FLARE_ENDED, unusualToday, flareNoteLine } from './utils/flareCheck';
 import FlareCheck from './components/FlareCheck';
 import BottomNav from './components/BottomNav';
 import DesktopToolbar from './components/DesktopToolbar';
@@ -1268,9 +1268,8 @@ function App() {
             <FlareCheck
               manual
               isToday
-              up={symptomsUp(liveSymptoms, entries, new Date())}
               onAnswer={({ causes }) => {
-                addTodayLine(flareNoteLine({ flare: true, up: symptomsUp(liveSymptoms, entries, new Date()), causes }));
+                addTodayLine(flareNoteLine({ flare: true, up: unusualToday(liveSymptoms, entries, new Date()), causes }));
                 setFlareStart(false);
               }}
               onDismiss={() => setFlareStart(false)}

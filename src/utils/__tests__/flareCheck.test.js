@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { symptomsUp, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED } from '../flareCheck';
+import { flarePrompt, unusualToday, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED } from '../flareCheck';
 import { getDateKey } from '../helpers';
 
 const today = new Date(2026, 10, 22);
@@ -16,18 +16,44 @@ for (let n = -30; n < 0; n++) { log('bloating', n, 1); log('reflux', n, 1); log(
 log('bloating', 0, 4); log('reflux', 0, 1); log('calm', 0, 5); log('old', 0, 5);
 
 describe('flare check', () => {
-  it('finds active symptoms above their own normal, never wellbeing signals or hidden ones', () => {
-    expect(symptomsUp(symptoms, entries, today, today).map((s) => s.id)).toEqual(['bloating']);
+  it('lists only active items clearly worse than their own last 30 days', () => {
+    expect(unusualToday(symptoms, entries, today).map((s) => s.id)).toEqual(['bloating']);
     const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
-    expect(symptomsUp(symptoms, entries, yesterday, today)).toEqual([]);
+    expect(unusualToday(symptoms, entries, yesterday)).toEqual([]);
+  });
+
+  it('asks when two of irritability, low mood and brain fog show up, using the worst check-in of the day', () => {
+    const list = [
+      { id: 'irr', name: 'Irritability', active: true },
+      { id: 'mood', name: 'Mood', active: true, kind: 'wellbeing' },
+      { id: 'fog', name: 'Brain fog', active: true },
+      { id: 'pr', name: 'Penile retraction', active: true },
+      { id: 'dys', name: 'Dysphagia', active: true },
+    ];
+    const e = {};
+    const put = (id, n, p, severity) => { e[`${day(n)}-${id}-${p}`] = { severity }; };
+    for (let n = -30; n < 0; n++) { put('irr', n, 'morning', 0); put('mood', n, 'morning', 3); put('fog', n, 'morning', 1); put('pr', n, 'morning', 3); put('dys', n, 'morning', 2); }
+    // usual-for-him ratings today: high but normal, so never listed
+    put('pr', 0, 'morning', 3); put('dys', 0, 'morning', 2); put('fog', 0, 'morning', 1);
+    put('irr', 0, 'morning', 1); put('irr', 0, 'evening', 4);
+    put('mood', 0, 'morning', 3); put('mood', 0, 'evening', 1);
+    const p = flarePrompt(list, e, today);
+    expect(p.due).toBe(true);
+    expect(p.signals).toEqual(['high irritability', 'low mood']);
+    expect(p.up.map((s) => s.id)).toEqual(['irr', 'mood']);
+    expect(flareNoteLine({ flare: true, up: p.up })).toBe('Flare check: in a flare (unusual for me: Irritability, low mood).');
+    put('mood', 0, 'evening', 3);
+    expect(flarePrompt(list, e, today).due).toBe(false);
+    put('fog', 0, 'evening', 3);
+    expect(flarePrompt(list, e, today).signals).toEqual(['high irritability', 'brain fog']);
   });
 
   it('writes one plain line for the day note and recognises it afterwards', () => {
     const up = [{ name: 'Bloating' }, { name: 'Reflux' }, { name: 'Brain fog' }];
     const yes = flareNoteLine({ flare: true, up, causes: ' late dinner, poor sleep ' });
-    expect(yes).toBe('Flare check: in a flare (Bloating, Reflux, Brain fog above normal). Possible contributors: late dinner, poor sleep');
-    expect(flareNoteLine({ flare: true, up, causes: '' })).toBe('Flare check: in a flare (Bloating, Reflux, Brain fog above normal).');
-    expect(flareNoteLine({ flare: false, up })).toBe('Flare check: not a flare (Bloating, Reflux, Brain fog above normal).');
+    expect(yes).toBe('Flare check: in a flare (unusual for me: Bloating, Reflux, Brain fog). Possible contributors: late dinner, poor sleep');
+    expect(flareNoteLine({ flare: true, up, causes: '' })).toBe('Flare check: in a flare (unusual for me: Bloating, Reflux, Brain fog).');
+    expect(flareNoteLine({ flare: false, up })).toBe('Flare check: not a flare (unusual for me: Bloating, Reflux, Brain fog).');
     expect(flareAnswered(`Slept badly\n${yes}`)).toBe(true);
     expect(flareAnswered('Slept badly')).toBe(false);
     expect(flareAnswered(undefined)).toBe(false);

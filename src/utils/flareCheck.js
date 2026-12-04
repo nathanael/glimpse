@@ -1,34 +1,99 @@
-// The flare question: when several symptoms sit above their own normal on the same day, Tracking
-// asks once whether it felt like a flare and what might have contributed. The answer goes in the
-// day's note as one plain line (marked "Flare check:"), so it syncs, exports and reads like any note.
-import { getStripDateKeys, getSeverityStrip } from './listHelpers';
-import { flareThresholds } from './flareGroups';
+// The flare question. Nate's own flare signals are high irritability, low mood and brain fog: when
+// two of them show up on the same day, Tracking asks once whether it's a flare and what might have
+// contributed. (Three or more other symptoms clearly above his own normal also ask.) The answer goes
+// in the day's note as one plain line (marked "Flare check:") that names only what was unusual for
+// him that day, never everything he rated.
+import { getStripDateKeys } from './listHelpers';
 import { isWellbeing } from './wellbeing';
 import { getDateKey, noteText } from './helpers';
+import { NA_SEVERITY, trackingModes } from './constants';
 
 export const MIN_SYMPTOMS_UP = 3;
 const MARK = 'Flare check:';
+export const BASELINE_DAYS = 30;
+const MIN_BASELINE_DAYS = 7; // fewer logged days than this: only the plain cut-offs below count
 
-// Symptoms at or above their own flare line (their normal over the last 90 days) on viewDate
-export const symptomsUp = (symptoms, entries, viewDate, today = new Date()) => {
-  const list = (symptoms || []).filter((s) => s.active !== false && !isWellbeing(s));
-  const thresholds = flareThresholds(list, entries, today);
-  const [key] = getStripDateKeys(viewDate, 1);
-  return list.filter((s) => {
-    const v = getSeverityStrip(entries, s.id, [key])[0];
-    return v !== null && v >= (thresholds.get(s.id) ?? Infinity);
-  });
+// The flare signals, matched by name so renaming "Low mood" vs a wellbeing "Mood" both work
+const SIGNALS = [
+  { key: 'irritability', label: 'high irritability', test: (s) => /irritab/i.test(s.name) },
+  { key: 'mood', label: 'low mood', test: (s) => /\bmood\b/i.test(s.name) },
+  { key: 'fog', label: 'brain fog', test: (s) => /brain\s*fog/i.test(s.name) },
+];
+export const signalOf = (s) => SIGNALS.find((g) => g.test(s));
+
+// A day's worst reading for one item: highest symptom, lowest wellbeing (AM and PM are not averaged,
+// so a bad evening isn't hidden by a fine morning). null = nothing logged.
+const PERIOD_IDS = [...new Set(Object.values(trackingModes).flatMap((m) => m.periods.map((p) => p.id)))];
+const worst = (entries, s, dateKey) => {
+  const vals = [];
+  for (const id of PERIOD_IDS) {
+    const e = (entries || {})[`${dateKey}-${s.id}-${id}`];
+    if (!e || e.severity == null || e.severity === NA_SEVERITY) continue;
+    vals.push(e.severity);
+  }
+  if (!vals.length) return null;
+  return isWellbeing(s) ? Math.min(...vals) : Math.max(...vals);
 };
+
+// Unusual = clearly worse than his own last 30 days (before the viewed day): at least a full point
+// and a standard deviation past his typical rating, and at least a 2 (symptom) / at most a 2
+// (wellbeing). Without enough history, only a 3+ symptom or a 0-1 wellbeing counts.
+export const readDay = (symptoms, entries, viewDate) => {
+  const [dayKey] = getStripDateKeys(viewDate, 1);
+  const before = new Date(viewDate); before.setDate(before.getDate() - 1);
+  const baseKeys = getStripDateKeys(before, BASELINE_DAYS);
+  const out = [];
+  for (const s of symptoms || []) {
+    if (s.active === false) continue;
+    const v = worst(entries, s, dayKey);
+    if (v === null) continue;
+    const wb = isWellbeing(s);
+    const base = baseKeys.map((k) => worst(entries, s, k)).filter((x) => x !== null);
+    let unusual;
+    let typical = null;
+    if (base.length >= MIN_BASELINE_DAYS) {
+      typical = base.reduce((a, b) => a + b, 0) / base.length;
+      const sd = Math.sqrt(base.reduce((a, b) => a + (b - typical) ** 2, 0) / base.length);
+      const gap = Math.max(1, sd);
+      unusual = wb ? v <= 2 && v <= typical - gap : v >= 2 && v >= typical + gap;
+    } else {
+      unusual = wb ? v <= 1 : v >= 3;
+    }
+    const strong = wb ? v <= 1 : v >= 3; // a flare signal also counts on its own at this level
+    const sig = signalOf(s);
+    out.push({ s, v, typical, unusual, signal: sig && (unusual || strong) ? sig : null });
+  }
+  return out;
+};
+
+// What the flare question needs for a day: whether to ask, the signals that fired, and the
+// unusual items (signals first, then the rest by how far past normal they are).
+export const flarePrompt = (symptoms, entries, viewDate) => {
+  const rows = readDay(symptoms, entries, viewDate);
+  const signals = SIGNALS.filter((g) => rows.some((r) => r.signal === g));
+  const dist = (r) => (r.typical === null ? 0 : Math.abs(r.v - r.typical));
+  const up = rows
+    .filter((r) => r.unusual || r.signal)
+    .sort((a, b) => (b.signal ? 1 : 0) - (a.signal ? 1 : 0) || dist(b) - dist(a))
+    .map((r) => r.s);
+  const othersUp = rows.filter((r) => r.unusual && !r.signal && !isWellbeing(r.s)).length;
+  return { due: signals.length >= 2 || othersUp >= MIN_SYMPTOMS_UP, signals: signals.map((g) => g.label), up };
+};
+
+// Only the unusual items, for the note line and Start flare
+export const unusualToday = (symptoms, entries, viewDate) => flarePrompt(symptoms, entries, viewDate).up;
 
 export const flareAnswered = (noteText) => (noteText || '').includes(MARK);
 
-const names = (up) => up.map((s) => s.name).join(', ');
+// A low wellbeing rating reads as "low calm body"; symptoms read as their name
+const label = (s) => (isWellbeing(s) ? `low ${s.name.toLowerCase()}` : s.name);
 export const flareNoteLine = ({ flare, up, causes }) => {
-  const what = up?.length ? `${names(up)} above normal` : 'started by hand';
+  const what = up?.length ? `unusual for me: ${up.map(label).join(', ')}` : 'started by hand';
   if (!flare) return `${MARK} not a flare (${what}).`;
   const why = (causes || '').trim();
   return `${MARK} in a flare (${what}).${why ? ` Possible contributors: ${why}` : ''}`;
 };
+export const unusualLabel = label;
 
 // "Currently flaring": the latest flare line in the day notes of the last few weeks says "in a
 // flare". Ending it adds FLARE_ENDED to today's note, so the state syncs like every other note.
