@@ -101,13 +101,15 @@ export default function Home({
   const { health, sleep, sleepError, supplements, factors, trends = {} } = stats;
   // Each tile is its title and one number, nothing else: the latest health score, the share of
   // today's supplements taken, the latest sleep score.
+  const lastScore = health.today ?? [...(health.points || [])].reverse().find((v) => v != null) ?? null;
   const pct = supplements.due ? Math.round((supplements.taken / supplements.due) * 100) : null;
   const cards = [
     {
       id: 'tracking', title: 'Health tracking', art: symptomsArt, line: summary.symptoms, empty: 'Not checked in yet',
       stat: (
-        <span className="hm-num">
-          <b className={health.today == null ? 'none' : ''}>{health.today == null ? '–' : <>{health.today}<i className="hm-pc">%</i></>}</b>
+        // Before today's check-in, the latest score from the past week, dimmed like an old sleep night.
+        <span className={`hm-num${health.today == null && lastScore != null ? ' stale' : ''}`}>
+          <b className={lastScore == null ? 'none' : ''}>{lastScore == null ? '–' : <>{lastScore}<i className="hm-pc">%</i></>}</b>
         </span>
       ),
       options: [
