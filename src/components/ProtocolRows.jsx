@@ -333,13 +333,16 @@ export default function ProtocolRows({
       haptic('medium');
       return;
     }
-    const list = group === 'supplement' ? activeSupplements : activeFactors;
+    // Phone supplements drag within their own time-of-day section ('supplement:<section>'), so the
+    // rows of a section sit together and slide out of the way as one list
+    const supp = group.startsWith('supplement');
+    const list = supp ? activeSupplements : activeFactors;
     const ids = reorder(list.map((i) => i.id), fromId, toId);
     const apply = (prev) => prev.map((i) => {
       const idx = ids.indexOf(i.id);
       return idx === -1 || i.order === idx ? i : { ...i, order: idx };
     });
-    if (group === 'supplement') setStackItems(apply); else setInputItems(apply);
+    if (supp) setStackItems(apply); else setInputItems(apply);
     haptic('medium');
   };
   const { gripProps, holdProps, rowClass: dragClass } = useReorderDrag(commitReorder);
@@ -557,10 +560,10 @@ export default function ProtocolRows({
     });
   };
 
-  const renderSupplementRow = (item, due) => (
+  const renderSupplementRow = (item, due, section = due ? 'due' : 'other') => (
     <SwipeRow key={item.id} actions={swipeActions(item, 'supplement')}
-      hold={isDesktop || search ? undefined : holdProps(item.id, 'supplement')}
-      rowProps={isDesktop || search ? undefined : { 'data-reorder-id': item.id, 'data-reorder-group': 'supplement' }}>{renderSupplementRowInner(item, due)}</SwipeRow>
+      hold={isDesktop || search ? undefined : holdProps(item.id, `supplement:${section}`)}
+      rowProps={isDesktop || search ? undefined : { 'data-reorder-id': item.id, 'data-reorder-group': `supplement:${section}` }}>{renderSupplementRowInner(item, due)}</SwipeRow>
   );
   const renderSupplementRowInner = (item, due) => {
     const entry = stackEntries[`${dateKey}-${item.id}`];
@@ -701,7 +704,7 @@ export default function ProtocolRows({
             {sec.items.some((i) => !stackEntries[`${dateKey}-${i.id}`]) && <button type="button" onClick={() => checkSection(sec.items)}>Check all</button>}
           </div>
         ),
-        ...sec.items.map((item) => renderSupplementRow(item, true)),
+        ...sec.items.map((item) => renderSupplementRow(item, true, sec.id)),
       ])}
       {showS && !isDesktop && otherItems.map((item) => renderSupplementRow(item, false))}
       {showF && !isDesktop && factors.length === 0 && !(search && hiddenMatches.length) && <div className="lr-empty">{search ? `Nothing matches "${search}"` : 'No factors yet.'}</div>}

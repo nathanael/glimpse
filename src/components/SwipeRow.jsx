@@ -47,6 +47,8 @@ export default function SwipeRow({ actions, disabled, children, hold, rowProps }
     hold?.onPointerMove?.(e);
     const d = drag.current;
     if (!d) return;
+    // A held row is being moved: the swipe stays out of it
+    if (document.body.classList.contains('lr-reordering')) { drag.current = null; if (d.axis === 'x') slide(0, true); return; }
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
     if (!d.axis) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;

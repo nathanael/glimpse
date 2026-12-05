@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react';
+import { Fragment, useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react';
 import HiddenSearchResults, { findHiddenMatches } from './HiddenSearchResults';
 import { createPortal } from 'react-dom';
 import './listUi.css';
@@ -121,8 +121,8 @@ export default function SymptomRows({
     return out;
   }, [grouped, symptomList, wellbeingList]);
   const rows = useMemo(
-    () => sections.flatMap((sec) => (sec.head && collapsed.has(sec.key)) ? [] : sec.rows),
-    [sections, collapsed]
+    () => sections.flatMap((sec) => (isDesktop && sec.head && collapsed.has(sec.key)) ? [] : sec.rows),
+    [sections, collapsed, isDesktop]
   );
   // A group of the person's own gets a "flaring" badge when most of it is above its normal on the day viewed
   const thresholds = useMemo(
@@ -760,6 +760,7 @@ export default function SymptomRows({
     </>
   );
 
+  const progressSlots = isDesktop ? [] : [...symptomList, ...wellbeingList].filter((x) => isApplicable(x, focus.period));
   return (
     <div ref={rootRef} className={rootClass} style={rootStyle}>
       {bar}
@@ -770,29 +771,43 @@ export default function SymptomRows({
           <button type="button" role="tab" aria-selected={view === 'wellbeing'} className={view === 'wellbeing' ? 'on' : ''} onClick={() => onView('wellbeing')}>Wellbeing</button>
         </div>
       )}
+      {/* Phone: one completion bar for the list on screen, like Supplements and Habits */}
+      {!isDesktop && progressSlots.length > 0 && (
+        <div className="lr-prog"><i style={{ width: `${Math.round((progressSlots.filter((x) => entryFor(x, focus.period)).length / progressSlots.length) * 100)}%` }} /></div>
+      )}
       {symptomList.length + wellbeingList.length === 0 ? (
         hiddenMatches.length ? null : <>{<div className="lr-empty">{symptomSearch ? `Nothing matches "${symptomSearch}"` : onlyPeriod && activeSymptoms.some((x) => (view === 'wellbeing') === isWellbeing(x)) ? `Nothing tracked in ${onlyPeriod.label}.` : view === 'wellbeing' ? (isDesktop ? 'No wellbeing signals yet.' : 'No wellbeing signals yet. Tap + to add one.') : (isDesktop ? 'Nothing tracked yet.' : 'Nothing tracked yet. Tap + to add a symptom.')}</div>}{isDesktop && desktopExtras}</>
       ) : (
         <>
-          <div className="lr-head lr-cols">
+          {/* Phone with the AM | PM switch: the switch already says which, so no AM / PM heading */}
+          {(isDesktop || !onlyPeriod) && <div className="lr-head lr-cols">
             <div />
             {isDesktop && <div className="strip-h">LAST 14 DAYS</div>}
             {timePeriods.map((p) => <div className="c" key={p.id}>{allPeriods.length > 1 ? p.label : 'TODAY'}</div>)}
-          </div>
+          </div>}
           {sections.map((sec) => {
             const key = sec.key;
-            const folded = sec.head && collapsed.has(key);
+            // Phone headers don't fold: no count or chevron there, the bar under the tabs shows progress
+            const folded = isDesktop && sec.head && collapsed.has(key);
             const slots = sec.rows.filter((s) => isApplicable(s, focus.period));
             const badge = grouped && sec.name && thresholds ? flaringBadge(sec.rows, thresholds, entries, selectedDate) : null;
-            const header = sec.head && (
-              <div key={`h-${key}`} className={`lr-ghead ${folded ? 'folded' : ''}`} style={{ '--c': sec.color }} onClick={() => toggleCollapsed(key)}>
+            // Phone: a group header takes part in the drag, the way it did in the old edit mode. A row
+            // slides past it into the next group, and holding the header moves the whole group.
+            const movable = !isDesktop && !symptomSearch && grouped && !sec.wellbeing;
+            const named = movable && sec.name !== null && sec.name !== undefined;
+            const headRow = sec.head && (
+              <div className={`lr-ghead ${folded ? 'folded' : ''}`} style={{ '--c': sec.color }} onClick={isDesktop ? () => toggleCollapsed(key) : undefined}
+                {...(named ? { 'data-reorder-id': sec.name, 'data-reorder-group': 'groups', ...holdProps(sec.name, 'groups') } : {})}>
                 <i /><b>{sec.label}</b>
                 {sec.wellbeing && <small className="lr-ghint">higher is better</small>}
                 {badge && <em className="lr-gbadge">{badge}</em>}
-                <span>{slots.filter((s) => entryFor(s, focus.period)).length}/{slots.length} logged</span>
-                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+                {isDesktop && <span>{slots.filter((s) => entryFor(s, focus.period)).length}/{slots.length} logged</span>}
+                {isDesktop && <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>}
               </div>
             );
+            const header = headRow && (movable
+              ? <div key={`h-${key}`} data-reorder-id={`group:${key}`} data-reorder-group="default">{headRow}</div>
+              : <Fragment key={`h-${key}`}>{headRow}</Fragment>);
             return [header, ...(folded ? [] : sec.rows.map((symptom) => {
             const open = focus.id === symptom.id;
             const done = timePeriods.every((p) => !isApplicable(symptom, p.id) || entryFor(symptom, p.id));

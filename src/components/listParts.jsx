@@ -85,6 +85,15 @@ const scrollParent = (el) => {
   return document.scrollingElement || document.documentElement;
 };
 
+// iOS only lets a page block scrolling from a touchmove listener that was already there, not
+// passive, when the finger landed. A hold lifts the row after the touch began, so a listener added
+// then came too late: the page scrolled under the row and the drag was cancelled. This one is
+// always there and only acts while a row is lifted.
+let lifted = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('touchmove', (e) => { if (lifted && e.cancelable) e.preventDefault(); }, { passive: false });
+}
+
 export function useReorderDrag(onCommit) {
   const active = useRef(null);
   const commit = useRef(onCommit);
@@ -96,7 +105,9 @@ export function useReorderDrag(onCommit) {
     active.current = null;
     cancelAnimationFrame(d.frame);
     d.unlisten();
+    lifted = false;
     document.body.classList.remove('lr-reordering');
+    d.row.classList.remove('lr-lifted');
     const reset = () => {
       d.items.forEach(({ el }) => {
         el.style.transition = '';
@@ -220,6 +231,8 @@ export function useReorderDrag(onCommit) {
       items.forEach((item, i) => { if (i !== from) Object.assign(item.el.style, { transition: 'transform .22s cubic-bezier(.2,.8,.2,1)', willChange: 'transform' }); });
       Object.assign(row.style, { position: 'relative', zIndex: 60, willChange: 'transform', transition: 'box-shadow .15s, background .15s', boxShadow: '0 16px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(129,140,248,.45)', background: '#1d2030', borderRadius: '12px', transform: 'scale(1.03)' });
       document.body.classList.add('lr-reordering');
+      row.classList.add('lr-lifted');
+      lifted = true;
       active.current.frame = requestAnimationFrame(tick);
       haptic('medium');
       return true;

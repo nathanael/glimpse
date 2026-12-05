@@ -27,7 +27,6 @@ export default function QuickActionsMenu({
   onCopyData,
   copyDays,
   onEditNote,
-  onEditSymptoms,
   onClearSymptoms,
   onRapidEntry,
   // Stack page actions
@@ -74,7 +73,6 @@ export default function QuickActionsMenu({
         <Item icon="gear" label="Settings" onClick={onOpenSettings} />
         <hr />
         <Item icon="copy" label="Copy for AI" hint={`${copyDays} days`} onClick={onCopyData} />
-        {tab === 'symptoms' && <Item icon="list" label="Edit symptoms" onClick={onEditSymptoms} />}
         {tab === 'protocol' && <Item icon="list" label="Edit protocol" onClick={onEditProtocol} />}
         {onOpenPlan && <Item icon="plan" label="Protocol plan" hint={planHint} onClick={onOpenPlan} />}
       </div>
