@@ -153,17 +153,24 @@ export default function RapidEntry({
     if (blocksFor(checkinBlocks, period).supplements && dueOn(dateKey).some((i) => !stackEntries[`${dateKey}-${i.id}`])) days.push(dateKey);
     return days;
   };
-  const wrapUp = () => {
+  // After the Supplements step: home, or the finish page when the other period still has items
+  const doneAfterAsk = useRef(false);
+  const wrapUp = (toDonePage = false) => {
     const days = pillDays();
-    if (!days.length) return onClose();
+    if (!days.length) return toDonePage ? setDone(true) : onClose();
+    doneAfterAsk.current = toDonePage;
     return fadeThrough('Supplements', days[0] !== dateKey ? `Yesterday · ${dayLabel(days[0])}` : null, () => setAskDays(days));
+  };
+  const endAsk = () => {
+    if (askDays.length > 1) return setAskDays(askDays.slice(1));
+    if (!doneAfterAsk.current) return onClose();
+    doneAfterAsk.current = false;
+    setAskDays(null);
+    setDone(true);
   };
 
   const finish = () => {
-    if (otherIncomplete) {
-      setDone(true);
-      return;
-    }
+    if (otherIncomplete) return wrapUp(true);
     confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     setCopyToastMessage('✓ All logged!');
     setTimeout(() => setCopyToastMessage(''), 3000);
@@ -348,7 +355,7 @@ export default function RapidEntry({
         setStackEntries={setStackEntries}
         selectedDate={new Date(`${askDays[0]}T12:00:00`)}
         instant
-        onClose={() => (askDays.length > 1 ? setAskDays(askDays.slice(1)) : onClose())}
+        onClose={endAsk}
       />
       </>
     );
@@ -362,13 +369,10 @@ export default function RapidEntry({
         <div className="re-in">
           {header}
           <div className="re-done">
-            <span className="re-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
-            <h1>All {periodLabel} ratings logged</h1>
-            <p>{formatDate(selectedDate)} · {list.length} of {list.length}</p>
+            <h1>{periodLabel ? `${periodLabel} check-in finished` : 'Check-in finished'}</h1>
             <div className="re-done-actions">
-              {otherIncomplete && <button className="dn-btn primary" onClick={() => switchPeriod(otherIncomplete.id)}>Continue to {otherIncomplete.label} · {otherIncomplete.left} left</button>}
-              <button className={`dn-btn ${otherIncomplete ? '' : 'primary'}`} onClick={wrapUp}>Done</button>
-              <button className="dn-btn ghost" onClick={startOver}>Start {periodLabel} over</button>
+              <button className="dn-btn primary" onClick={onClose}>Go home</button>
+              <button className="dn-btn ghost" onClick={startOver}>Start over</button>
             </div>
           </div>
           {foot && <div className="re-pad">{foot}</div>}
