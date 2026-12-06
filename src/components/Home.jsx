@@ -294,13 +294,13 @@ export default function Home({
         <div className="hm-flare" role="status">
           <i aria-hidden="true" />
           <span>Currently flaring</span>
-          <button type="button" onClick={onEndFlare}>End</button>
+          <button type="button" className="u-btn xs" onClick={onEndFlare}>End</button>
         </div>
       ) : (
         <div className="hm-flare calm" role="status">
           <i aria-hidden="true" />
           <span>No flare</span>
-          <button type="button" onClick={onStartFlare}>Start flare</button>
+          <button type="button" className="u-btn xs" onClick={onStartFlare}>Start flare</button>
         </div>
       )}
       <div className="hm-tiles">
@@ -364,12 +364,12 @@ export default function Home({
           <div className={`hm-xp-bg ${openCard.id}`} style={{ backgroundImage: `url(${openCard.art})` }}>
             <i className="g1" /><i className="g2" />
           </div>
-          <button type="button" className="hm-xp-x" aria-label={`${openCard.title}: hide options`} onClick={close}>
+          <button type="button" className="u-icon hm-xp-x" aria-label={`${openCard.title}: hide options`} onClick={close}>
             <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
           <div className="hm-xp-head">
             <h2>{openCard.title}</h2>
-            <small style={{ whiteSpace: 'pre-line' }}>{openCard.line || openCard.empty}</small>
+            <small className="u-pre">{openCard.line || openCard.empty}</small>
           </div>
           <div className="hm-opts">
             {openCard.options.filter((o) => !o.pair).map((opt) => <Option key={opt.label} opt={opt} />)}

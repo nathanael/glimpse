@@ -52,7 +52,7 @@ export function BarMenu({ label, ariaLabel, className = 'dn-btn', items }) {
       {open && (
         <div className="dn-menu" role="menu">
           {shown.map((it, i) => (
-            <span key={it.label} style={{ display: 'contents' }}>
+            <span key={it.label} className="u-contents">
               {i === firstDanger && i > 0 && <hr />}
               <button role="menuitem" className={it.danger ? 'danger' : ''} onClick={it.onClick}>{it.label}</button>
             </span>

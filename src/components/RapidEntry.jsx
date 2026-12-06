@@ -329,10 +329,10 @@ export default function RapidEntry({
   );
 
   const header = (
-    <div className="re-bar ui-drag" {...dragDismiss}>
+    <div className="u-bar re-bar ui-drag" {...dragDismiss}>
       <h2>Rapid entry</h2>
       {timePeriods.length > 1 && (
-        <div className="dn-seg sm">
+        <div className="u-seg re-seg">
           {timePeriods.map((p) => (
             <button key={p.id} className={p.id === period ? 'on' : ''} onClick={() => switchPeriod(p.id)}>{p.label}</button>
           ))}
@@ -365,14 +365,14 @@ export default function RapidEntry({
     return (
       <>
       {secScreen}
-      <div className="re" ref={rootRef}>
+      <div className="u-screen re" ref={rootRef}>
         <div className="re-in">
           {header}
           <div className="re-done">
             <h1>{periodLabel ? `${periodLabel} check-in finished` : 'Check-in finished'}</h1>
             <div className="re-done-actions">
-              <button className="dn-btn primary" onClick={onClose}>Go home</button>
-              <button className="dn-btn ghost" onClick={startOver}>Start over</button>
+              <button className="u-btn primary big wide" onClick={onClose}>Go home</button>
+              <button className="u-btn ghost wide" onClick={startOver}>Start over</button>
             </div>
           </div>
           {foot && <div className="re-pad">{foot}</div>}
@@ -393,7 +393,7 @@ export default function RapidEntry({
   return (
     <>
     {secScreen}
-    <div className={`re${yest ? ' yest' : ''}`} ref={rootRef}>
+    <div className={`u-screen re${yest ? ' yest' : ''}`} ref={rootRef}>
       <div className="re-yb" aria-hidden="true" />
       <svg className="re-zz" width="0" height="0" aria-hidden="true">
         <filter id="re-zz" x="-20%" y="-5%" width="140%" height="110%" colorInterpolationFilters="sRGB">
@@ -452,7 +452,7 @@ export default function RapidEntry({
                 <button aria-label="Fewer" onClick={() => answerFactor(factorCount - 1)}>−</button>
                 <b>{amountLabel(current, factorCount)}</b>
                 <button aria-label="More" onClick={() => answerFactor(factorCount + 1)}>+</button>
-                <button className="go" onClick={() => advanceFrom(current)}>Next</button>
+                <button className="u-btn primary" onClick={() => advanceFrom(current)}>Next</button>
               </div>
             ) : (
               <button className="re-key na" onClick={() => answerFactor(6)}><b>6+</b><small>More than 5</small></button>

@@ -52,7 +52,7 @@ export default function BottomNav({
                   <button key={b.label} type="button" className={b.primary ? 'primary' : ''} onClick={b.onClick}>{b.label}</button>
                 ))}
               </div>
-            ) : <div style={{ flex: 1 }} />}
+            ) : <div className="u-grow" />}
             {actions.segment && (
               <div className="mn-acts-in mn-seg" role="tablist" aria-label={actions.segment.label}>
                 {actions.segment.options.map((o) => (
@@ -60,7 +60,7 @@ export default function BottomNav({
                 ))}
               </div>
             )}
-            <button type="button" className="mn-add" aria-label={actions.addLabel} onClick={actions.onAdd}>
+            <button type="button" className="u-fab mn-add" aria-label={actions.addLabel} onClick={actions.onAdd}>
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
             </button>
           </div>

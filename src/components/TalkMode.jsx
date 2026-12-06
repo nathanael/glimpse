@@ -184,9 +184,9 @@ export default function TalkMode({
   const lastSeverity = shown && settled ? getLastSeverity(entries, shown, period, selectedDate) : null;
 
   return (
-    <div className={`re tm${loading ? ' loading' : ''}`} ref={rootRef}>
+    <div className={`u-screen re tm${loading ? ' loading' : ''}`} ref={rootRef}>
       <div className="re-in">
-        <div className="re-bar ui-drag" {...dragDismiss}>
+        <div className="u-bar re-bar ui-drag" {...dragDismiss}>
           <h2>Talk me through it</h2>
           {!loading && <span className="tm-count">{formatDate(selectedDate)} · <b>{loggedCount}</b> of {list.length}</span>}
           <CloseButton label="Stop talk mode" onClick={stop} />

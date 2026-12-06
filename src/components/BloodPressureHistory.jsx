@@ -90,7 +90,7 @@ export default function BloodPressureHistory({ records, onDelete }) {
         </div>
         {inWin.length > 0 && <Chart points={inWin} from={from} to={now.getTime()} />}
         <div className="bph-legend"><span><i className="sys" />Top</span><span><i className="dia" />Bottom</span></div>
-        <div className="bph-win" role="group" aria-label="Time window">
+        <div className="u-seg bph-win" role="group" aria-label="Time window">
           {WINDOWS.map((w) => (
             <button key={w.id} type="button" className={w.id === win ? 'on' : ''} aria-pressed={w.id === win} onClick={() => setWin(w.id)}>{w.id}</button>
           ))}
@@ -99,7 +99,7 @@ export default function BloodPressureHistory({ records, onDelete }) {
 
       {groups.map((g) => (
         <section key={g.label} className="bph-day">
-          <h3>{g.label}</h3>
+          <h3 className="u-sec">{g.label}</h3>
           {g.items.map((r) => {
             const cat = bpCategory(r);
             const many = (r.readings?.length || 0) > 1;

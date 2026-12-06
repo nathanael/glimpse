@@ -13,19 +13,19 @@ import './manage.css';
 
 const KIND_LABEL = { symptom: 'Symptom', wellbeing: 'Wellbeing', supplement: 'Supplement', factor: 'Habit' };
 
-const Gear = () => <svg className="mg-gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>;
+const Gear = () => <svg className="u-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>;
 const Plus = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
 
 function Row({ row }) {
   return (
     <div className="mg-r">
-      <button type="button" className={`mg-l${row.setting ? ' set' : ''}`} onClick={row.open}>
-        {row.setting ? <Gear /> : <span className="mg-dot" style={{ '--c': row.c }} />}
-        <span className="mg-t"><b>{row.n}</b><small>{row.sub}</small></span>
-        {row.count != null && <span className="mg-n">{row.count}</span>}
-        {row.setting && <svg className="mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
+      <button type="button" className={`u-row tap mg-l${row.setting ? ' quiet' : ''}`} onClick={row.open}>
+        {row.setting ? <Gear /> : <span className="u-dot" style={{ '--c': row.c }} />}
+        <span className="u-t"><b>{row.n}</b><small>{row.sub}</small></span>
+        {row.count != null && <span className="u-val">{row.count}</span>}
+        {row.setting && <svg className="u-ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
       </button>
-      {row.add && <button type="button" className="mg-p" aria-label={row.addLabel} onClick={row.add}><Plus /></button>}
+      {row.add && <button type="button" className="u-btn tint mg-p" aria-label={row.addLabel} onClick={row.add}><Plus /></button>}
     </div>
   );
 }
@@ -37,9 +37,9 @@ function CheckinBlocks({ blocks, setBlocks, periods, counts }) {
   const sub = { symptoms: `${counts.symptoms} items`, wellbeing: `${counts.wellbeing} items`, habits: `${counts.habits} items`, supplements: 'Did you take these? Only what is unchecked' };
   let n = 0;
   return (
-    <div className="mg-body">
+    <div className="u-list mg-body">
       {periods.length > 1 && (
-        <div className="mg-seg" role="group" aria-label="Check-in">
+        <div className="u-seg mg-seg" role="group" aria-label="Check-in">
           {periods.map((p) => <button key={p.id} type="button" className={p.id === period ? 'on' : ''} onClick={() => setPeriod(p.id)}>{p.id === 'morning' ? 'Morning' : p.id === 'evening' ? 'Evening' : p.label}</button>)}
         </div>
       )}
@@ -47,13 +47,13 @@ function CheckinBlocks({ blocks, setBlocks, periods, counts }) {
         const yes = !!on[b.id];
         if (yes) n += 1;
         return (
-          <button key={b.id} type="button" className={`mg-blk${yes ? ' on' : ''}`} style={{ '--c': b.color }} aria-pressed={yes} onClick={() => setBlocks(toggleBlock(blocks, period, b.id))}>
+          <button key={b.id} type="button" className={`u-row tap mg-blk${yes ? ' sel' : ''}`} style={{ '--c': b.color }} aria-pressed={yes} onClick={() => setBlocks(toggleBlock(blocks, period, b.id))}>
             <span className="mg-num">{yes ? n : ''}</span>
-            <span className="mg-t"><b>{b.id === 'habits' ? FACTORS_LABEL : b.label}</b><small>{sub[b.id]}</small></span>
+            <span className="u-t"><b>{b.id === 'habits' ? FACTORS_LABEL : b.label}</b><small>{sub[b.id]}</small></span>
           </button>
         );
       })}
-      <p className="mg-note">Tap to add or remove. Each list also has its own Hide.</p>
+      <p className="u-note">Tap to add or remove. Each list also has its own Hide.</p>
     </div>
   );
 }
@@ -89,10 +89,10 @@ export default function Manage({ counts, hidden, onRestore, on, onClose, checkin
   ];
 
   return (
-    <div className="mg" ref={rootRef} role="dialog" aria-label="Manage">
-      <div className="mg-top" {...drag}>
+    <div className="u-screen mg" ref={rootRef} role="dialog" aria-label="Manage">
+      <div className="u-head mg-top" {...drag}>
         {page !== 'main' && (
-          <button type="button" className="mg-back" aria-label="Back to Manage" onClick={() => setPage('main')}>
+          <button type="button" className="u-icon" aria-label="Back to Manage" onClick={() => setPage('main')}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
         )}
@@ -103,26 +103,26 @@ export default function Manage({ counts, hidden, onRestore, on, onClose, checkin
       {page === 'checkin' ? (
         <CheckinBlocks {...checkin} counts={counts} />
       ) : page === 'main' ? (
-        <div className="mg-body">
+        <div className="u-list mg-body">
           {groups.map((g) => (
-            <div key={g.name || 'settings'} className={`mg-g${g.name ? '' : ' mg-settings'}`}>
-              {g.name && <span className="mg-sec">{g.name}</span>}
+            <div key={g.name || 'settings'} className={`u-list${g.name ? '' : ' mg-settings'}`}>
+              {g.name && <span className="u-sec">{g.name}</span>}
               {g.rows.map((r) => <Row key={r.n} row={r} />)}
             </div>
           ))}
         </div>
       ) : (
-        <div className="mg-body">
-          {hidden.length === 0 && <p className="mg-empty">Nothing hidden or deleted.</p>}
+        <div className="u-list mg-body">
+          {hidden.length === 0 && <p className="u-empty">Nothing hidden or deleted.</p>}
           {hidden.map((m) => {
             const days = m.deleted ? daysUntilPurge(m.item) : null;
             return (
-              <div key={`${m.kind}-${m.item.id}`} className="mg-h">
-                <span className="mg-t">
+              <div key={`${m.kind}-${m.item.id}`} className="u-row mg-h">
+                <span className="u-t">
                   <b>{m.item.name}</b>
                   <small>{KIND_LABEL[m.label]} · {m.deleted ? `Deleted, gone in ${days} day${days === 1 ? '' : 's'}` : 'Hidden'}</small>
                 </span>
-                <button type="button" className="mg-bring" onClick={() => onRestore(m)}>Bring back</button>
+                <button type="button" className="u-btn tint sm" onClick={() => onRestore(m)}>Bring back</button>
               </div>
             );
           })}

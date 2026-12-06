@@ -22,9 +22,9 @@ const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 's
 const dayText = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: key.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' });
 
 // A tile showing a date; tapping it opens the phone's own date picker (same look as AddFlow's "Other day")
-function DateTile({ value, label, onChange, style }) {
+function DateTile({ value, label, onChange, className = '' }) {
   return (
-    <label className={value ? 'on' : ''} style={style}>
+    <label className={`${className}${value ? ' on' : ''}`}>
       <span>{value ? dayText(value) : label}</span>
       <input type="date" aria-label={label} value={value || ''} onChange={(e) => e.target.value && onChange(e.target.value)} />
     </label>
@@ -41,11 +41,11 @@ function SheetInput(props) {
 function Sheet({ title, onClose, onSave, children }) {
   return (
     <>
-      <div className="fl-sheet-dim" onClick={onClose} />
-      <div className="fl-sheet" role="dialog" aria-label={title}>
+      <div className="u-scrim fl-sheet-dim" onClick={onClose} />
+      <div className="u-sheet fl-sheet" role="dialog" aria-label={title}>
         <h2>{title}</h2>
         {children}
-        <button type="button" className="fl-next" onClick={onSave}>Save</button>
+        <button type="button" className="u-btn primary wide big" onClick={onSave}>Save</button>
       </div>
     </>
   );
@@ -145,43 +145,43 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
   const groups = availableGroups(symptoms);
 
   return (
-    <div className={`fl ${isSupp || isFactor ? '' : 'sym'}`} ref={rootRef} role="dialog" aria-label={item.name}>
+    <div className={`u-screen fl ${isSupp || isFactor ? '' : 'sym'}`} ref={rootRef} role="dialog" aria-label={item.name}>
       <div className="fl-in">
-        <div className="fl-top"><span style={{ marginRight: 'auto', fontSize: 14, color: '#9ca3af' }}>Saves as you go</span><CloseButton onClick={onClose} /></div>
+        <div className="fl-top"><span className="fl-saves">Saves as you go</span><CloseButton onClick={onClose} /></div>
         <div className="fl-body">
-          <h1 style={{ margin: '22px 0 4px' }}>{item.name}</h1>
-          <p className="fl-sub" style={{ margin: 0 }}>
+          <h1 className="fl-item">{item.name}</h1>
+          <p className="fl-sub fl-item-sub">
             {isFactor ? `${INPUT_CATEGORIES.find((c) => c.id === item.category)?.label || 'Habit'}${item.autoRepeat ? ' · repeats daily' : ''}` : isSupp ? `${item.defaultDose ? `${item.defaultDose} ${item.unit} · ` : ''}${scheduleText(item.schedule)}` : isWellbeing(item) ? 'Wellbeing, higher is better' : 'Symptom'}
             {hidden ? ' · hidden' : ''}
           </p>
           <div className="fl-strip">
             {strip.map((d) => (isSupp || isFactor
               ? <i key={d.k} className={d.cls} />
-              : <i key={d.k} style={d.v === null || d.v === undefined ? undefined : { background: STRIP_COLOR[colorIndex(item, Math.round(d.v))] }} />))}
+              : <i key={d.k} className={d.v === null || d.v === undefined ? undefined : 'v'} style={d.v === null || d.v === undefined ? undefined : { '--c': STRIP_COLOR[colorIndex(item, Math.round(d.v))] }} />))}
           </div>
           <div className="fl-strip-l"><span>2 weeks ago</span><span>Today</span></div>
 
-          <div style={{ marginTop: 14 }}>
-            <button type="button" className="fl-field" onClick={() => open('name')}><span>Name</span><b>{item.name}</b><i /></button>
-            {isSupp && <button type="button" className="fl-field" onClick={() => open('dose')}><span>Dose</span><b>{item.defaultDose ? `${item.defaultDose} ${item.unit}` : 'No set dose'}</b><i /></button>}
-            {isSupp && <button type="button" className="fl-field" onClick={() => open('when')}><span>When</span><b>{scheduleText(item.schedule)}{item.timeOfDay ? ` · ${timeLabel(item.timeOfDay)}` : ''}</b><i /></button>}
+          <div className="u-group fl-fields">
+            <button type="button" className="u-field" onClick={() => open('name')}><span>Name</span><b>{item.name}</b><i /></button>
+            {isSupp && <button type="button" className="u-field" onClick={() => open('dose')}><span>Dose</span><b>{item.defaultDose ? `${item.defaultDose} ${item.unit}` : 'No set dose'}</b><i /></button>}
+            {isSupp && <button type="button" className="u-field" onClick={() => open('when')}><span>When</span><b>{scheduleText(item.schedule)}{item.timeOfDay ? ` · ${timeLabel(item.timeOfDay)}` : ''}</b><i /></button>}
             {isFactor && (
               <>
-                <label className="fl-field">
+                <label className="u-field">
                   <span>Kind</span>
                   <select value={item.category || 'food'} onChange={(e) => patch({ category: e.target.value })}>
                     {INPUT_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </select>
                 </label>
-                <button type="button" className="fl-field" onClick={() => open('unit')}><span>Counted in</span><b style={item.unit ? undefined : { color: '#6b7280' }}>{item.unit || 'No unit'}</b><i /></button>
-                <label className="fl-field">
+                <button type="button" className="u-field" onClick={() => open('unit')}><span>Counted in</span><b className={item.unit ? undefined : 'unset'}>{item.unit || 'No unit'}</b><i /></button>
+                <label className="u-field">
                   <span>Rapid entry</span>
                   <select value={item.askDaily === false ? 'no' : 'yes'} onChange={(e) => patch({ askDaily: e.target.value === 'yes' })}>
                     <option value="yes">Ask daily</option>
                     <option value="no">Don’t ask</option>
                   </select>
                 </label>
-                <label className="fl-field">
+                <label className="u-field">
                   <span>Tomorrow</span>
                   <select value={item.autoRepeat ? 'yes' : 'no'} onChange={(e) => patch({ autoRepeat: e.target.value === 'yes' })}>
                     <option value="yes">Repeat a Yes</option>
@@ -190,9 +190,9 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
                 </label>
               </>
             )}
-            {!isSupp && !isFactor && !isWellbeing(item) && <button type="button" className="fl-field" onClick={() => open('group')}><span>Group</span><b>{item.group || 'None'}</b><i /></button>}
+            {!isSupp && !isFactor && !isWellbeing(item) && <button type="button" className="u-field" onClick={() => open('group')}><span>Group</span><b>{item.group || 'None'}</b><i /></button>}
             {!isSupp && !isFactor && timePeriods.length > 1 && (
-              <label className="fl-field">
+              <label className="u-field">
                 <span>Shows in</span>
                 <select
                   value={item.applicablePeriods?.length === 1 ? item.applicablePeriods[0] : 'all'}
@@ -203,46 +203,46 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
                 </select>
               </label>
             )}
-            <button type="button" className="fl-field" onClick={() => open('note')}><span>Description</span><b style={item.description ? undefined : { color: '#6b7280' }}>{item.description || 'Add a description'}</b><i /></button>
+            <button type="button" className="u-field" onClick={() => open('note')}><span>Description</span><b className={item.description ? undefined : 'unset'}>{item.description || 'Add a description'}</b><i /></button>
             {isSupp && plan && (planEnded
-              ? <div className="fl-field"><span>Plan dates</span><b>{planDates}</b></div>
-              : <button type="button" className="fl-field" onClick={() => open('dates')}><span>Plan dates</span><b>{planDates}</b><i /></button>)}
+              ? <div className="u-field"><span>Plan dates</span><b>{planDates}</b></div>
+              : <button type="button" className="u-field" onClick={() => open('dates')}><span>Plan dates</span><b>{planDates}</b><i /></button>)}
           </div>
 
           {history.length > 0 && (
             <>
-              <div className="fl-lbl">CHANGES</div>
+              <div className="u-sec">CHANGES</div>
               <div className="fl-log">{history.map((h, i) => <div key={i}><span>{shortDate(h.at)}</span>{h.text}</div>)}</div>
             </>
           )}
         </div>
         <div className="fl-foot">
           <div className="fl-pair">
-            <button type="button" onClick={toggleHidden}>{hidden ? 'Restore' : 'Hide'}</button>
-            {onDelete && <button type="button" className="danger" onClick={() => { onDelete(item); onClose(); }}>Delete</button>}
+            <button type="button" className="u-btn" onClick={toggleHidden}>{hidden ? 'Restore' : 'Hide'}</button>
+            {onDelete && <button type="button" className="u-btn danger" onClick={() => { onDelete(item); onClose(); }}>Delete</button>}
           </div>
         </div>
       </div>
 
       {sheet === 'name' && (
         <Sheet title="Name" onClose={() => setSheet(null)} onSave={save}>
-          <SheetInput className="fl-input big" value={draft.name} onChange={(e) => set('name')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+          <SheetInput className="u-input big" value={draft.name} onChange={(e) => set('name')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
         </Sheet>
       )}
       {sheet === 'note' && (
         <Sheet title="Description" onClose={() => setSheet(null)} onSave={save}>
-          <SheetInput className="fl-input" value={draft.note} placeholder="e.g. with dinner, for sleep" onChange={(e) => set('note')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+          <SheetInput className="u-input" value={draft.note} placeholder="e.g. with dinner, for sleep" onChange={(e) => set('note')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
         </Sheet>
       )}
       {sheet === 'unit' && (
         <Sheet title="Counted in" onClose={() => setSheet(null)} onSave={save}>
-          <SheetInput className="fl-input" value={draft.unit} maxLength={24} placeholder="e.g. drinks, minutes" onChange={(e) => set('unit')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+          <SheetInput className="u-input" value={draft.unit} maxLength={24} placeholder="e.g. drinks, minutes" onChange={(e) => set('unit')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
         </Sheet>
       )}
       {sheet === 'dose' && (
         <Sheet title="Dose" onClose={() => setSheet(null)} onSave={save}>
           <DosePicker dose={draft.dose} setDose={set('dose')} unit={draft.unit} setUnit={set('unit')} />
-          <p className="fl-hint" style={{ textAlign: 'center' }}>Applies from now. Days already logged keep their dose.</p>
+          <p className="u-hint u-center">Applies from now. Days already logged keep their dose.</p>
         </Sheet>
       )}
       {sheet === 'when' && (
@@ -252,19 +252,19 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       )}
       {sheet === 'dates' && (
         <Sheet title="Plan dates" onClose={() => setSheet(null)} onSave={save}>
-          <div className="fl-lbl">STARTS</div>
-          <div className="fl-start">
-            <DateTile value={draft.start} label="Start date" style={{ gridColumn: '1 / -1' }}
+          <div className="u-sec">STARTS</div>
+          <div className="u-chips u-tiles">
+            <DateTile value={draft.start} label="Start date" className="wide"
               onChange={(v) => setDraft((d) => ({ ...d, start: v, end: d.end && d.end < v ? v : d.end }))} />
           </div>
-          <div className="fl-lbl">ENDS</div>
-          <div className="fl-start">
-            <DateTile value={draft.end} label="Pick end date" style={{ gridColumn: 'span 2' }}
+          <div className="u-sec">ENDS</div>
+          <div className="u-chips u-tiles">
+            <DateTile value={draft.end} label="Pick end date" className="span2"
               onChange={(v) => setDraft((d) => ({ ...d, end: d.start && v < d.start ? d.start : v }))} />
             <button type="button" className={draft.end ? '' : 'on'} aria-pressed={!draft.end} onClick={() => set('end')(null)}>No end</button>
           </div>
           {plan.planned && (plan.planned.startDate !== undefined || plan.planned.endDate !== undefined) && (
-            <p className="fl-hint" style={{ textAlign: 'center' }}>
+            <p className="u-hint u-center">
               The plan said {[plan.planned.startDate !== undefined && `start ${plan.planned.startDate ? dayText(plan.planned.startDate) : 'unset'}`, plan.planned.endDate !== undefined && `end ${plan.planned.endDate ? dayText(plan.planned.endDate) : 'open'}`].filter(Boolean).join(', ')}.
             </p>
           )}
@@ -272,7 +272,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       )}
       {sheet === 'group' && (
         <Sheet title="Group" onClose={() => setSheet(null)} onSave={save}>
-          <div className="fl-chips">
+          <div className="u-chips">
             {groups.map((g) => <button key={g} type="button" className={draft.group === g ? 'on' : ''} onClick={() => set('group')(draft.group === g ? null : g)}>{g}</button>)}
             <button type="button" className={!draft.group ? 'on' : ''} onClick={() => set('group')(null)}>None</button>
           </div>

@@ -64,7 +64,7 @@ export default function QuickActionsMenu({
     <>
       <div className="mn-dim" onClick={onClose} />
       <div className="mn-sheet" role="menu">
-        <h6>
+        <h6 className="u-sec">
           {tab === 'insights' ? 'Progress' : tab === 'home' ? `Home · ${formatDate(selectedDate)}` : `${tab === 'symptoms' ? 'Tracking' : 'Protocol'} · ${formatDate(selectedDate)}`}
           <span>{currentVersion}</span>
         </h6>

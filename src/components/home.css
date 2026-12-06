@@ -63,7 +63,7 @@
 /* Quick actions: three across, each one card with a bare icon over its label. The three used
    most are tinted the same gradients as the rest of the app's primary actions. */
 .hm-grid { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
-.hm-act { min-width: 0; height: 92px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: #17191c; color: #f3f4f6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; font-size: 13.5px; font-weight: 600; transition: transform .15s, filter .15s; }
+.hm-act { min-width: 0; height: 92px; border: 1px solid var(--u-line-2); border-radius: 14px; background: var(--u-surface-2); color: var(--u-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; font-size: 13.5px; font-weight: 600; transition: transform .15s, filter .15s; }
 .hm-act:active { transform: scale(.95); filter: brightness(1.15); }
 .hm-act span { max-width: 100%; padding: 0 4px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-act svg { width: 26px; height: 26px; fill: currentColor; }
@@ -92,8 +92,7 @@
 .hm-xp-head { position: absolute; left: 22px; right: 60px; top: 44px; pointer-events: none; }
 .hm-xp-head h2 { display: inline-block; margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; transform-origin: 0 0; text-shadow: 0 2px 24px rgba(0,0,0,.45); }
 .hm-xp-head small { display: block; margin-top: 10px; color: #cbd5e1; font-size: 15px; font-weight: 600; }
-.hm-xp-x { position: absolute; z-index: 2; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; display: grid; place-items: center; cursor: pointer; }
-.hm-xp-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.hm-xp-x { position: absolute; z-index: 2; top: 14px; right: 14px; }
 
 /* Options: the ways of logging are full-width frosted bars; the door into the full tab is plain
    text below them, with the same full-size tap area. */
@@ -145,7 +144,5 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-flare { flex: none; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 6px 0 14px; border-radius: 8px; background: rgba(245,158,11,.12); color: #fcd34d; font-size: 13.5px; font-weight: 600; }
 .hm-flare i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
 .hm-flare span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hm-flare button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: rgba(255,255,255,.08); color: #f3f4f6; font-size: 13px; font-weight: 600; }
-.hm-flare button:active { background: rgba(255,255,255,.16); }
 .hm-flare.calm { background: rgba(74,222,128,.1); color: #86efac; }
 .hm-flare.calm i { background: #4ade80; }

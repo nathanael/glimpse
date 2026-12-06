@@ -36,7 +36,7 @@ export default function Header({
               {formatDate(selectedDate)}
               {isToday && <small>{selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small>}
             </button>
-            <span style={{ marginLeft: 'auto' }} />
+            <span className="u-push" />
           </>
         )}
         {onMore && (

@@ -53,7 +53,7 @@ function Stepper({ field, label, value, onChange, small }) {
 
   return (
     <div className={`bp-step${small ? ' small' : ''}`}>
-      <button type="button" className="bp-pm" aria-label={`Lower ${label}`} {...press(-1)}>−</button>
+      <button type="button" className="u-step bp-pm" aria-label={`Lower ${label}`} {...press(-1)}>−</button>
       <label>
         <small>{label}</small>
         <input
@@ -70,7 +70,7 @@ function Stepper({ field, label, value, onChange, small }) {
           placeholder={String(value)}
         />
       </label>
-      <button type="button" className="bp-pm" aria-label={`Raise ${label}`} {...press(1)}>+</button>
+      <button type="button" className="u-step bp-pm" aria-label={`Raise ${label}`} {...press(1)}>+</button>
     </div>
   );
 }
@@ -127,11 +127,11 @@ export default function BloodPressure({ records, startOn = 'entry', onSave, onDe
     : (lastLine(records) || 'Your first reading');
 
   return (
-    <div className="bp" ref={rootRef} role="dialog" aria-label="Blood pressure">
+    <div className="u-screen bp" ref={rootRef} role="dialog" aria-label="Blood pressure">
       <div className="bp-in">
         <div className="bp-head ui-drag" {...dragDismiss}>
           {back && !onHome && (
-            <button type="button" className="bp-back" aria-label={back === 'entry' ? 'Back to new reading' : 'Back to all readings'} onClick={() => { setView(back); setTaken([]); }}>
+            <button type="button" className="u-icon" aria-label={back === 'entry' ? 'Back to new reading' : 'Back to all readings'} onClick={() => { setView(back); setTaken([]); }}>
               <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
             </button>
           )}
@@ -145,7 +145,7 @@ export default function BloodPressure({ records, startOn = 'entry', onSave, onDe
         {view === 'history' ? (
           <div className="bp-body hist">
             <BloodPressureHistory records={records} onDelete={onDelete} />
-            <button type="button" className="bp-fab" aria-label="Add a reading" onClick={() => setView('entry')}>
+            <button type="button" className="u-fab bp-fab" aria-label="Add a reading" onClick={() => setView('entry')}>
               <svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg>
             </button>
           </div>
@@ -174,15 +174,15 @@ export default function BloodPressure({ records, startOn = 'entry', onSave, onDe
           </div>
 
           {canAdd && (
-            <button type="button" className="bp-add" onClick={addAnother}>
+            <button type="button" className="u-btn wide bp-add" onClick={addAnother}>
               <svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg>
               {taken.length ? 'Add second reading' : 'Add reading'}
             </button>
           )}
-          <button type="button" className="bp-save" onClick={save}>
+          <button type="button" className="u-btn primary wide big bp-save" onClick={save}>
             {taken.length ? `Save average ${shown}` : `Save ${shown}`}
           </button>
-          {!fromPage && !onHome && <button type="button" className="bp-all" onClick={() => setView('history')}>All readings</button>}
+          {!fromPage && !onHome && <button type="button" className="u-btn ghost" onClick={() => setView('history')}>All readings</button>}
         </div>
         )}
         {onHome && (

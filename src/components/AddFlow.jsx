@@ -34,7 +34,7 @@ export const doseStep = (d, unit) => (isSpoon(unit) ? spoonStep(d) : d >= 1000 ?
 export const scheduleText = (s) => formatSchedule(s) || 'Every day';
 
 export const Back = ({ onClick }) => (
-  <button type="button" className="fl-x" aria-label="Back" onClick={onClick}>
+  <button type="button" className="u-icon" aria-label="Back" onClick={onClick}>
     <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
   </button>
 );
@@ -107,15 +107,15 @@ export function DosePicker({ dose, setDose, unit, setUnit, inputProps }) {
   return (
     <>
       <div className="fl-dose">
-        <button type="button" className="fl-pm" aria-label="Less" onClick={() => step(-1)}>−</button>
+        <button type="button" className="u-step" aria-label="Less" onClick={() => step(-1)}>−</button>
         <div>
           <input className="fl-num" inputMode="decimal" aria-label="Dose" value={dose}
             onChange={(e) => setDose(e.target.value.replace(/[^0-9.]/g, ''))} onFocus={(e) => e.target.select()} {...inputProps} />
           <div className="fl-unit">{unit}</div>
         </div>
-        <button type="button" className="fl-pm" aria-label="More" onClick={() => step(1)}>+</button>
+        <button type="button" className="u-step" aria-label="More" onClick={() => step(1)}>+</button>
       </div>
-      <div className="fl-chips center">
+      <div className="u-chips fl-center">
         {UNITS.map((u) => <button key={u} type="button" className={u === unit ? 'on' : ''} onClick={() => setUnit(u)}>{u}</button>)}
       </div>
     </>
@@ -130,8 +130,8 @@ function StartPicker({ value, onChange }) {
   const other = v !== today && v !== tomorrow;
   return (
     <>
-      <div className="fl-lbl">STARTING</div>
-      <div className="fl-start">
+      <div className="u-sec">STARTING</div>
+      <div className="u-chips u-tiles">
         <button type="button" className={v === today ? 'on' : ''} aria-pressed={v === today} onClick={() => onChange(today)}>Today</button>
         <button type="button" className={v === tomorrow ? 'on' : ''} aria-pressed={v === tomorrow} onClick={() => onChange(tomorrow)}>Tomorrow</button>
         <label className={other ? 'on' : ''}>
@@ -154,13 +154,13 @@ export function WhenPicker({ schedule, setSchedule, time, setTime }) {
   const interval = schedule.interval || 2;
   return (
     <>
-      <div className="fl-opts">
+      <div className="u-list">
         {[['daily', 'Every day'], ['days', 'Some days of the week'], ['interval', 'Every few days']].map(([t, label]) => (
-          <button key={t} type="button" className={type === t ? 'on' : ''} aria-pressed={type === t} onClick={() => pick(t)}><i />{label}</button>
+          <button key={t} type="button" className={`u-row tap fl-opt${type === t ? ' sel on' : ''}`} aria-pressed={type === t} onClick={() => pick(t)}><i className="u-radio" />{label}</button>
         ))}
       </div>
       {type === 'days' && (
-        <div className="fl-days">
+        <div className="u-chips u-tiles fl-days">
           {DAY_LETTERS.map((l, i) => (
             <button key={i} type="button" aria-label={DAY_NAMES[i]} className={schedule.days?.includes(i) ? 'on' : ''} onClick={() => toggleDay(i)}>{l}</button>
           ))}
@@ -169,20 +169,20 @@ export function WhenPicker({ schedule, setSchedule, time, setTime }) {
       {type === 'interval' && (
         <div className="fl-every">
           <span>Every</span>
-          <button type="button" aria-label="Fewer days" disabled={interval <= 2} onClick={() => setSchedule({ ...schedule, interval: interval - 1 })}>−</button>
+          <button type="button" className="u-step sm" aria-label="Fewer days" disabled={interval <= 2} onClick={() => setSchedule({ ...schedule, interval: interval - 1 })}>−</button>
           <b>{interval}</b>
-          <button type="button" aria-label="More days" disabled={interval >= 30} onClick={() => setSchedule({ ...schedule, interval: interval + 1 })}>+</button>
+          <button type="button" className="u-step sm" aria-label="More days" disabled={interval >= 30} onClick={() => setSchedule({ ...schedule, interval: interval + 1 })}>+</button>
           <span>days</span>
         </div>
       )}
       {type === 'interval' && <StartPicker value={schedule.startDate} onChange={(startDate) => setSchedule({ ...schedule, startDate })} />}
-      <div className="fl-lbl">TIME OF DAY</div>
-      <div className="fl-times">
+      <div className="u-sec">TIME OF DAY</div>
+      <div className="u-chips u-tiles fl-times">
         {TIMES.map((t) => (
           <button key={t.id} type="button" className={time === t.id ? 'on' : ''} aria-pressed={time === t.id} onClick={() => setTime(time === t.id ? null : t.id)}>{t.label}</button>
         ))}
       </div>
-      <p className="fl-hint">Optional. Groups your list so the evening pills sit together.</p>
+      <p className="u-hint">Optional. Groups your list so the evening pills sit together.</p>
     </>
   );
 }
@@ -336,7 +336,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
   const title = !kind ? 'Add' : isSupp ? 'Add supplement' : isFactor ? `Add ${FACTOR_LABEL.toLowerCase()}` : wellbeing ? 'Add wellbeing' : 'Add symptom';
 
   return (
-    <div className={`fl ${kind && !isSupp && !isFactor ? 'sym' : ''}`} ref={rootRef} role="dialog" aria-label={title}>
+    <div className={`u-screen fl ${kind && !isSupp && !isFactor ? 'sym' : ''}`} ref={rootRef} role="dialog" aria-label={title}>
       <div className="fl-in">
         <div className="fl-top">
           {(step > 0 || (asksKind && kind)) && <Back onClick={back} />}
@@ -348,10 +348,10 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
           {!kind && (
             <>
               <h1>What are you adding?</h1>
-              <div className="fl-type">
+              <div className="u-list fl-type">
                 {KINDS.filter((k) => k.id !== 'adhoc' || onAdHoc).map((k) => (
-                  <button key={k.id} type="button" className={`t-${k.id}`} onClick={() => pickKind(k.id)}>
-                    <b>{k.label}</b><small>{k.hint}</small>
+                  <button key={k.id} type="button" className={`u-row tap t-${k.id}`} onClick={() => pickKind(k.id)}>
+                    <span className="u-dot" /><span className="u-t"><b>{k.label}</b><small>{k.hint}</small></span>
                   </button>
                 ))}
               </div>
@@ -361,8 +361,8 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
           {kind && step === 0 && (
             <>
               <h1>{isSupp ? 'Which supplement?' : isFactor ? `Which ${FACTOR_LABEL.toLowerCase()}?` : (wellbeing ? 'What wellbeing do you want to track?' : 'What do you want to track?')}</h1>
-              <label className="fl-label" htmlFor="fl-name">{isSupp ? 'Supplement name' : isFactor ? FACTOR_LABEL : 'Symptom name'}</label>
-              <input id="fl-name" ref={nameRef} className="fl-input big" autoComplete="off" autoCapitalize="words" value={name}
+              <label className="u-label fl-first" htmlFor="fl-name">{isSupp ? 'Supplement name' : isFactor ? FACTOR_LABEL : 'Symptom name'}</label>
+              <input id="fl-name" ref={nameRef} className="u-input big" autoComplete="off" autoCapitalize="words" value={name}
                 placeholder={isSupp ? 'e.g. Magnesium glycinate' : isFactor ? 'e.g. Meditation, Alcohol' : wellbeing ? 'e.g. Energy, Mood' : 'e.g. Brain fog'}
                 onChange={(e) => setName(e.target.value)} {...doneKey(nextFrom(0))} />
               {showPop && (
@@ -404,73 +404,75 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
 
           {isSupp && step === 3 && (
             <>
-              <p className="fl-sub" style={{ marginTop: 26 }}>Ready to add</p>
-              <h1 style={{ marginTop: 4 }}>{trimmed}</h1>
-              <button type="button" className="fl-field" onClick={() => setStep(1)}><span>Dose</span><b>{parseFloat(dose) ? `${parseFloat(dose)} ${unit}` : 'No set dose'}</b><i /></button>
-              <button type="button" className="fl-field" onClick={() => setStep(2)}><span>When</span><b>{scheduleText(schedule)}{time ? ` · ${timeLabel(time)}` : ''}</b><i /></button>
-              <label className="fl-label" htmlFor="fl-note" style={{ marginTop: 22 }}>Description (optional)</label>
-              <input id="fl-note" className="fl-input" value={note} placeholder="e.g. with dinner, for sleep" onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
-              <p className="fl-hint">Shows under the name in your list.</p>
+              <p className="fl-sub fl-pre">Ready to add</p>
+              <h1 className="fl-after">{trimmed}</h1>
+              <div className="u-group">
+              <button type="button" className="u-field" onClick={() => setStep(1)}><span>Dose</span><b>{parseFloat(dose) ? `${parseFloat(dose)} ${unit}` : 'No set dose'}</b><i /></button>
+              <button type="button" className="u-field" onClick={() => setStep(2)}><span>When</span><b>{scheduleText(schedule)}{time ? ` · ${timeLabel(time)}` : ''}</b><i /></button>
+              </div>
+              <label className="u-label" htmlFor="fl-note">Description (optional)</label>
+              <input id="fl-note" className="u-input" value={note} placeholder="e.g. with dinner, for sleep" onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
+              <p className="u-hint">Shows under the name in your list.</p>
             </>
           )}
 
           {isFactor && step === 1 && (
             <>
-              <p className="fl-sub" style={{ marginTop: 26 }}>Adding</p>
-              <h1 style={{ marginTop: 4 }}>{trimmed}</h1>
-              <div className="fl-lbl">WHAT KIND</div>
-              <div className="fl-chips">
+              <p className="fl-sub fl-pre">Adding</p>
+              <h1 className="fl-after">{trimmed}</h1>
+              <div className="u-sec">WHAT KIND</div>
+              <div className="u-chips">
                 {INPUT_CATEGORIES.map((c) => <button key={c.id} type="button" className={category === c.id ? 'on' : ''} onClick={() => setCategory(c.id)}>{c.label}</button>)}
               </div>
-              <div className="fl-lbl">TOMORROW</div>
+              <div className="u-sec">TOMORROW</div>
               <div className="fl-kinds">
-                <button type="button" className={repeat ? 'on' : ''} aria-pressed={repeat} onClick={() => setRepeat(true)}>Repeat tomorrow<small>A Yes today is checked tomorrow too, like a daily meditation.</small></button>
-                <button type="button" className={!repeat ? 'on' : ''} aria-pressed={!repeat} onClick={() => setRepeat(false)}>Ask fresh<small>Never assumed, like alcohol.</small></button>
+                <button type="button" className={`u-row tap${repeat ? ' sel' : ''}`} aria-pressed={repeat} onClick={() => setRepeat(true)}><span className="u-t"><b>Repeat tomorrow</b><small>A Yes today is checked tomorrow too, like a daily meditation.</small></span></button>
+                <button type="button" className={`u-row tap${!repeat ? ' sel' : ''}`} aria-pressed={!repeat} onClick={() => setRepeat(false)}><span className="u-t"><b>Ask fresh</b><small>Never assumed, like alcohol.</small></span></button>
               </div>
-              <label className="fl-label" htmlFor="fl-unit" style={{ marginTop: 24 }}>Counted in (optional)</label>
-              <input id="fl-unit" className="fl-input" value={factorUnit} maxLength={24} placeholder="e.g. drinks, minutes" onChange={(e) => setFactorUnit(e.target.value)} enterKeyHint="done" />
-              <label className="fl-label" htmlFor="fl-note" style={{ marginTop: 24 }}>Description (optional)</label>
-              <input id="fl-note" className="fl-input" value={note} placeholder="e.g. 10 minutes, morning" onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
+              <label className="u-label" htmlFor="fl-unit">Counted in (optional)</label>
+              <input id="fl-unit" className="u-input" value={factorUnit} maxLength={24} placeholder="e.g. drinks, minutes" onChange={(e) => setFactorUnit(e.target.value)} enterKeyHint="done" />
+              <label className="u-label" htmlFor="fl-note">Description (optional)</label>
+              <input id="fl-note" className="u-input" value={note} placeholder="e.g. 10 minutes, morning" onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
             </>
           )}
 
           {!isSupp && !isFactor && step === 1 && (
             <>
-              <p className="fl-sub" style={{ marginTop: 26 }}>Adding</p>
-              <h1 style={{ marginTop: 4 }}>{trimmed}</h1>
-              <div className="fl-lbl">WHAT KIND</div>
+              <p className="fl-sub fl-pre">Adding</p>
+              <h1 className="fl-after">{trimmed}</h1>
+              <div className="u-sec">WHAT KIND</div>
               <div className="fl-kinds">
-                <button type="button" className={!wellbeing ? 'on' : ''} aria-pressed={!wellbeing} onClick={() => setWellbeing(false)}>Symptom<small>Lower is better.</small></button>
-                <button type="button" className={wellbeing ? 'on' : ''} aria-pressed={wellbeing} onClick={() => setWellbeing(true)}>Wellbeing<small>Higher is better, like energy or mood.</small></button>
+                <button type="button" className={`u-row tap${!wellbeing ? ' sel' : ''}`} aria-pressed={!wellbeing} onClick={() => setWellbeing(false)}><span className="u-t"><b>Symptom</b><small>Lower is better.</small></span></button>
+                <button type="button" className={`u-row tap${wellbeing ? ' sel' : ''}`} aria-pressed={wellbeing} onClick={() => setWellbeing(true)}><span className="u-t"><b>Wellbeing</b><small>Higher is better, like energy or mood.</small></span></button>
               </div>
               {!wellbeing && (
                 <>
-                  <div className="fl-lbl">GROUP</div>
-                  <div className="fl-chips">
+                  <div className="u-sec">GROUP</div>
+                  <div className="u-chips">
                     {[...groups, ...(chosenGroup && !groups.includes(chosenGroup) ? [chosenGroup] : [])].map((g) => (
                       <button key={g} type="button" className={chosenGroup === g ? 'on' : ''} onClick={() => setGroup(chosenGroup === g ? null : g)}>{g}</button>
                     ))}
                     {newGroup === null
                       ? <button type="button" className="add" onClick={() => setNewGroup('')}>+ New group</button>
-                      : <input className="fl-input chip" autoFocus value={newGroup} placeholder="Group name" onChange={(e) => setNewGroup(e.target.value)}
+                      : <input className="u-input fl-chipin" autoFocus value={newGroup} placeholder="Group name" onChange={(e) => setNewGroup(e.target.value)}
                           onBlur={() => { const g = newGroup.trim(); if (g) setGroup(groups.find((x) => x.toLowerCase() === g.toLowerCase()) || g); setNewGroup(null); }}
                           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />}
                   </div>
-                  <p className="fl-hint">{suggested && group === undefined ? 'Suggested from the name. ' : ''}{groupNames(symptoms).length ? 'Change it any time.' : 'Groups are optional.'}</p>
+                  <p className="u-hint">{suggested && group === undefined ? 'Suggested from the name. ' : ''}{groupNames(symptoms).length ? 'Change it any time.' : 'Groups are optional.'}</p>
                 </>
               )}
-              <label className="fl-label" htmlFor="fl-note" style={{ marginTop: 24 }}>Description (optional)</label>
-              <input id="fl-note" className="fl-input" value={note} placeholder={wellbeing ? 'e.g. Up for normal activity' : 'e.g. Behind the eyes, throbbing'}
+              <label className="u-label" htmlFor="fl-note">Description (optional)</label>
+              <input id="fl-note" className="u-input" value={note} placeholder={wellbeing ? 'e.g. Up for normal activity' : 'e.g. Behind the eyes, throbbing'}
                 onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
-              <p className="fl-hint">Shows under the name in your list.</p>
+              <p className="u-hint">Shows under the name in your list.</p>
             </>
           )}
         </div>
 
         <div className="fl-foot">
-          {isSupp && step === 1 && <button type="button" className="fl-skip" onClick={() => { setDose(''); setStep(2); }}>No set dose, skip</button>}
-          {kind && step === 0 && exactLive && <p className="fl-hint" style={{ textAlign: 'center' }}>{exact.name} is already on your list.</p>}
-          {kind && <button type="button" className="fl-next" disabled={!canNext} onClick={next}>{nextLabel}</button>}
+          {isSupp && step === 1 && <button type="button" className="u-btn ghost" onClick={() => { setDose(''); setStep(2); }}>No set dose, skip</button>}
+          {kind && step === 0 && exactLive && <p className="u-hint u-center">{exact.name} is already on your list.</p>}
+          {kind && <button type="button" className="u-btn primary wide big" disabled={!canNext} onClick={next}>{nextLabel}</button>}
         </div>
       </div>
     </div>

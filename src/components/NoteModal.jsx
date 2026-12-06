@@ -120,7 +120,7 @@ export default function NoteModal({
         {!isDesktop && <div className="nm-grabber" aria-hidden="true" />}
         <header className={`nm-head${isDesktop ? '' : ' ui-drag'}`} {...(isDesktop ? {} : dragDismiss)}>
           <div>
-            <div className="nm-eyebrow">Notes</div>
+            <div className="u-sec nm-eyebrow">Notes</div>
             <h2 className="nm-title">{isToday ? 'Today' : longDate}</h2>
             {isToday && <div className="nm-sub">{longDate}</div>}
           </div>
@@ -155,7 +155,7 @@ export default function NoteModal({
             {words ? `${words} word${words === 1 ? '' : 's'}` : ''}{isDesktop && <kbd>Esc</kbd>}
             {onVoice && isToday && (
               // preventDefault on pointerdown keeps the textarea focused, so the keyboard doesn't drop first
-              <button className="nm-voice" aria-label="Speak instead" onPointerDown={(e) => e.preventDefault()} onClick={onVoice}>
+              <button type="button" className="u-btn primary pill nm-voice" aria-label="Speak instead" onPointerDown={(e) => e.preventDefault()} onClick={onVoice}>
                 <svg viewBox="0 0 24 24">{solar.mic}</svg>Speak
               </button>
             )}

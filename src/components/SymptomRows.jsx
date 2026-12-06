@@ -649,7 +649,7 @@ export default function SymptomRows({
         {isDesktop && (
           <div className="lr-head lr-cols">
             <div /><div>NAME AND DESCRIPTION</div><div>GROUP</div>
-            {timePeriods.length > 1 ? <div className="c" style={{ gridColumn: `span ${timePeriods.length}` }}>TRACKED IN</div> : <div />}
+            {timePeriods.length > 1 ? <div className="c lr-spanall">TRACKED IN</div> : <div />}
             <div />
           </div>
         )}
@@ -666,7 +666,7 @@ export default function SymptomRows({
               >
                 {/* a second, inner target so group headers can also be reordered among themselves */}
                 <span className="lr-ghead-in" data-reorder-id={sec.name !== null && !draft ? sec.name : undefined} data-reorder-group={sec.name !== null && !draft ? 'groups' : undefined}>
-                  {sec.name !== null && !draft ? <span className="lr-grip" {...gripProps(sec.name, 'groups')}>⠿</span> : <span className="lr-grip" style={{ visibility: 'hidden' }}>⠿</span>}
+                  {sec.name !== null && !draft ? <span className="lr-grip" {...gripProps(sec.name, 'groups')}>⠿</span> : <span className="lr-grip u-hidden">⠿</span>}
                   <i />
                   {sec.name === null
                     ? <b>Ungrouped</b>
@@ -681,31 +681,31 @@ export default function SymptomRows({
         }) : orderedSymptoms.map((s) => renderEditRow(s, false))}
         {grouped && (addingGroup ? (
           <div className="lr-row lr-cols lr-add">
-            <span className="lr-grip" style={{ cursor: 'default' }}>+</span>
+            <span className="lr-grip still">+</span>
             <div className="lr-fields">
               <DraftInput className="lr-input name" value="" placeholder="New group name" autoFocus onCommit={addGroup} onAbandon={() => setAddingGroup(false)} />
             </div>
           </div>
         ) : (
           <div className="lr-row lr-cols lr-add" onClick={() => setAddingGroup(true)}>
-            <span className="lr-grip" style={{ cursor: 'pointer' }}>+</span><div>Add group</div>
+            <span className="lr-grip tap">+</span><div>Add group</div>
           </div>
         ))}
         {adding ? (
           <div className="lr-row lr-cols lr-add">
-            <span className="lr-grip" style={{ cursor: 'default' }}>+</span>
+            <span className="lr-grip still">+</span>
             <div className="lr-fields">
               <DraftInput className="lr-input name" value="" placeholder="New symptom name" autoFocus onCommit={addSymptom} onAbandon={() => setAdding(false)} />
             </div>
           </div>
         ) : (
           <div className="lr-row lr-cols lr-add" onClick={() => setAdding(true)}>
-            <span className="lr-grip" style={{ cursor: 'pointer' }}>+</span><div>Add symptom</div>
+            <span className="lr-grip tap">+</span><div>Add symptom</div>
           </div>
         )}
         <div className="lr-ghead edit" style={{ '--c': WELLBEING_COLOR }}>
           <span className="lr-ghead-in">
-            <span className="lr-grip" style={{ visibility: 'hidden' }}>⠿</span>
+            <span className="lr-grip u-hidden">⠿</span>
             <i /><b>Wellbeing</b>
             <small>Higher is better · {orderedWellbeing.length} signal{orderedWellbeing.length === 1 ? '' : 's'}</small>
           </span>
@@ -713,14 +713,14 @@ export default function SymptomRows({
         {orderedWellbeing.map((s) => renderEditRow(s, false))}
         {addingWellbeing ? (
           <div className="lr-row lr-cols lr-add">
-            <span className="lr-grip" style={{ cursor: 'default' }}>+</span>
+            <span className="lr-grip still">+</span>
             <div className="lr-fields">
               <DraftInput className="lr-input name" value="" placeholder="New wellbeing signal" autoFocus onCommit={(v) => addSymptom(v, WELLBEING)} onAbandon={() => setAddingWellbeing(false)} />
             </div>
           </div>
         ) : (
           <div className="lr-row lr-cols lr-add" onClick={() => setAddingWellbeing(true)}>
-            <span className="lr-grip" style={{ cursor: 'pointer' }}>+</span><div>Add wellbeing signal</div>
+            <span className="lr-grip tap">+</span><div>Add wellbeing signal</div>
           </div>
         )}
         {hiddenSymptoms.length > 0 && (
@@ -766,7 +766,7 @@ export default function SymptomRows({
       {bar}
       {flareCard}
       {!isDesktop && onView && (
-        <div className="lr-tabs" role="tablist">
+        <div className="u-seg lr-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={view !== 'wellbeing'} className={view !== 'wellbeing' ? 'on' : ''} onClick={() => onView('symptoms')}>Symptoms</button>
           <button type="button" role="tab" aria-selected={view === 'wellbeing'} className={view === 'wellbeing' ? 'on' : ''} onClick={() => onView('wellbeing')}>Wellbeing</button>
         </div>
@@ -796,7 +796,7 @@ export default function SymptomRows({
             const movable = !isDesktop && !symptomSearch && grouped && !sec.wellbeing;
             const named = movable && sec.name !== null && sec.name !== undefined;
             const headRow = sec.head && (
-              <div className={`lr-ghead ${folded ? 'folded' : ''}`} style={{ '--c': sec.color }} onClick={isDesktop ? () => toggleCollapsed(key) : undefined}
+              <div className={`lr-ghead${isDesktop ? '' : ' u-sec'} ${folded ? 'folded' : ''}`} style={{ '--c': sec.color }} onClick={isDesktop ? () => toggleCollapsed(key) : undefined}
                 {...(named ? { 'data-reorder-id': sec.name, 'data-reorder-group': 'groups', ...holdProps(sec.name, 'groups') } : {})}>
                 <i /><b>{sec.label}</b>
                 {sec.wellbeing && <small className="lr-ghint">higher is better</small>}
@@ -820,7 +820,7 @@ export default function SymptomRows({
                 hold={isDesktop || symptomSearch ? undefined : holdProps(symptom.id, isWellbeing(symptom) ? WELLBEING : 'default')}
                 rowProps={isDesktop || symptomSearch ? undefined : { 'data-reorder-id': symptom.id, 'data-reorder-group': isWellbeing(symptom) ? WELLBEING : 'default' }}>
               <div
-                className={`lr-row lr-cols ${open ? 'open' : ''} ${done ? 'done' : ''}`}
+                className={`lr-row lr-cols${isDesktop ? '' : ' u-row'} ${open ? 'open' : ''} ${done ? 'done' : ''}`}
                 // Desktop: the row under the mouse is the selected row. Uses mousemove, not mouseenter, so rows
                 // sliding under a resting cursor (scrolling, arrow keys) don't steal the keyboard selection.
                 onMouseMove={isDesktop && !open ? () => {
@@ -862,7 +862,7 @@ export default function SymptomRows({
                 {isDesktop && !(open && isApplicable(symptom, focus.period)) && (
                   <div className="lr-strip sev" title="Open history" onClick={(e) => { e.stopPropagation(); onOpenGraph?.(symptom.id); }}>
                     {(strips[symptom.id] || []).map((v, i) => (
-                      <i key={i} className={v === null ? '' : 'v'} style={v === null ? undefined : { background: STRIP_COLOR[colorIndex(symptom, Math.round(v))] }} />
+                      <i key={i} className={v === null ? '' : 'v'} style={v === null ? undefined : { '--c': STRIP_COLOR[colorIndex(symptom, Math.round(v))] }} />
                     ))}
                   </div>
                 )}
@@ -874,7 +874,7 @@ export default function SymptomRows({
                   if (!entry) return <button key={p.id} className={`lr-pill empty${cur}`} onClick={select}>·</button>;
                   if (entry.severity === NA_SEVERITY) return <button key={p.id} className={`lr-pill na${cur}`} onClick={select}>N/A</button>;
                   return (
-                    <button key={p.id} className={`lr-pill${cur}`} style={{ background: SEV_BG[colorIndex(symptom, entry.severity)], color: SEV_FG[colorIndex(symptom, entry.severity)] }} onClick={select}>
+                    <button key={p.id} className={`lr-pill sev${cur}`} style={{ '--bg': SEV_BG[colorIndex(symptom, entry.severity)], '--fg': SEV_FG[colorIndex(symptom, entry.severity)] }} onClick={select}>
                       {entry.severity}
                     </button>
                   );
@@ -884,8 +884,8 @@ export default function SymptomRows({
                     {SEVERITIES.map((n) => (
                       <button
                         key={n}
-                        className={`lr-key ${lastSeverity === n ? 'last' : ''}`}
-                        style={current?.severity === n ? { background: SEV_BG[colorIndex(symptom, n)], color: SEV_FG[colorIndex(symptom, n)], borderColor: 'transparent' } : lastSeverity === n ? { '--c': STRIP_COLOR[colorIndex(symptom, n)] } : undefined}
+                        className={`lr-key ${current?.severity === n ? 'sev' : lastSeverity === n ? 'last' : ''}`}
+                        style={current?.severity === n ? { '--bg': SEV_BG[colorIndex(symptom, n)], '--fg': SEV_FG[colorIndex(symptom, n)] } : lastSeverity === n ? { '--c': STRIP_COLOR[colorIndex(symptom, n)] } : undefined}
                         onClick={() => rate(symptom, focus.period, n)}
                       >
                         {n}

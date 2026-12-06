@@ -215,7 +215,7 @@ export default function SimpleProtocol({
     const v = live ? drag.dose : doseOf(item);
     const changed = v !== usualOf(item);
     return (
-      <div key={item.id} className={`sck-row${on ? ' on' : ''}${live ? ' act' : ''}${live && drag.over ? ' ovr' : ''}`}>
+      <div key={item.id} className={`u-row sck-row${on ? ' on' : ''}${live ? ' act' : ''}${live && drag.over ? ' ovr' : ''}`}>
         {live && <i className="sck-fill" style={{ width: drag.over ? '100%' : pct(dosePos(usualOf(item), v, item.unit)) }} />}
         <button
           type="button"
@@ -224,14 +224,14 @@ export default function SimpleProtocol({
           {...dragProps(item, { start: doseOf(item), onDose: (dose) => take(item.id, dose) })}
           {...tapProps(() => setDialId(item.id))}
         >
-          <span className="sck-tx">
+          <span className="u-t sck-tx">
             <b>{item.name}</b>
             <small className={live ? (drag.over ? 'big o' : 'big') : changed ? 'ch' : ''}>
               {live && drag.over ? 'Other dose…' : `${fmtDose(v, item.unit)} ${item.unit || ''}`}
             </small>
           </span>
         </button>
-        <button type="button" className="sck-ck" aria-label={on ? `Untake ${item.name}` : `Take ${item.name}`} aria-pressed={on} onClick={() => toggle(item)}><i><Check /></i></button>
+        <button type="button" className="sck-ck" aria-label={on ? `Untake ${item.name}` : `Take ${item.name}`} aria-pressed={on} onClick={() => toggle(item)}><i className="u-check"><Check /></i></button>
       </div>
     );
   };
@@ -263,8 +263,8 @@ export default function SimpleProtocol({
     }
     dial = (
       <>
-        <button type="button" className="sck-scrim" aria-label="Close" onClick={() => setDialId(null)} />
-        <div className="sck-dial" role="dialog" aria-label={dialItem.name}>
+        <button type="button" className="u-scrim sck-scrim" aria-label="Close" onClick={() => setDialId(null)} />
+        <div className="u-sheet sck-dial" role="dialog" aria-label={dialItem.name}>
           <div className="sck-dh"><span>{dialItem.name}</span><CloseButton onClick={() => setDialId(null)} delay={0} /></div>
           <button
             type="button"
@@ -279,7 +279,7 @@ export default function SimpleProtocol({
           </button>
           <button
             type="button"
-            className={`sck-take${done ? ' on' : ''}`}
+            className={`u-btn wide sck-take${done ? ' ok' : ''}`}
             onClick={() => {
               if (done) { toggle(dialItem); return; }
               take(dialItem.id, set);
@@ -293,28 +293,28 @@ export default function SimpleProtocol({
   }
 
   return (
-    <div className="sck" ref={rootRef}>
+    <div className="u-screen sck" ref={rootRef}>
       <div className="sck-in">
         {hud || (
-          <div className="sck-bar ui-drag" {...dragDismiss}>
+          <div className="u-bar ui-drag" {...dragDismiss}>
             <h2>{ask ? 'Did you take these?' : 'Pills'}</h2>
             <span>{ask ? formatDate(selectedDate) : onHome ? (due.length > 0 && `${taken} of ${due.length} taken`) : <>{formatDate(selectedDate)}{due.length > 0 && ` · ${taken} of ${due.length}`}</>}</span>
             {!onHome && <CloseButton label={ask ? 'Done' : 'Close checklist'} onClick={onClose} />}
           </div>
         )}
 
-        <div className="sck-list">
+        <div className="u-list sck-list">
           {due.length === 0 && extra.length === 0 ? (
-            <p className="sck-empty">Nothing scheduled this day.</p>
+            <p className="u-empty">Nothing scheduled this day.</p>
           ) : due.map(row)}
-          {!ask && extra.length > 0 && <span className="sck-sec">Added today</span>}
+          {!ask && extra.length > 0 && <span className="u-sec">Added today</span>}
           {!ask && extra.map(row)}
         </div>
 
         {ask ? (
           <div className="sck-foot ask">
-            <button type="button" className="sck-full" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Only unchecked' : 'Show all'}</button>
-            <button type="button" className="sck-full go" onClick={onClose}>Done</button>
+            <button type="button" className="u-btn quiet" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Only unchecked' : 'Show all'}</button>
+            <button type="button" className="u-btn" onClick={onClose}>Done</button>
           </div>
         ) : onHome ? (
           <div className="sck-foot">
@@ -329,25 +329,25 @@ export default function SimpleProtocol({
           </div>
         ) : (
           <div className="sck-foot">
-            <button type="button" className="sck-full" onClick={onFullDetail}>Full detail →</button>
+            <button type="button" className="u-btn quiet wide" onClick={onFullDetail}>Full detail →</button>
           </div>
         )}
       </div>
 
-      {!ask && !dialItem && !adding && onMatchYesterday && <button type="button" className="sck-fab sck-match" aria-label="Match yesterday" title="Match yesterday" onClick={onMatchYesterday}><Repeat /></button>}
-      {!ask && !dialItem && !adding && <button type="button" className="sck-fab" aria-label="Add a supplement taken today" onClick={() => setAdding(true)}><Plus /></button>}
+      {!ask && !dialItem && !adding && onMatchYesterday && <button type="button" className="u-fab quiet sck-fab sck-match" aria-label="Match yesterday" title="Match yesterday" onClick={onMatchYesterday}><Repeat /></button>}
+      {!ask && !dialItem && !adding && <button type="button" className="u-fab sck-fab" aria-label="Add a supplement taken today" onClick={() => setAdding(true)}><Plus /></button>}
 
       {adding && (
         <div className="sck-sheet" role="dialog" aria-label="Add a supplement">
           {hud}
-          <div className="sck-list end top" ref={sheetListRef}>
-            {choices.length === 0 && !typedName && <p className="sck-empty">Nothing off your list yet. Type a name to add one.</p>}
+          <div className="u-list sck-list end top" ref={sheetListRef}>
+            {choices.length === 0 && !typedName && <p className="u-empty">Nothing off your list yet. Type a name to add one.</p>}
             {choices.map((item) => {
               const live = drag?.id === item.id;
               const usual = usualOf(item);
               const v = live ? drag.dose : usual;
               return (
-                <div key={item.id} className={`sck-row res${live ? ' act' : ''}${live && drag.over ? ' ovr' : ''}`}>
+                <div key={item.id} className={`u-row sck-row res${live ? ' act' : ''}${live && drag.over ? ' ovr' : ''}`}>
                   {live && <i className="sck-fill" style={{ width: drag.over ? '100%' : pct(dosePos(usual, v, item.unit)) }} />}
                   <button
                     type="button"
@@ -355,7 +355,7 @@ export default function SimpleProtocol({
                     {...dragProps(item, { start: usual, onDose: (dose) => addLogged(item, dose) })}
                     {...tapProps(() => { addLogged(item, usual); setDialId(item.id); })}
                   >
-                    <span className="sck-tx">
+                    <span className="u-t sck-tx">
                       <b>{item.name}</b>
                       <small className={live ? (drag.over ? 'big o' : 'big') : ''}>{live && drag.over ? 'Other dose…' : `${fmtDose(v, item.unit)} ${item.unit || ''}${!live && logged[item.id]?.last ? `  ·  ${ago(logged[item.id].last)}` : ''}`}</small>
                     </span>
@@ -365,20 +365,20 @@ export default function SimpleProtocol({
               );
             })}
             {typedName && !exists && (
-              <div className="sck-row res new">
+              <div className="u-row sck-row res new">
                 <button type="button" className="sck-bd" onClick={addNew}>
-                  <span className="sck-tx"><b>{typedName}</b><small>New</small></span>
+                  <span className="u-t sck-tx"><b>{typedName}</b><small>New</small></span>
                   <span className="sck-plus"><Plus /></span>
                 </button>
               </div>
             )}
           </div>
           <div className="sck-sf-row">
-            <label className="sck-sf">
+            <label className="u-input sck-sf">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
               <input type="search" value={q} placeholder="Search or add new" aria-label="Search or add a supplement" autoComplete="off" autoCapitalize="words" onChange={(e) => setQ(e.target.value)} />
             </label>
-            <button type="button" className="sck-cn" onClick={closeAdd}>Cancel</button>
+            <button type="button" className="u-btn link" onClick={closeAdd}>Cancel</button>
           </div>
         </div>
       )}
@@ -387,17 +387,17 @@ export default function SimpleProtocol({
 
       {other && (
         <>
-          <button type="button" className="sck-scrim top" aria-label="Close" onClick={() => setOther(null)} />
-          <form className="sck-dial top" role="dialog" aria-label="Type a dose" onSubmit={(e) => { e.preventDefault(); saveOther(); }}>
+          <button type="button" className="u-scrim sck-scrim top" aria-label="Close" onClick={() => setOther(null)} />
+          <form className="u-sheet sck-dial top" role="dialog" aria-label="Type a dose" onSubmit={(e) => { e.preventDefault(); saveOther(); }}>
             <div className="sck-dh"><span>{other.name || otherItem?.name}</span><CloseButton onClick={() => setOther(null)} delay={0} /></div>
             <label className="sck-oth">
               <input type="text" inputMode="decimal" enterKeyHint="done" value={typed} placeholder="0" aria-label="Dose" autoFocus onChange={(e) => setTyped(e.target.value.replace(/[^0-9.]/g, ''))} />
               <span>{other.name ? newUnit : otherItem?.unit}</span>
             </label>
             {other.name && (
-              <div className="sck-units">{UNITS.map((u) => <button key={u} type="button" className={u === newUnit ? 'on' : ''} onClick={() => setNewUnit(u)}>{u}</button>)}</div>
+              <div className="u-chips sck-units">{UNITS.map((u) => <button key={u} type="button" className={`u-chip${u === newUnit ? ' on' : ''}`} onClick={() => setNewUnit(u)}>{u}</button>)}</div>
             )}
-            <button type="submit" className="sck-take on" disabled={!(parseFloat(typed) > 0)}><Check />Take</button>
+            <button type="submit" className="u-btn wide ok sck-take" disabled={!(parseFloat(typed) > 0)}><Check />Take</button>
           </form>
         </>
       )}

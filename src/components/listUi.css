@@ -10,7 +10,7 @@
 .lr-head { padding: 0 14px 8px; font-size: 11px; color: #6b7280; letter-spacing: .4px; }
 .lr-head .c { text-align: center; }
 .lr-row { padding: 0 14px; min-height: 40px; border-radius: 10px; cursor: pointer; }
-.lr-row:hover { background: rgba(255,255,255,.03); }
+.lr-row:not(.u-row):hover { background: rgba(255,255,255,.03); }
 .lr-row.open { background: rgba(99,102,241,.08); padding: 7px 14px 12px; row-gap: 8px; }
 .lr-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lr-name small { color: #6b7280; font-size: 12px; margin-left: 8px; }
@@ -78,7 +78,7 @@
 /* While a row is being dragged: no text selection, no hover flicker under the moving row */
 body.lr-reordering { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grabbing; overscroll-behavior: none; }
 body.lr-reordering .lr-grip { cursor: grabbing; }
-body.lr-reordering .lr-row:hover { background: none; }
+body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr.mobile .lr-grip { padding: 12px 8px; margin: -12px -8px; }
 .lr-fields { display: flex; gap: 8px; min-width: 0; }
 .lr-input { background: transparent; border: 1px solid transparent; border-radius: 6px; color: #e5e7eb; font: inherit; padding: 5px 8px; min-width: 0; }
@@ -118,8 +118,14 @@ body.lr-reordering .lr-row:hover { background: none; }
 .lr.mobile.edit .lr-cols { grid-template-columns: 22px minmax(0,1fr) auto 30px; }
 .lr.mobile .lr-head { padding: 0 10px 4px; }
 .lr.mobile .lr-row { padding: 8px 10px; min-height: 58px; border-radius: 12px; }
-.lr.mobile .lr-row:hover { background: none; }
-.lr.mobile .lr-row.open { background: rgba(99,102,241,.08); padding: 10px 10px 12px; }
+.lr.mobile .lr-row:not(.u-row):hover { background: none; }
+/* Phone rows are the shared row card (ui.css .u-row); an open symptom row is the selected card */
+.lr.mobile .lr-row.u-row { padding: 10px 16px; min-height: var(--u-row-h); border-radius: var(--u-r); }
+.lr.mobile .lr-row.u-row.open { padding: 12px 16px 14px; background: color-mix(in srgb, var(--u-accent) 10%, var(--u-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--u-accent) 45%, transparent); }
+.lr.mobile .sw { margin-bottom: var(--u-gap); }
+.lr.mobile .u-sec { margin: 18px 6px 8px; }
+.lr.mobile .lr-tabs + .u-sec, .lr.mobile .lr-prog + .u-sec { margin-top: 12px; }
+.lr-check { justify-self: center; }
 .lr.mobile .lr-name { font-size: 16px; white-space: normal; }
 .lr.mobile .lr-name small { display: block; margin: 1px 0 0; font-size: 13px; }
 .lr.mobile .lr-pill { width: 38px; height: 38px; border-radius: 19px; font-size: 15px; }
@@ -173,7 +179,7 @@ body.lr-reordering .lr-row:hover { background: none; }
 .lr-protocol.mobile .lr-pill { justify-self: end; }
 .lr-protocol.mobile.edit .lr-cols { grid-template-columns: 22px minmax(0,1fr) auto 30px; }
 .lr.mobile .lr-dose { font-size: 15px; }
-.lr.mobile .lr-row.focus { background: none; }
+.lr.mobile .lr-row.focus:not(.u-row) { background: none; }
 .lr.mobile .lr-row.focus .lr-pill { outline: none; }
 .lr.mobile .lr-field > label { width: 100%; }
 .lr.mobile .lr-seg button { padding: 9px 14px; font-size: 13px; }
@@ -263,6 +269,8 @@ body.lr-reordering .lr-row:hover { background: none; }
 .lr.mobile .lr-groupby { display: flex; height: 36px; margin: 0 2px 10px; }
 .lr.mobile .lr-groupby button { flex: 1; padding: 0; font-family: inherit; }
 .lr.mobile .lr-ghead { padding: 18px 10px 4px; }
+.lr.mobile .lr-ghead.u-sec { padding: 0; margin: 18px 6px 8px; cursor: default; }
+.lr.mobile .lr-ghead.u-sec b { color: inherit; font-weight: inherit; }
 /* Desktop: each group opens with a full-width band so it's clear where it starts */
 .lr.desktop .lr-ghead:not(.edit) { margin-top: 14px; padding: 8px 14px; border-radius: 8px; background: rgba(255,255,255,.045); }
 .lr.desktop .lr-ghead:not(.edit):hover { background: rgba(255,255,255,.07); }
@@ -289,7 +297,7 @@ body.lr-reordering .lr-row:hover { background: none; }
 .lr-toggle.kind, .lr.mobile .lr-toggle.kind { width: auto; padding: 0 12px; }
 
 /* Swipe a row left for its actions (SwipeRow.jsx) */
-.sw { position: relative; overflow: hidden; border-radius: 12px; }
+.sw { position: relative; overflow: hidden; border-radius: var(--u-r); }
 .sw-fg { position: relative; z-index: 1; background: #08090a; touch-action: pan-y; }
 .sw-acts { position: absolute; top: 0; right: 0; bottom: 0; display: flex; visibility: hidden; }
 .sw[data-show] .sw-acts { visibility: visible; }
@@ -302,26 +310,19 @@ body.lr-reordering .lr-row:hover { background: none; }
 .lr-protocol.mobile:not(.edit) .lr-name { min-width: 0; overflow: hidden; }
 .lr-protocol.mobile:not(.edit) .lr-name, .lr-protocol.mobile:not(.edit) .lr-name small { white-space: nowrap; text-overflow: ellipsis; }
 .lr-protocol.mobile:not(.edit) .lr-name small { overflow: hidden; }
-.lr-tsec { display: flex; align-items: center; gap: 8px; }
-.lr-tsec button { margin-left: auto; border: 0; background: none; color: #a5b4fc; font: 600 13px/1 inherit; font-family: inherit; height: 32px; padding: 0 4px; cursor: pointer; }
 
 /* "+ Log a meal": the plus beside its words, not split across the row's columns */
 .lr-row.lr-addline { display: flex; align-items: center; gap: 10px; }
 
 /* Phone Supplements list (v6.48): Supplements | Other factors tabs, progress bar, two-line rows */
-.lr-tabs { display: flex; gap: 6px; padding: 4px 2px 0; }
-.lr-tabs button { flex: 1; height: 40px; border: 0; border-radius: 12px; background: #15171a; color: #9ca3af; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.lr-tabs button span { margin-left: 4px; font-weight: 500; opacity: .75; }
-.lr-tabs button.on { background: #f3f4f6; color: #0b0c0e; }
+.lr-tabs { margin: 4px 2px 0; }
+.lr-tabs > button { cursor: pointer; }
 .lr-prog { height: 6px; border-radius: 3px; background: #1d2024; margin: 12px 6px 2px; overflow: hidden; }
 .lr-prog i { display: block; height: 100%; background: #4ade80; border-radius: 3px; transition: width .2s; }
 .lr.mobile .lr-two.lr-cols { grid-template-columns: minmax(0,1fr) 48px; }
 .lr.mobile .lr-two .lr-sub { display: flex; align-items: center; flex-wrap: wrap; color: #8b93a1; }
 .lr.mobile .lr-two .lr-sub .lr-dose { font-size: 13px; padding: 2px 4px; margin-left: -4px; justify-self: auto; }
 .lr.mobile .lr-two .lr-desc { white-space: normal; }
-.lr.mobile .lr-tabs + .lr-sec, .lr.mobile .lr-prog + .lr-sec { padding-top: 12px; }
-.lr.mobile .lr-two { min-height: 70px; padding-top: 12px; padding-bottom: 12px; margin-bottom: 4px; }
-.lr.mobile.lr-protocol:not(.edit) .lr-row.lr-cols:not(.lr-two) { min-height: 66px; margin-bottom: 4px; }
 .lr.mobile .lr-two .lr-sub { margin-top: 3px; }
 .lr-no { justify-self: end; font-size: 12px; color: #6b7280; }
 
@@ -374,3 +375,14 @@ body.lr-reordering .lr-row:hover { background: none; }
 .sw.lr-lifted > .sw-fg { background: #1d2030; }
 .lr.mobile .lr-ghead.lr-lifted { background: #1d2030; border-radius: 12px; }
 .lr.mobile [data-reorder-group="default"] > .lr-ghead.over, .lr.mobile [data-reorder-group="default"].over > .lr-ghead { box-shadow: inset 0 1px 0 #818cf8; }
+
+/* Former inline styles */
+.lr-grip.still { cursor: default; }
+.lr-grip.tap { cursor: pointer; }
+.lr-spanall { grid-column: span var(--lr-periods, 2); }
+.lr-prow.lr-gap { margin-top: 8px; }
+.lr-strip.still { cursor: default; }
+/* Data colours arrive as CSS variables (--c, --bg, --fg) set from the severity scale */
+.lr-strip.sev i.v { background: var(--c); }
+.lr-pill.sev, .lr-key.sev { background: var(--bg); color: var(--fg); border-color: transparent; }
+.lr-verdict { color: var(--c); border-color: color-mix(in srgb, var(--c) 33%, transparent); }

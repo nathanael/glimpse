@@ -1,9 +1,7 @@
 /* Blood pressure entry (BloodPressure.jsx). Home's open-panel look, full screen: dark with a rose
    glow at the top, the title top left and the round X top right, the controls at the thumb. */
-.bp { position: fixed; inset: 0; z-index: 260; display: flex; flex-direction: column; color: #f3f4f6; padding-top: env(safe-area-inset-top); background: radial-gradient(120% 55% at 85% 0%, #4c1d3a 0%, #1d1220 50%, #0b0b0e 100%) #0b0b0e; }
+.bp { z-index: 260; --u-a1: #e11d48; --u-a2: #fb7185; background: radial-gradient(120% 55% at 85% 0%, #4c1d3a 0%, #1d1220 50%, #0b0b0e 100%) #0b0b0e; }
 .bp-in { flex: 1; min-height: 0; width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; }
-.bp button, .bp input { font-family: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
-.bp button { cursor: pointer; touch-action: manipulation; }
 
 .bp-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 14px 0 10px 8px; }
 .bp-head > div { flex: 1; min-width: 0; padding-top: 30px; }
@@ -31,7 +29,8 @@
 .bp-step small { display: block; font-size: 12px; letter-spacing: .08em; font-weight: 600; color: #fda4af; margin-bottom: 2px; }
 .bp-step input { width: 100%; border: 0; background: none; padding: 0; text-align: center; outline: none; font-size: 56px; font-weight: 700; letter-spacing: -.035em; line-height: 1; caret-color: #fb7185; }
 .bp-step input::placeholder { color: #4b5563; }
-.bp-pm { width: 58px; height: 58px; flex: none; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.14); font-size: 30px; font-weight: 300; line-height: 1; display: grid; place-items: center; user-select: none; -webkit-user-select: none; }
+/* Steppers and Add sit on the glow, so they are see-through glass */
+.bp-pm { width: 58px; height: 58px; border: 0; background: rgba(255,255,255,.14); line-height: 1; user-select: none; -webkit-user-select: none; }
 .bp-pm:active { background: rgba(255,255,255,.26); transform: scale(.94); }
 .bp-step.small { gap: 8px; }
 .bp-step.small label { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
@@ -48,26 +47,18 @@
 .bp-cat.grade2 i, .bp-cat.grade3 i { background: #f87171; }
 .bp-cat.grade3 { color: #fca5a5; font-weight: 600; }
 
-.bp-add, .bp-save { flex: none; width: 100%; border: 0; border-radius: 18px; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform .15s, filter .15s; }
-.bp-add { height: 58px; font-size: 18px; background: rgba(255,255,255,.14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.bp-add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.bp-save { height: 64px; font-size: 20px; letter-spacing: -.015em; background: linear-gradient(135deg, #e11d48, #fb7185); }
-.bp-add:active, .bp-save:active { transform: scale(.97); filter: brightness(1.12); }
+.bp-add, .bp-save { flex: none; }
+.bp-add { background: rgba(255,255,255,.14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 
-/* "All readings": plain text under Save, like the panel's door into the full tab on Home. */
-.bp .bp-all { flex: none; height: 44px; border: 0; background: none; color: #cbd5e1; font-size: 16px; font-weight: 500; }
-.bp-back { flex: none; width: 36px; height: 36px; margin: 0 0 0 -6px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; }
-.bp-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.bp-head:has(.bp-back) { align-items: center; }
-.bp-head:has(.bp-back) > div { padding-top: 0; }
+.bp-head > .u-icon { margin-left: -6px; }
+.bp-head:has(> .u-icon) { align-items: center; }
+.bp-head:has(> .u-icon) > div { padding-top: 0; }
 
 /* History */
 .bp-body.hist { justify-content: flex-start; gap: 0; padding-bottom: 84px; }
 /* The page's + : the lists' purple round button, in the same spot above the ⋯. */
 .bp-in { position: relative; }
-.bp-fab { position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 2; width: 54px; height: 54px; border-radius: 50%; border: 0; padding: 0; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 26px rgba(124,58,237,.45); }
-.bp-fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.bp-fab:active { transform: scale(.94); }
+.bp-fab { position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 2; }
 .bph-empty { margin: 48px 8px; text-align: center; color: #9ca3af; font-size: 15px; }
 .bph-top { flex: none; padding: 14px 14px 12px; border-radius: 18px; background: rgba(255,255,255,.08); margin-bottom: 8px; }
 .bph-avg { display: flex; align-items: baseline; gap: 8px; color: #9ca3af; font-size: 14px; }
@@ -86,12 +77,11 @@
 .bph-legend span { display: flex; align-items: center; gap: 6px; }
 .bph-legend i { width: 14px; height: 3px; border-radius: 2px; background: #fb7185; }
 .bph-legend i.dia { background: #c4b5fd; }
-.bph-win { display: flex; gap: 6px; margin-top: 12px; }
-.bph-win button { flex: 1; height: 38px; border: 0; border-radius: 12px; background: rgba(255,255,255,.08); color: #cbd5e1; font-size: 14px; font-weight: 600; }
-.bph-win button.on { background: #f3f4f6; color: #08090a; }
+.bph-win { margin-top: 12px; background: rgba(255,255,255,.06); }
+.bph-win > button { height: 34px; }
 
 .bph-day { flex: none; }
-.bph-day h3 { margin: 18px 6px 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #9ca3af; }
+.bph-day h3 { margin: 18px 6px 6px; }
 .bp .sw-fg { background: #0d0c10; }
 .bph-row { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; text-align: left; font-size: 15px; color: #cbd5e1; }
 .bph-row .t { width: 74px; flex: none; color: #9ca3af; font-size: 14px; }

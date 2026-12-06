@@ -24,6 +24,16 @@ import {
 import SchedulePicker, { formatSchedule } from './SchedulePicker';
 import { isTyping, DraftInput, useReorderDrag, ChangeLog } from './listParts';
 import SwipeRow, { swipeIcons } from './SwipeRow';
+
+// The tick: desktop keeps its square pill, the phone uses the shared round check (ui.css .u-check)
+function CheckButton({ desktop, on, onClick }) {
+  if (desktop) return <button className={`lr-pill ${on ? 'on' : 'empty'}`} onClick={onClick}>✓</button>;
+  return (
+    <button type="button" className={`u-check lr-check${on ? ' on' : ''}`} aria-pressed={on} aria-label={on ? 'Taken' : 'Not taken'} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+    </button>
+  );
+}
 import { groupByTime } from '../utils/timeOfDay';
 import { UNITS } from '../utils/units';
 
@@ -373,7 +383,7 @@ export default function ProtocolRows({
               <div className="lr-schedule">
                 <SchedulePicker schedule={schedule} onChange={setScheduleDraft} />
                 {scheduleDraft && (
-                  <div className="lr-prow" style={{ marginTop: 8 }}>
+                  <div className="lr-prow lr-gap">
                     <button className="dn-btn primary" onClick={() => { patchSupplement(item.id, { schedule: scheduleDraft }); setScheduleDraft(null); }}>Save schedule</button>
                     <button className="dn-btn" onClick={() => setScheduleDraft(null)}>Cancel</button>
                   </div>
@@ -474,14 +484,14 @@ export default function ProtocolRows({
 
   const renderAddRow = (kind, label) => adding === kind ? (
     <div className="lr-row lr-cols lr-add">
-      <span className="lr-grip" style={{ cursor: 'default' }}>+</span>
+      <span className="lr-grip still">+</span>
       <div className="lr-fields">
         <DraftInput className="lr-input name" value="" placeholder={`New ${kind} name`} autoFocus onCommit={(v) => addItem(kind, v)} onAbandon={() => setAdding(null)} />
       </div>
     </div>
   ) : (
     <div className="lr-row lr-cols lr-add" onClick={() => setAdding(kind)}>
-      <span className="lr-grip" style={{ cursor: 'pointer' }}>+</span><div>{label}</div>
+      <span className="lr-grip tap">+</span><div>{label}</div>
     </div>
   );
 
@@ -531,7 +541,7 @@ export default function ProtocolRows({
   }
 
   const renderStrip = (id, entryMap, schedule, onClick) => (
-    <div className="lr-strip check" title={onClick ? 'Open chart' : undefined} onClick={onClick ? (e) => { e.stopPropagation(); onClick(); } : undefined} style={onClick ? undefined : { cursor: 'default' }}>
+    <div className={`lr-strip check${onClick ? '' : ' still'}`} title={onClick ? 'Open chart' : undefined} onClick={onClick ? (e) => { e.stopPropagation(); onClick(); } : undefined}>
       {stripKeys.map((k) => {
         const e = entryMap[`${k}-${id}`];
         const on = !!e && e.logged !== false;
@@ -572,7 +582,7 @@ export default function ProtocolRows({
     return (
       <div
         key={item.id}
-        className={`lr-row lr-cols ${isDesktop ? '' : 'lr-two'} ${focused ? 'focus' : ''} ${entry ? 'done' : ''} ${due ? '' : 'muted'} ${isSel('supplement', item.id) ? 'sel' : ''}`}
+        className={`lr-row lr-cols ${isDesktop ? '' : `u-row lr-two${entry ? ' on' : ''}`} ${focused ? 'focus' : ''} ${entry ? 'done' : ''} ${due ? '' : 'muted'} ${isSel('supplement', item.id) ? 'sel' : ''}`}
         data-reorder-id={isDesktop && due ? `s:${item.id}` : undefined}
         data-reorder-group={isDesktop && due ? 'protocol' : undefined}
         onMouseMove={isDesktop && due && !focused ? () => setFocusId(item.id) : undefined}
@@ -609,7 +619,7 @@ export default function ProtocolRows({
           </button>
         )}
         {due || entry ? (
-          <button className={`lr-pill ${entry ? 'on' : 'empty'}`} onClick={(e) => { e.stopPropagation(); setFocusId(item.id); toggleSupplement(item); }}>✓</button>
+          <CheckButton desktop={isDesktop} on={!!entry} onClick={(e) => { e.stopPropagation(); setFocusId(item.id); toggleSupplement(item); }} />
         ) : (
           <button className="lr-due" title="Log anyway" onClick={(e) => { e.stopPropagation(); toggleSupplement(item); }}>{dueLabel ? `due ${dueLabel}` : 'log'}</button>
         )}
@@ -630,7 +640,7 @@ export default function ProtocolRows({
     return (
       <div
         key={item.id}
-        className={`lr-row lr-cols ${focused ? 'focus' : ''} ${entry ? 'done' : ''} ${isSel('factor', item.id) ? 'sel' : ''}`}
+        className={`lr-row lr-cols ${isDesktop ? '' : `u-row${entry ? ' on' : ''}`} ${focused ? 'focus' : ''} ${entry ? 'done' : ''} ${isSel('factor', item.id) ? 'sel' : ''}`}
         data-reorder-id={isDesktop ? `f:${item.id}` : undefined}
         data-reorder-group={isDesktop ? 'protocol' : undefined}
         onMouseMove={isDesktop && !focused ? () => setFocusId(item.id) : undefined}
@@ -640,7 +650,7 @@ export default function ProtocolRows({
         <div className="lr-name">
           {item.name}
           {tagFor('factor', item.id) && <i className="lr-plandot" title={`On your plan · ${tagFor('factor', item.id)}`} />}
-          {item.verdict && <span className="lr-verdict" style={{ color: VERDICT_COLORS[item.verdict], borderColor: `${VERDICT_COLORS[item.verdict]}55` }}>{item.verdict}</span>}
+          {item.verdict && <span className="lr-verdict" style={{ '--c': VERDICT_COLORS[item.verdict] }}>{item.verdict}</span>}
           {item.description && <small>{item.description}</small>}
         </div>
         {isDesktop && renderStrip(item.id, inputEntries, null, null)}
@@ -651,7 +661,7 @@ export default function ProtocolRows({
             <button onClick={() => setFactorCount(item, count + 1)}>+</button>
           </div>
         ) : isNo(raw) ? <span className="lr-no">No</span> : <span />}
-        <button className={`lr-pill ${entry ? 'on' : 'empty'}`} onClick={(e) => { e.stopPropagation(); setFocusId(item.id); setFactorCount(item, count ? 0 : 1); }}>✓</button>
+        <CheckButton desktop={isDesktop} on={!!entry} onClick={(e) => { e.stopPropagation(); setFocusId(item.id); setFactorCount(item, count ? 0 : 1); }} />
       </div>
     );
   };
@@ -686,7 +696,7 @@ export default function ProtocolRows({
     <div className={rootClass}>
       {bar}
       {!isDesktop && (
-        <div className="lr-tabs" role="tablist">
+        <div className="u-seg lr-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 's'} className={tab === 's' ? 'on' : ''} onClick={() => setTab('s')}>Supplements <span>{takenCount}/{dueItems.length}</span></button>
           <button type="button" role="tab" aria-selected={tab === 'f'} className={tab === 'f' ? 'on' : ''} onClick={() => setTab('f')}>{FACTORS_LABEL} <span>{loggedCount}/{factors.length}</span></button>
         </div>
@@ -699,7 +709,7 @@ export default function ProtocolRows({
       )}
       {showS && !isDesktop && timeSections.map((sec) => [
         sec.label && (
-          <div key={`t-${sec.id}`} className="lr-sec lr-tsec">
+          <div key={`t-${sec.id}`} className="u-sec">
             <b>{sec.label.toUpperCase()}</b>
             {sec.items.some((i) => !stackEntries[`${dateKey}-${i.id}`]) && <button type="button" onClick={() => checkSection(sec.items)}>Check all</button>}
           </div>

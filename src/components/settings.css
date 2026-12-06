@@ -80,24 +80,26 @@
 .st-table td, .st-table th { padding-right: 12px; } .st-table .n { text-align: right; }
 .st-table tr.loss { color: #f87171; }
 
-/* Mobile: one grouped list, drill-in pages, bigger targets */
-.st.mobile .st-bar .dn-wrap { height: 48px; padding: 0 8px 0 16px; gap: 6px; }
-.st.mobile .st-bar h2 { font-size: 16px; }
-.st.mobile .st-back { width: 40px; height: 40px; margin-left: -10px; }
+.st-txt-head { margin-bottom: 12px; }
+.st-err.flush { margin-top: 0; }
+.st-pad { padding-top: 12px; }
+
+/* Mobile: one grouped list, drill-in pages, bigger targets. The shell, bar, back button, section
+   labels, groups, segmented controls and buttons are ui.css's (u-screen, u-bar, u-icon, u-sec,
+   u-group, u-seg, u-btn); this only lays them out. */
+.st.mobile { z-index: 250; }
+.st.mobile .st-bar > .dn-wrap { display: contents; }
 .st.mobile .st-grid { display: block; padding: 4px 12px calc(40px + env(safe-area-inset-bottom)); }
 .st.mobile .st-section { margin-bottom: 0; }
-.st.mobile .st-section > h3 { margin: 20px 6px 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; }
 .st.mobile .st-section > p { display: none; }
-.st.mobile .st-sub { margin: 20px 6px 8px; font-size: 10.5px; }
-.st.mobile .st-group { border-radius: 14px; }
-.st.mobile .st-row { padding: 13px 14px; min-height: 56px; gap: 12px; }
+.st.mobile .st-row { padding: 13px 16px; min-height: 56px; gap: 12px; }
 .st.mobile .st-row.stack { flex-direction: column; align-items: stretch; gap: 12px; }
 .st.mobile .st-row.stack .st-ctl { flex-wrap: wrap; }
-.st.mobile .st-row.stack .dn-seg { display: flex; flex: 1; height: 38px; border-radius: 10px; }
-.st.mobile .st-row.stack .dn-seg button { flex: 1; padding: 0; font-size: 13px; }
-.st.mobile .st-row.stack .st-ctl > .dn-btn { flex: 1; justify-content: center; height: 38px; }
-.st.mobile .st-txt b { font-size: 14.5px; }
-.st.mobile .st-input { height: 42px; font-size: 16px; }
+.st.mobile .st-row.stack .u-seg { flex: 1; }
+.st.mobile .st-row.stack .st-ctl > .u-btn { flex: 1; }
+.st.mobile .st-txt b { font-size: 15px; }
+.st.mobile .st-txt small { color: var(--u-faint); }
+.st.mobile .st-input { height: 54px; font-size: 16px; border-radius: 14px; }
 .st.mobile .st-form { max-width: none; }
 .st.mobile .st-about { text-align: center; margin-top: 18px; }
 .st.mobile #st-data > h3 { display: none; }

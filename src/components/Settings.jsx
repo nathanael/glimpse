@@ -23,9 +23,9 @@ function Row({ title, desc, children, stack, danger }) {
   );
 }
 
-function Seg({ options, value, onChange }) {
+function Seg({ options, value, onChange, desktop }) {
   return (
-    <div className="dn-seg sm">
+    <div className={desktop ? 'dn-seg sm' : 'u-seg'}>
       {options.map(([key, label]) => (
         <button key={key} className={key === value ? 'on' : ''} onClick={() => onChange(key)}>{label}</button>
       ))}
@@ -86,6 +86,9 @@ export default function Settings({
   onDeleteNow,
   onForcePull,
 }) {
+  // Buttons: desktop keeps the nav's flat dn-btn; the phone uses the shared u-btn (ui.css)
+  const PHONE_BTN = { '': '', primary: 'primary', ghost: 'quiet', danger: 'danger', 'danger solid': 'danger solid', 'ghost danger': 'danger ghost' };
+  const btn = (v = '') => (isDesktop ? `dn-btn ${v}`.trim() : `u-btn sm ${PHONE_BTN[v] ?? ''}`.trim());
   const [confirmClearData, setConfirmClearData] = useState(false);
   const [confirmFullReset, setConfirmFullReset] = useState(false);
   const [garminEmail, setGarminEmail] = useState('');
@@ -435,16 +438,16 @@ export default function Settings({
       <h3>General</h3><p>How tracking and copying behave.</p>
       <div className="st-group">
         <Row stack title="Tracking mode" desc="Log each symptom once a day, or separately for AM and PM.">
-          <Seg options={Object.entries(trackingModes).map(([key, mode]) => [key, mode.label])} value={trackingMode} onChange={setTrackingMode} />
+          <Seg desktop={isDesktop} options={Object.entries(trackingModes).map(([key, mode]) => [key, mode.label])} value={trackingMode} onChange={setTrackingMode} />
         </Row>
         <Row stack title="Days of data to copy" desc={isDesktop ? 'How many days of data the Copy button in the top bar puts on your clipboard.' : 'How many days of data “Copy for AI” in the ⋯ menu puts on your clipboard.'}>
-          <Seg options={[1, 7, 14, 30, 60].map((d) => [d, String(d)])} value={copyDays} onChange={setCopyDays} />
+          <Seg desktop={isDesktop} options={[1, 7, 14, 30, 60].map((d) => [d, String(d)])} value={copyDays} onChange={setCopyDays} />
         </Row>
         <Row stack title="Talk mode voice" desc="Which live voice runs the conversation in talk mode.">
-          <Seg options={[['gemini', 'Gemini'], ['realtime', 'OpenAI']]} value={talkEngine} onChange={setTalkEngine} />
+          <Seg desktop={isDesktop} options={[['gemini', 'Gemini'], ['realtime', 'OpenAI']]} value={talkEngine} onChange={setTalkEngine} />
         </Row>
         <Row stack title="Show talk mode cost" desc="After each conversation, show what it cost on the model in use, and what that adds up to per month.">
-          <Seg options={[[true, 'On'], [false, 'Off']]} value={talkShowCost} onChange={setTalkShowCost} />
+          <Seg desktop={isDesktop} options={[[true, 'On'], [false, 'Off']]} value={talkShowCost} onChange={setTalkShowCost} />
         </Row>
       </div>
     </section>
@@ -453,23 +456,23 @@ export default function Settings({
   const recoveryRows = (
     <>
       <Row stack title="Pull & merge from cloud" desc="Keeps both sides; newer entry wins. A snapshot is saved first.">
-        <button className="dn-btn" onClick={handlePullMerge} disabled={pullBusy}>{pullBusy ? 'Pulling…' : 'Pull & merge'}</button>
+        <button className={btn('')} onClick={handlePullMerge} disabled={pullBusy}>{pullBusy ? 'Pulling…' : 'Pull & merge'}</button>
       </Row>
       <Row stack title="Local snapshots" desc="Saved automatically before every pull or push and at app start. Restoring overwrites local data, then reloads.">
-        <button className="dn-btn ghost" onClick={() => { saveSnapshot('manual'); refreshSnapshots(); setShowRestore(true); }}>Save one now</button>
-        <button className="dn-btn" onClick={() => { refreshSnapshots(); setShowRestore(s => !s); }}>{showRestore ? 'Hide' : 'Restore…'}</button>
+        <button className={btn('ghost')} onClick={() => { saveSnapshot('manual'); refreshSnapshots(); setShowRestore(true); }}>Save one now</button>
+        <button className={btn('')} onClick={() => { refreshSnapshots(); setShowRestore(s => !s); }}>{showRestore ? 'Hide' : 'Restore…'}</button>
       </Row>
       {showRestore && (snapshots.length === 0 ? (
         <Row title="No snapshots yet" />
       ) : snapshots.map(s => (
         <Row key={s.id} title={new Date(s.ts).toLocaleString()} desc={`${s.label} · ${s.itemCount} items`}>
-          <button className={`dn-btn ${confirmRestoreId === s.id ? 'danger solid' : ''}`} onClick={() => handleRestore(s.id)}>
+          <button className={btn(confirmRestoreId === s.id ? 'danger solid' : '')} onClick={() => handleRestore(s.id)}>
             {confirmRestoreId === s.id ? 'Confirm?' : 'Restore'}
           </button>
         </Row>
       )))}
       <Row stack danger title="Replace local with cloud" desc="Discards anything on this device that isn’t in the cloud. Shows a preview first.">
-        <button className="dn-btn danger" onClick={handlePullReplacePreview} disabled={pullBusy}>Preview replace…</button>
+        <button className={btn('danger')} onClick={handlePullReplacePreview} disabled={pullBusy}>Preview replace…</button>
       </Row>
       {pullPreview && (
         <div className="st-block">
@@ -483,8 +486,8 @@ export default function Settings({
             </tbody>
           </table>
           <div className="st-ctl">
-            <button className="dn-btn danger solid" onClick={handlePullReplaceConfirm} disabled={pullBusy}>Replace local with cloud</button>
-            <button className="dn-btn" onClick={() => setPullPreview(null)}>Cancel</button>
+            <button className={btn('danger solid')} onClick={handlePullReplaceConfirm} disabled={pullBusy}>Replace local with cloud</button>
+            <button className={btn('')} onClick={() => setPullPreview(null)}>Cancel</button>
           </div>
         </div>
       )}
@@ -506,7 +509,7 @@ export default function Settings({
                 <small>{user.email}</small>
                 {syncError && <small className="st-err">{syncError}</small>}
               </div>
-              <div className="st-ctl"><button className="dn-btn" onClick={signOut}>Sign out</button></div>
+              <div className="st-ctl"><button className={btn('')} onClick={signOut}>Sign out</button></div>
             </div>
             {!isDesktop && (
               <button className="st-row link" onClick={() => { refreshSnapshots(); setPage('recovery'); }}>
@@ -525,14 +528,14 @@ export default function Settings({
       ) : (
         <div className="st-group">
           <div className="st-block">
-            <div className="st-txt" style={{ marginBottom: 12 }}><b>{isSignUp ? 'Create an account' : 'Sign in'} to sync across devices</b></div>
+            <div className="st-txt st-txt-head"><b>{isSignUp ? 'Create an account' : 'Sign in'} to sync across devices</b></div>
             <form className="st-form" onSubmit={handleEmailSignIn}>
               <input className="st-input" type="email" placeholder="Email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} autoComplete="email" />
               <input className="st-input" type="password" placeholder="Password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} autoComplete={isSignUp ? 'new-password' : 'current-password'} />
-              <button className="dn-btn primary" style={{ justifyContent: 'center' }} type="submit" disabled={syncing}>
+              <button className={btn('primary')} type="submit" disabled={syncing}>
                 {syncing ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
               </button>
-              <button className="dn-btn" style={{ justifyContent: 'center' }} type="button" onClick={signInWithGoogle} disabled={syncing}>Continue with Google</button>
+              <button className={btn('')} type="button" onClick={signInWithGoogle} disabled={syncing}>Continue with Google</button>
               <button className="st-linkbtn" type="button" onClick={() => { setIsSignUp(!isSignUp); if (setAuthError) setAuthError(null); }}>
                 {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Create one"}
               </button>
@@ -561,8 +564,8 @@ export default function Settings({
         >
           {garminConnected && (garminSync.syncing ? <span className="st-val">Syncing…</span> : (
             <>
-              <button className="dn-btn ghost" onClick={() => garminSync.logout()}>Disconnect</button>
-              <button className="dn-btn" onClick={() => garminSync.syncNow()}>Sync now</button>
+              <button className={btn('ghost')} onClick={() => garminSync.logout()}>Disconnect</button>
+              <button className={btn('')} onClick={() => garminSync.syncNow()}>Sync now</button>
             </>
           ))}
         </Row>
@@ -575,7 +578,7 @@ export default function Settings({
             }}>
               <input className="st-input" type="email" placeholder="Garmin email" value={garminEmail} onChange={e => setGarminEmail(e.target.value)} />
               <input className="st-input" type="password" placeholder="Password" value={garminPassword} onChange={e => setGarminPassword(e.target.value)} />
-              <button className="dn-btn primary" style={{ justifyContent: 'center' }} type="submit">Log In</button>
+              <button className={btn('primary')} type="submit">Log In</button>
             </form>
           </div>
         )}
@@ -588,13 +591,13 @@ export default function Settings({
             }}>
               <input className="st-input" type="text" inputMode="numeric" pattern="[0-9]*" placeholder="Enter MFA code" value={garminMfaCode} onChange={e => setGarminMfaCode(e.target.value)} autoFocus />
               <div className="st-ctl">
-                <button className="dn-btn primary" type="submit">Submit</button>
-                <button className="dn-btn" type="button" onClick={() => { garminSync.logout(); setGarminMfaCode(''); }}>Cancel</button>
+                <button className={btn('primary')} type="submit">Submit</button>
+                <button className={btn('')} type="button" onClick={() => { garminSync.logout(); setGarminMfaCode(''); }}>Cancel</button>
               </div>
             </form>
           </div>
         )}
-        {garminSync.error && <div className="st-block st-err" style={{ marginTop: 0 }}>{garminSync.error}</div>}
+        {garminSync.error && <div className="st-block st-err flush">{garminSync.error}</div>}
       </div>
     </section>
   );
@@ -604,18 +607,18 @@ export default function Settings({
       <Row stack danger title="Clear all entries" desc="Keeps your symptom and protocol lists; deletes every logged day and note.">
         {confirmClearData ? (
           <>
-            <button className="dn-btn" onClick={() => setConfirmClearData(false)}>Cancel</button>
-            <button className="dn-btn danger solid" onClick={clearAllData}>Confirm clear</button>
+            <button className={btn('')} onClick={() => setConfirmClearData(false)}>Cancel</button>
+            <button className={btn('danger solid')} onClick={clearAllData}>Confirm clear</button>
           </>
-        ) : <button className="dn-btn danger" onClick={clearAllData}>Clear entries…</button>}
+        ) : <button className={btn('danger')} onClick={clearAllData}>Clear entries…</button>}
       </Row>
       <Row stack danger title="Full reset" desc="Removes everything on this device.">
         {confirmFullReset ? (
           <>
-            <button className="dn-btn" onClick={() => setConfirmFullReset(false)}>Cancel</button>
-            <button className="dn-btn danger solid" onClick={fullReset}>Confirm reset</button>
+            <button className={btn('')} onClick={() => setConfirmFullReset(false)}>Cancel</button>
+            <button className={btn('danger solid')} onClick={fullReset}>Confirm reset</button>
           </>
-        ) : <button className="dn-btn danger" onClick={fullReset}>Reset…</button>}
+        ) : <button className={btn('danger')} onClick={fullReset}>Reset…</button>}
       </Row>
     </>
   );
@@ -633,16 +636,16 @@ export default function Settings({
       <div className="st-sub">Export</div>
       <div className="st-group">
         <Row stack title="Copy for AI chat" desc="Copies a longer range of data right now, formatted for pasting into an AI chat.">
-          {[30, 60, 90].map(days => <button key={days} className="dn-btn" onClick={() => copyForAI(days)}>{days}d</button>)}
+          {[30, 60, 90].map(days => <button key={days} className={btn('')} onClick={() => copyForAI(days)}>{days}d</button>)}
         </Row>
         <Row title="Custom export" desc="Pick date range, sections and format.">
-          <button className="dn-btn" onClick={() => { setShowSettings(false); setShowExport(true); }}>Open export…</button>
+          <button className={btn('')} onClick={() => { setShowSettings(false); setShowExport(true); }}>Open export…</button>
         </Row>
         <Row stack title="Backup file" desc="Full JSON backup of everything on this device. Loading merges in anything missing.">
-          <button className="dn-btn ghost" onClick={() => fileInputRef.current?.click()}>Load backup…</button>
-          <button className="dn-btn" onClick={backupToFile}>Save backup</button>
+          <button className={btn('ghost')} onClick={() => fileInputRef.current?.click()}>Load backup…</button>
+          <button className={btn('')} onClick={backupToFile}>Save backup</button>
         </Row>
-        <input ref={fileInputRef} type="file" accept="application/json,.json,*/*" onChange={restoreFromFile} style={{ display: 'none' }} />
+        <input ref={fileInputRef} type="file" accept="application/json,.json,*/*" onChange={restoreFromFile} className="u-none" />
       </div>
       {recentlyDeleted.length > 0 && (
         <>
@@ -656,8 +659,7 @@ export default function Settings({
                 </div>
                 <div className="st-ctl">
                   <button
-                    className="dn-btn ghost danger"
-                    style={{ borderColor: 'transparent' }}
+                    className={btn('ghost danger')}
                     onClick={() => {
                       if (confirm(`Permanently delete “${item.name}” and its ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}? This can't be undone.`)) {
                         onDeleteNow(kind, item);
@@ -667,7 +669,7 @@ export default function Settings({
                   >
                     Delete now
                   </button>
-                  <button className="dn-btn" onClick={() => { onRestoreDeleted(kind, item); haptic('light'); }}>Restore</button>
+                  <button className={btn('')} onClick={() => { onRestoreDeleted(kind, item); haptic('light'); }}>Restore</button>
                 </div>
               </div>
             ))}
@@ -677,7 +679,7 @@ export default function Settings({
       <div className="st-sub">Tools</div>
       <div className="st-group">
         <Row title="Merge supplements" desc="Combine two duplicates and their history into one.">
-          <button className="dn-btn" onClick={() => { setShowMergeModal(true); setMergeTarget(''); setMergeSource(''); setMergeStrategy('sum'); setConfirmMerge(false); haptic('light'); }}>Merge…</button>
+          <button className={btn('')} onClick={() => { setShowMergeModal(true); setMergeTarget(''); setMergeSource(''); setMergeStrategy('sum'); setConfirmMerge(false); haptic('light'); }}>Merge…</button>
         </Row>
       </div>
       {isDesktop ? (
@@ -703,18 +705,18 @@ export default function Settings({
   const pageTitle = { main: 'Settings', data: 'Data', recovery: 'Recovery tools' }[page];
 
   return (
-    <div ref={isDesktop ? undefined : rootRef} className={`st ${isDesktop ? 'desktop' : 'mobile'}`}>
+    <div ref={isDesktop ? undefined : rootRef} className={`st ${isDesktop ? 'desktop' : 'u-screen mobile'}`}>
       {/* Scope left, status + the one primary right */}
-      <div className="st-bar">
+      <div className={isDesktop ? 'st-bar' : 'u-bar st-bar'}>
         <div className="dn-wrap">
           {/* Back goes up one page; the X always leaves Settings */}
-          {!isDesktop && page !== 'main' && <button className="st-back" aria-label="Back" onClick={() => setPage('main')}><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg></button>}
+          {!isDesktop && page !== 'main' && <button className="u-icon" aria-label="Back" onClick={() => setPage('main')}><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg></button>}
           <h2>{isDesktop ? 'Settings' : pageTitle}</h2>
           {user && !firebaseError && page === 'main' && (
             <>
               <span className={`st-status ${syncing ? 'busy' : syncError ? 'err' : ''}`}><i />{syncLabel}</span>
               <button
-                className="dn-btn primary"
+                className={btn('primary')}
                 disabled={syncing}
                 onClick={async () => {
                   if (onForcePush) {
@@ -761,7 +763,7 @@ export default function Settings({
                 <h3>App</h3>
                 <div className="st-group">
                   <Row title="Update app" desc={`v${APP_VERSION} · ${isStandalone() ? 'Home Screen App' : 'Browser'}`}>
-                    <button className="dn-btn" onClick={checkForUpdates} disabled={checkingForUpdates}>{checkingForUpdates ? 'Updating…' : 'Update'}</button>
+                    <button className={btn('')} onClick={checkForUpdates} disabled={checkingForUpdates}>{checkingForUpdates ? 'Updating…' : 'Update'}</button>
                   </Row>
                 </div>
               </section>
@@ -769,165 +771,75 @@ export default function Settings({
           ) : page === 'data' ? (
             <>{data}</>
           ) : (
-            <section className="st-section" style={{ paddingTop: 12 }}><div className="st-group">{recoveryRows}</div></section>
+            <section className="st-section st-pad"><div className="st-group">{recoveryRows}</div></section>
           )}
         </div>
       </div>
       {/* Modals */}
-      {showMergeModal && (
-        <div
-          onClick={() => setShowMergeModal(false)}
-          style={{
-            position: 'fixed', inset: 0,
-            background: 'rgba(0,0,0,0.85)',
-            zIndex: 1000,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: '20px',
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%', maxWidth: '400px',
-              background: 'rgba(15,17,21,0.95)',
-              borderRadius: '12px',
-              border: '1px solid rgba(139,92,246,0.3)',
-              padding: '20px',
-            }}
-          >
-            <h3 style={{ color: '#f8fafc', fontSize: '18px', fontWeight: '600', margin: '0 0 16px' }}>
-              Merge Supplements
-            </h3>
-
-            <label style={{ color: '#9ca3af', fontSize: '12px', fontWeight: '500', display: 'block', marginBottom: '4px' }}>
-              Keep (target)
-            </label>
-            <select
-              value={mergeTarget}
-              onChange={(e) => { setMergeTarget(e.target.value); if (e.target.value === mergeSource) setMergeSource(''); setConfirmMerge(false); }}
-              style={{
-                width: '100%', padding: '10px 12px', marginBottom: '12px',
-                background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: '8px', color: '#e5e7eb', fontSize: '14px',
-              }}
-            >
-              <option value="">Select supplement to keep...</option>
-              {(stackItems || []).sort((a, b) => a.name.localeCompare(b.name)).map(item => (
-                <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (hidden)'}</option>
-              ))}
-            </select>
-
-            <label style={{ color: '#9ca3af', fontSize: '12px', fontWeight: '500', display: 'block', marginBottom: '4px' }}>
-              Merge & delete (source)
-            </label>
-            <select
-              value={mergeSource}
-              onChange={(e) => { setMergeSource(e.target.value); setConfirmMerge(false); }}
-              style={{
-                width: '100%', padding: '10px 12px', marginBottom: '12px',
-                background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: '8px', color: '#e5e7eb', fontSize: '14px',
-              }}
-            >
-              <option value="">Select supplement to merge...</option>
-              {(stackItems || []).sort((a, b) => a.name.localeCompare(b.name)).filter(i => i.id !== mergeTarget).map(item => (
-                <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (hidden)'}</option>
-              ))}
-            </select>
-
-            <label style={{ color: '#9ca3af', fontSize: '12px', fontWeight: '500', display: 'block', marginBottom: '6px' }}>
-              When both have entries on the same day
-            </label>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-              {['sum', 'higher'].map(s => (
-                <button
-                  key={s}
-                  onClick={() => setMergeStrategy(s)}
-                  style={{
-                    flex: 1, padding: '8px',
-                    borderRadius: '6px', border: 'none',
-                    background: mergeStrategy === s ? 'rgba(139,92,246,0.3)' : 'rgba(255,255,255,0.04)',
-                    color: mergeStrategy === s ? '#c4b5fd' : '#6b7280',
-                    fontSize: '13px', fontWeight: '500', cursor: 'pointer',
-                  }}
-                >
-                  {s === 'sum' ? 'Sum doses' : 'Keep higher'}
-                </button>
-              ))}
-            </div>
-
-            {mergePreview && (() => {
-              const targetItem = (stackItems || []).find(i => i.id === mergeTarget);
-              const sourceItem = (stackItems || []).find(i => i.id === mergeSource);
-              const unitMismatch = targetItem && sourceItem && (targetItem.unit || 'mg') !== (sourceItem.unit || 'mg');
-              return (
-                <div style={{
-                  background: 'rgba(255,255,255,0.03)',
-                  borderRadius: '8px',
-                  padding: '12px',
-                  marginBottom: '16px',
-                  fontSize: '13px',
-                  color: '#9ca3af',
-                  lineHeight: '1.6',
-                }}>
+      {showMergeModal && (() => {
+        const blocked = !mergeTarget || !mergeSource || mergeTarget === mergeSource;
+        const targetItem = (stackItems || []).find(i => i.id === mergeTarget);
+        const sourceItem = (stackItems || []).find(i => i.id === mergeSource);
+        const unitMismatch = targetItem && sourceItem && (targetItem.unit || 'mg') !== (sourceItem.unit || 'mg');
+        const sorted = (stackItems || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+        return (
+          <div className="u-modal" onClick={() => setShowMergeModal(false)}>
+            <div className="u-dialog" role="dialog" aria-label="Merge supplements" onClick={(e) => e.stopPropagation()}>
+              <h3>Merge supplements</h3>
+              <label className="u-label" htmlFor="st-merge-target">Keep (target)</label>
+              <select id="st-merge-target" className="u-input" value={mergeTarget}
+                onChange={(e) => { setMergeTarget(e.target.value); if (e.target.value === mergeSource) setMergeSource(''); setConfirmMerge(false); }}>
+                <option value="">Select supplement to keep...</option>
+                {sorted.map(item => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (hidden)'}</option>)}
+              </select>
+              <label className="u-label" htmlFor="st-merge-source">Merge & delete (source)</label>
+              <select id="st-merge-source" className="u-input" value={mergeSource}
+                onChange={(e) => { setMergeSource(e.target.value); setConfirmMerge(false); }}>
+                <option value="">Select supplement to merge...</option>
+                {sorted.filter(i => i.id !== mergeTarget).map(item => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (hidden)'}</option>)}
+              </select>
+              <span className="u-label">When both have entries on the same day</span>
+              <div className="u-seg">
+                {['sum', 'higher'].map(s => (
+                  <button key={s} type="button" className={mergeStrategy === s ? 'on' : ''} onClick={() => setMergeStrategy(s)}>{s === 'sum' ? 'Sum doses' : 'Keep higher'}</button>
+                ))}
+              </div>
+              {mergePreview && (
+                <div className="u-box">
                   <div>{mergePreview.sourceEntryCount} entries will be moved</div>
                   {mergePreview.conflictCount > 0 && (
-                    <div style={{ color: '#fbbf24' }}>
+                    <div className="u-warn">
                       {mergePreview.conflictCount} date conflict{mergePreview.conflictCount > 1 ? 's' : ''} ({mergeStrategy === 'sum' ? 'doses will be summed' : 'higher dose kept'})
                     </div>
                   )}
-                  {unitMismatch && (
-                    <div style={{ color: '#fb923c' }}>
-                      Warning: different units ({targetItem.unit || 'mg'} vs {sourceItem.unit || 'mg'})
-                    </div>
-                  )}
-                  <div style={{ color: '#fca5a5', marginTop: '4px' }}>
-                    &quot;{sourceItem?.name}&quot; will be permanently deleted
-                  </div>
+                  {unitMismatch && <div className="u-warn">Warning: different units ({targetItem.unit || 'mg'} vs {sourceItem.unit || 'mg'})</div>}
+                  <div className="u-bad">&quot;{sourceItem?.name}&quot; will be permanently deleted</div>
                 </div>
-              );
-            })()}
-
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                onClick={() => setShowMergeModal(false)}
-                style={{
-                  flex: 1, padding: '10px',
-                  background: 'rgba(99,102,241,0.2)', border: 'none', borderRadius: '8px',
-                  color: '#a5b4fc', fontSize: '14px', fontWeight: '500', cursor: 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  if (!mergeTarget || !mergeSource || mergeTarget === mergeSource) return;
-                  if (!confirmMerge) { setConfirmMerge(true); return; }
-                  const sourceName = (stackItems || []).find(i => i.id === mergeSource)?.name;
-                  const targetName = (stackItems || []).find(i => i.id === mergeTarget)?.name;
-                  const result = mergeSupplements(stackItems, stackEntries, mergeTarget, mergeSource, mergeStrategy);
-                  setStackItems(() => result.stackItems);
-                  setStackEntries(() => result.stackEntries);
-                  setShowMergeModal(false);
-                  setLastAction(`Merged "${sourceName}" into "${targetName}" (${mergePreview?.sourceEntryCount || 0} entries moved)`);
-                  haptic('success');
-                }}
-                disabled={!mergeTarget || !mergeSource || mergeTarget === mergeSource}
-                style={{
-                  flex: 1, padding: '10px',
-                  background: (!mergeTarget || !mergeSource || mergeTarget === mergeSource) ? 'rgba(139,92,246,0.1)' : confirmMerge ? 'rgba(239,68,68,0.4)' : 'rgba(139,92,246,0.4)',
-                  border: 'none', borderRadius: '8px',
-                  color: (!mergeTarget || !mergeSource || mergeTarget === mergeSource) ? '#6b7280' : confirmMerge ? '#fca5a5' : '#e9d5ff',
-                  fontSize: '14px', fontWeight: '600', cursor: (!mergeTarget || !mergeSource || mergeTarget === mergeSource) ? 'default' : 'pointer',
-                  opacity: (!mergeTarget || !mergeSource || mergeTarget === mergeSource) ? 0.5 : 1,
-                }}
-              >
-                {confirmMerge ? 'Confirm Merge' : 'Merge'}
-              </button>
+              )}
+              <div className="u-acts">
+                <button type="button" className="u-btn sm ghost" onClick={() => setShowMergeModal(false)}>Cancel</button>
+                <button
+                  type="button"
+                  className={`u-btn sm ${confirmMerge ? 'danger solid' : 'primary'}`}
+                  disabled={blocked}
+                  onClick={() => {
+                    if (blocked) return;
+                    if (!confirmMerge) { setConfirmMerge(true); return; }
+                    const result = mergeSupplements(stackItems, stackEntries, mergeTarget, mergeSource, mergeStrategy);
+                    setStackItems(() => result.stackItems);
+                    setStackEntries(() => result.stackEntries);
+                    setShowMergeModal(false);
+                    setLastAction(`Merged "${sourceItem?.name}" into "${targetItem?.name}" (${mergePreview?.sourceEntryCount || 0} entries moved)`);
+                    haptic('success');
+                  }}
+                >
+                  {confirmMerge ? 'Confirm merge' : 'Merge'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
