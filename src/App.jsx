@@ -86,6 +86,7 @@ import PlanAlerts from './components/PlanAlerts';
 import { useProtocolPlan } from './hooks/useProtocolPlan';
 import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef } from './protocolPlan/plan';
 import ItemPanel from './components/ItemPanel';
+import { splitLongDescriptions } from './utils/itemNotes';
 import { makeId } from './utils/listHelpers';
 import { applySupplementPatch, applyInputPatch } from './utils/protocolHistory';
 import Settings from './components/Settings';
@@ -748,6 +749,21 @@ function App() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebase.authLoading, firebase.user, sync.isReady]);
+
+  // One-time split: long descriptions move into notes (full text from the linked plan item), a short
+  // subtext stays. Same settled-state gate as above; waits for the plan so notes aren't cut at 300.
+  const notesSplitRef = useRef(false);
+  useEffect(() => {
+    if (notesSplitRef.current || firebase.authLoading) return;
+    if (firebase.user && !sync.isReady) return;
+    if (firebase.user && !protocolPlan.items.length) return;
+    notesSplitRef.current = true;
+    const planFor = (def) => protocolPlan.items.find((p) => (def.planItemId && p.itemId === def.planItemId) || p.linked?.id === def.id) || null;
+    setStackItems(prev => splitLongDescriptions(prev, planFor));
+    setInputItems(prev => splitLongDescriptions(prev, planFor));
+    setSymptoms(prev => splitLongDescriptions(prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebase.authLoading, firebase.user, sync.isReady, protocolPlan.items]);
 
   // Protocol bulk actions: act immediately, undo restores the day exactly as it was
   const withProtocolUndo = (message, mutate) => {

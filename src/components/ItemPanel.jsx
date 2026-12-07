@@ -183,6 +183,7 @@ export default function ItemPanel({
           <label className="ip-field">Watch for<DraftArea value={plan.watchFor} placeholder="Side effects, what to note" onCommit={(v) => onEditPlan(plan, { watchFor: v || null })} /></label>
         </>
       )}
+      {def && <label className="ip-field">Notes<DraftArea value={def.notes} placeholder="Why it was started, anything to remember" onCommit={(v) => patchDef({ notes: v })} /></label>}
       {plan && (plan.endReason || plan.outcome) && (
         <label className="ip-field">How it ended
           <p className="ip-static">{[plan.endReason, plan.outcome && `Outcome: ${plan.outcome}`].filter(Boolean).join('\n')}</p>

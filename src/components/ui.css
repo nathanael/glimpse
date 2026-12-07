@@ -174,7 +174,7 @@ label.u-input input::-webkit-search-cancel-button { display: none; }
 .u-dialog .u-label:first-of-type { margin-top: 12px; }
 .u-dialog select.u-input { appearance: none; -webkit-appearance: none; }
 .u-dialog select.u-input option { background: var(--u-surface-2); }
-.u-dialog textarea.u-input { height: auto; min-height: 88px; padding: 12px 16px; resize: vertical; line-height: 1.45; }
+textarea.u-input { height: auto; min-height: 88px; padding: 12px 16px; resize: vertical; line-height: 1.45; }
 .u-dialog .u-input, .u-dialog .u-seg { background: #23262b; }
 .u-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .u-acts > .u-btn.ghost:first-child { margin-right: auto; }

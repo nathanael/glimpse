@@ -11,7 +11,7 @@ export const applySupplementPatch = (item, patch) => {
   return next;
 };
 
-const INPUT_FIELDS = ['name', 'description', 'category', 'verdict', 'active', 'unit', 'askDaily', 'autoRepeat'];
+const INPUT_FIELDS = ['name', 'description', 'notes', 'category', 'verdict', 'active', 'unit', 'askDaily', 'autoRepeat'];
 
 // Apply a patch to an input ("other factor"); stamps verdictDate when the verdict changes
 export const applyInputPatch = (item, patch) => {
@@ -41,6 +41,7 @@ export const formatSupplementChange = (entry, unit = '') => {
     else if (field === 'name') parts.push(`Name: ${change.from} → ${change.to}`);
     else if (field === 'unit') parts.push(`Unit: ${change.from} → ${change.to}`);
     else if (field === 'description') parts.push('Description changed');
+    else if (field === 'notes') parts.push('Notes changed');
     else if (field === 'schedule') {
       const from = formatSchedule(change.from) || 'Daily';
       const to = formatSchedule(change.to) || 'Daily';
@@ -60,6 +61,7 @@ export const formatInputChange = (entry) => {
     else if (field === 'name' && change.from !== change.to) parts.push(`Name: ${change.from} → ${change.to}`);
     else if (field === 'category' && change.from !== change.to) parts.push(`Category: ${label(change.from)} → ${label(change.to)}`);
     else if (field === 'description' && change.from !== change.to) parts.push('Description changed');
+    else if (field === 'notes' && (change.from || '') !== (change.to || '')) parts.push('Notes changed');
     else if (field === 'verdict' && (change.from || 'none') !== (change.to || 'none')) parts.push(`Verdict: ${change.from || 'none'} → ${change.to || 'none'}`);
     else if (field === 'unit' && (change.from || '') !== (change.to || '')) parts.push(`Unit: ${change.from || 'none'} → ${change.to || 'none'}`);
     else if (field === 'askDaily' && (change.from !== false) !== (change.to !== false)) parts.push(change.to === false ? 'Not asked in Rapid entry' : 'Asked in Rapid entry');

@@ -12,7 +12,7 @@ export const createSymptomHistoryEntry = (symptom) => ({
 
 export const recordSymptomHistoryChange = (symptom, newValues) => {
   const changes = {};
-  for (const field of ['name', 'description', 'active']) {
+  for (const field of ['name', 'description', 'notes', 'active']) {
     if (JSON.stringify(symptom[field]) !== JSON.stringify(newValues[field])) {
       changes[field] = { from: symptom[field], to: newValues[field] };
     }
@@ -25,6 +25,7 @@ export const recordSymptomHistoryChange = (symptom, newValues) => {
 export const applySymptomPatch = (symptom, patch) => {
   const next = { ...symptom, ...patch };
   if ('description' in patch && !patch.description) next.description = undefined;
+  if ('notes' in patch && !patch.notes) delete next.notes;
   if ('applicablePeriods' in patch && !patch.applicablePeriods) delete next.applicablePeriods;
   if ('group' in patch && !patch.group) { delete next.group; delete next.groupOrder; }
   const historyEntry = recordSymptomHistoryChange(symptom, next);
@@ -57,6 +58,7 @@ export const formatSymptomChange = (entry) => {
       if (field === 'active') parts.push(change.to ? 'Restored' : 'Hidden');
       else if (field === 'name' && change.from !== change.to) parts.push(`Name: ${change.from} → ${change.to}`);
       else if (field === 'description' && change.from !== change.to) parts.push('Description changed');
+      else if (field === 'notes' && (change.from || '') !== (change.to || '')) parts.push('Notes changed');
     });
     return parts.join(', ') || null;
   }

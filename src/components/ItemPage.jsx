@@ -38,6 +38,12 @@ function SheetInput(props) {
   return <input ref={ref} enterKeyHint="done" {...props} />;
 }
 
+function SheetArea(props) {
+  const ref = useRef(null);
+  useFocusOnMount(ref);
+  return <textarea ref={ref} {...props} />;
+}
+
 function Sheet({ title, onClose, onSave, children }) {
   return (
     <>
@@ -81,6 +87,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
     setDraft({
       name: item.name,
       note: item.description || '',
+      notes: item.notes || '',
       dose: item.defaultDose ? String(item.defaultDose) : '',
       unit: item.unit || (isFactor ? '' : 'mg'),
       schedule: item.schedule || { type: 'daily' },
@@ -96,6 +103,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
   const save = () => {
     if (sheet === 'name' && draft.name.trim()) patch({ name: draft.name.trim() });
     if (sheet === 'note') patch({ description: draft.note.trim() });
+    if (sheet === 'notes') patch({ notes: draft.notes.trim() });
     if (sheet === 'unit') patch({ unit: draft.unit.trim() || null });
     if (sheet === 'dose') patch({ defaultDose: parseFloat(draft.dose) || 0, unit: draft.unit });
     if (sheet === 'when') {
@@ -204,6 +212,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
               </label>
             )}
             <button type="button" className="u-field" onClick={() => open('note')}><span>Description</span><b className={item.description ? undefined : 'unset'}>{item.description || 'Add a description'}</b><i /></button>
+            <button type="button" className="u-field" onClick={() => open('notes')}><span>Notes</span><b className={item.notes ? undefined : 'unset'}>{item.notes || 'Why, how, what to watch'}</b><i /></button>
             {isSupp && plan && (planEnded
               ? <div className="u-field"><span>Plan dates</span><b>{planDates}</b></div>
               : <button type="button" className="u-field" onClick={() => open('dates')}><span>Plan dates</span><b>{planDates}</b><i /></button>)}
@@ -231,7 +240,14 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       )}
       {sheet === 'note' && (
         <Sheet title="Description" onClose={() => setSheet(null)} onSave={save}>
-          <SheetInput className="u-input" value={draft.note} placeholder="e.g. with dinner, for sleep" onChange={(e) => set('note')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+          <SheetInput className="u-input" value={draft.note} maxLength={60} placeholder="Short, e.g. HCl or Glycinate" onChange={(e) => set('note')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+          <p className="u-hint u-center">Shows under the name in lists. Longer text goes in Notes.</p>
+        </Sheet>
+      )}
+      {sheet === 'notes' && (
+        <Sheet title="Notes" onClose={() => setSheet(null)} onSave={save}>
+          <SheetArea className="u-input" rows={9} value={draft.notes} placeholder="Why you started it, how to take it, what to watch for" onChange={(e) => set('notes')(e.target.value)} />
+          <p className="u-hint u-center">Only shown here. Claude can read it.</p>
         </Sheet>
       )}
       {sheet === 'unit' && (

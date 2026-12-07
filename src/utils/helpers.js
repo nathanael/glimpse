@@ -104,7 +104,7 @@ const normalizeSchedule = (schedule) => {
 
 export const recordHistoryChange = (item, newValues) => {
   const changes = {};
-  const fields = ['name', 'defaultDose', 'unit', 'description', 'schedule', 'active'];
+  const fields = ['name', 'defaultDose', 'unit', 'description', 'notes', 'schedule', 'active'];
 
   for (const field of fields) {
     let oldVal = item[field];

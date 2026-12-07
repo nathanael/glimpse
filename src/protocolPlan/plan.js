@@ -104,13 +104,13 @@ export const groupItems = (items, todayKey) => {
 // Supplement definition for "Add to my supplements"
 export const stackItemFrom = (item, id, order, todayKey) => ({
   id, name: item.name, unit: item.unit || 'mg', defaultDose: Number(item.dose) || 0,
-  description: [item.reason, item.frequency].filter(Boolean).join(' · ').slice(0, 300),
+  description: '', notes: [item.reason, item.frequency].filter(Boolean).join(' · ').slice(0, 4000),
   schedule: { type: 'daily', startDate: item.startDate && item.startDate > todayKey ? item.startDate : todayKey },
   active: true, order, planItemId: item.itemId,
 });
 export const inputItemFrom = (item, id, order) => ({
   id, name: item.name, category: item.kind === 'food' ? 'food' : 'activity', active: true, order,
-  description: (item.reason || '').slice(0, 300), verdict: 'testing', planItemId: item.itemId,
+  description: '', notes: (item.reason || '').slice(0, 4000), verdict: 'testing', planItemId: item.itemId,
 });
 
 // Find an existing definition with the same name (case-insensitive) to link instead of duplicating
@@ -167,7 +167,7 @@ export const listRows = (stackItems, planItems, todayKey) => {
         itemId: listItemId(s.id), name: s.name, kind: 'supplement',
         dose: s.defaultDose || null, unit: s.unit || null, frequency: scheduleText(s.schedule) || null,
         startDate: startDate && startDate <= todayKey ? startDate : startDate || null, endDate: null,
-        reason: s.description || null, author: 'nate', source: { type: 'nate' }, status: 'active',
+        reason: s.notes || s.description || null, author: 'nate', source: { type: 'nate' }, status: 'active',
         linked: { kind: 'supplement', id: s.id }, fromList: true,
       };
     });
