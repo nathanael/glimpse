@@ -116,7 +116,8 @@ export default function RapidEntry({
         status={(d) => trackingDayStatus(symptoms, entries, timePeriods, d)}
         onHome={onHome}
         onSwitch={onAdvanced}
-        switchLabel="Advanced tracking"
+        switchLabel="Edit symptoms"
+        switchKind="edit"
       />
     </div>
   );

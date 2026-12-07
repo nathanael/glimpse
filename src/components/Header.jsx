@@ -3,8 +3,9 @@ import './mobileNav.css';
 import { formatDate } from '../utils/helpers';
 
 
-// Mobile top bar: the day on the left (tap for the calendar; the day chips at the bottom step
-// days), or the Insights view switch; the ⋯ menu on the right.
+// Mobile top bar: on the lists, a violet "Edit ..." bar with a pencil, so the page reads as editing
+// your list (the day is in the bottom bar); elsewhere the day on the left (tap for the calendar),
+// or the Insights view switch; the ⋯ menu on the right.
 // Row two is filled by the active list: progress left, its one primary action right.
 export default function Header({
   selectedDate,
@@ -16,13 +17,19 @@ export default function Header({
   slotRef,
   onMore,      // the ⋯ menu (Settings, Copy for AI, Clear day, Edit list…)
   moreOn,
+  editTitle,   // 'Edit supplements', 'Edit symptoms'…: the list pages show this instead of the day
 }) {
   const isToday = selectedDate.toDateString() === new Date().toDateString();
 
   return (
-    <div className="mn-top">
+    <div className={`mn-top${editTitle ? ' edit' : ''}`}>
       <div className="mn-r1">
-        {showInsights ? (
+        {editTitle ? (
+          <>
+            <svg className="mn-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>
+            <h2 className="mn-title">{editTitle}</h2>
+          </>
+        ) : showInsights ? (
           <div className="dn-slot" ref={slotRef} />
         ) : (
           <>

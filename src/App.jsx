@@ -1095,6 +1095,7 @@ function App() {
       {/* Mobile Header - hidden on desktop, and on Home, which is always today */}
       {!isDesktop && !onHome && (
         <Header
+          editTitle={showInsights ? null : appMode === 'stack' ? (protocolTab === 'f' ? 'Edit habits' : 'Edit supplements') : appMode === 'symptoms' ? (symptomView === 'wellbeing' ? 'Edit wellbeing' : 'Edit symptoms') : null}
           selectedDate={selectedDate}
           changeDate={changeDate}
           canGoForward={canGoForward}

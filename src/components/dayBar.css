@@ -16,3 +16,6 @@
 .db-date b { font-size: 15px; font-weight: 700; color: #f3f4f6; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .db-date small { font-size: 11px; font-weight: 500; color: #8b93a1; white-space: nowrap; }
 .db-sl:empty { background: none; }
+/* On the edit lists the switch is a Done button back to Pills / Check-in: the primary violet button */
+.db .db-done { flex: none; height: 48px; padding: 0 16px 0 13px; gap: 6px; border-radius: 16px; font-size: 15px; }
+.db .db-done svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; }

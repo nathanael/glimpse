@@ -72,7 +72,8 @@ export default function BottomNav({
             status={dayStatus}
             onHome={onHome}
             onSwitch={toSimple && (() => { setShowQuickActions(false); toSimple(); })}
-            switchLabel={activeTab === 'symptoms' ? 'Simple check-in' : 'Simple pills'}
+            switchLabel={activeTab === 'symptoms' ? 'Done, back to check-in' : 'Done, back to Pills'}
+            switchKind="done"
           />
         </div>
       </div>

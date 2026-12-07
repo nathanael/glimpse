@@ -324,7 +324,8 @@ export default function SimpleProtocol({
               status={(d) => protocolDayStatus(stackItems, stackEntries, d)}
               onHome={onHome}
               onSwitch={onFullDetail}
-              switchLabel="Advanced protocol"
+              switchLabel="Edit supplements"
+              switchKind="edit"
             />
           </div>
         ) : (
