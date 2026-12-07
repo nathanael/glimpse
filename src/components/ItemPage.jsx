@@ -1,5 +1,5 @@
 // One supplement, other factor or symptom on its own full-screen page: the last two weeks at a glance, each
-// setting as a row that opens a sheet to change it, the change log, then Hide and Delete.
+// setting as a row that opens a sheet to change it, the change log, then Save (closes), Hide and Delete.
 // Opened by swiping a row left and tapping Edit. Every change saves as it is made, through the
 // same patch helpers the edit lists use, so history entries are recorded the same way.
 
@@ -226,6 +226,8 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
           )}
         </div>
         <div className="fl-foot">
+          {/* Changes are already saved as they're made; Save says so and closes, rather than only the X */}
+          <button type="button" className="u-btn primary wide big" onClick={onClose}>Save</button>
           <div className="fl-pair">
             <button type="button" className="u-btn" onClick={toggleHidden}>{hidden ? 'Restore' : 'Hide'}</button>
             {onDelete && <button type="button" className="u-btn danger" onClick={() => { onDelete(item); onClose(); }}>Delete</button>}

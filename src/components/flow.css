@@ -52,7 +52,7 @@
 .fl-kinds .u-t > small { white-space: normal; line-height: 1.3; }
 
 .fl-fields { margin-top: 14px; }
-.fl-foot { flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
+.fl-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
 .fl-pair { display: flex; gap: 10px; }
 .fl-pair > .u-btn { flex: 1; }
 

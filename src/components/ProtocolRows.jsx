@@ -45,6 +45,13 @@ const VERDICTS = [
 ];
 const HIDDEN_PREVIEW = 3;
 
+// The schedule in words for a phone row's second line: 'Every day', 'Mon, Wed, Fri', 'Every 3 days'
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const scheduleWords = (sch) => {
+  if (sch?.type === 'days' && sch.days?.length) return sch.days.length === 7 ? 'Every day' : sch.days.map((d) => DAY_NAMES[d]).join(', ');
+  if (sch?.type === 'interval') return `Every ${sch.interval} days`;
+  return 'Every day';
+};
 const categoryOf = (id) => INPUT_CATEGORIES.find((c) => c.id === id) || INPUT_CATEGORIES[0];
 const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
 const matches = (item, search) => {
@@ -604,7 +611,7 @@ export default function ProtocolRows({
                   <b>{entry?.dose ?? item.defaultDose}</b>{item.unit}
                 </button>
               )}
-              <span className="lr-desc"> · {formatSchedule(item.schedule) || 'Every day'}</span>
+              <span className="lr-desc"> · {scheduleWords(item.schedule)}</span>
               {item.description && <span className="lr-desc"> · {item.description}</span>}
             </small>
           </div>
@@ -717,6 +724,8 @@ export default function ProtocolRows({
         ),
         ...sec.items.map((item, i) => renderSupplementRow(item, true, sec.id, groupPos(i, sec.items.length))),
       ])}
+      {/* Not scheduled for this day: their own titled card, like the time-of-day ones */}
+      {showS && !isDesktop && otherItems.length > 0 && <div className="u-sec"><b>{isToday ? 'NOT TODAY' : 'NOT THIS DAY'}</b></div>}
       {showS && !isDesktop && otherItems.map((item, i) => renderSupplementRow(item, false, 'other', groupPos(i, otherItems.length)))}
       {showF && !isDesktop && factors.length === 0 && !(search && hiddenMatches.length) && <div className="lr-empty">{search ? `Nothing matches "${search}"` : 'No factors yet.'}</div>}
       {showF && !isDesktop && factors.map((item, i) => renderFactorRow(item, groupPos(i, factors.length)))}
