@@ -23,7 +23,7 @@ import {
 } from '../utils/protocolHistory';
 import SchedulePicker, { formatSchedule } from './SchedulePicker';
 import { isTyping, DraftInput, useReorderDrag, ChangeLog } from './listParts';
-import SwipeRow, { swipeIcons } from './SwipeRow';
+import SwipeRow, { swipeIcons, groupPos } from './SwipeRow';
 
 // The tick: desktop keeps its square pill, the phone uses the shared round check (ui.css .u-check)
 function CheckButton({ desktop, on, onClick }) {
@@ -570,8 +570,8 @@ export default function ProtocolRows({
     });
   };
 
-  const renderSupplementRow = (item, due, section = due ? 'due' : 'other') => (
-    <SwipeRow key={item.id} actions={swipeActions(item, 'supplement')}
+  const renderSupplementRow = (item, due, section = due ? 'due' : 'other', pos) => (
+    <SwipeRow key={item.id} actions={swipeActions(item, 'supplement')} className={pos}
       hold={isDesktop || search ? undefined : holdProps(item.id, `supplement:${section}`)}
       rowProps={isDesktop || search ? undefined : { 'data-reorder-id': item.id, 'data-reorder-group': `supplement:${section}` }}>{renderSupplementRowInner(item, due)}</SwipeRow>
   );
@@ -604,6 +604,7 @@ export default function ProtocolRows({
                   <b>{entry?.dose ?? item.defaultDose}</b>{item.unit}
                 </button>
               )}
+              <span className="lr-desc"> · {formatSchedule(item.schedule) || 'Every day'}</span>
               {item.description && <span className="lr-desc"> · {item.description}</span>}
             </small>
           </div>
@@ -627,8 +628,8 @@ export default function ProtocolRows({
     );
   };
 
-  const renderFactorRow = (item) => (
-    <SwipeRow key={item.id} actions={swipeActions(item, 'factor')}
+  const renderFactorRow = (item, pos) => (
+    <SwipeRow key={item.id} actions={swipeActions(item, 'factor')} className={pos}
       hold={isDesktop || search ? undefined : holdProps(item.id, 'factor')}
       rowProps={isDesktop || search ? undefined : { 'data-reorder-id': item.id, 'data-reorder-group': 'factor' }}>{renderFactorRowInner(item)}</SwipeRow>
   );
@@ -714,11 +715,11 @@ export default function ProtocolRows({
             {sec.items.some((i) => !stackEntries[`${dateKey}-${i.id}`]) && <button type="button" onClick={() => checkSection(sec.items)}>Check all</button>}
           </div>
         ),
-        ...sec.items.map((item) => renderSupplementRow(item, true, sec.id)),
+        ...sec.items.map((item, i) => renderSupplementRow(item, true, sec.id, groupPos(i, sec.items.length))),
       ])}
-      {showS && !isDesktop && otherItems.map((item) => renderSupplementRow(item, false))}
+      {showS && !isDesktop && otherItems.map((item, i) => renderSupplementRow(item, false, 'other', groupPos(i, otherItems.length)))}
       {showF && !isDesktop && factors.length === 0 && !(search && hiddenMatches.length) && <div className="lr-empty">{search ? `Nothing matches "${search}"` : 'No factors yet.'}</div>}
-      {showF && !isDesktop && factors.map(renderFactorRow)}
+      {showF && !isDesktop && factors.map((item, i) => renderFactorRow(item, groupPos(i, factors.length)))}
       {isDesktop && [['supp', 'SUPPLEMENTS', 'taken'], ['life', FACTORS_LABEL.toUpperCase(), isToday ? 'today' : 'logged']].filter(([sec]) => (tab === 'f' ? sec === 'life' : sec === 'supp')).map(([sec, title, word]) => {
         const rows = deskSections[sec];
         const done = rows.filter(deskDone).length;

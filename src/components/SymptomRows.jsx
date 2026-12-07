@@ -5,7 +5,7 @@ import './listUi.css';
 import { NA_SEVERITY } from '../utils/constants';
 import { getDateKey, haptic } from '../utils/helpers';
 import { isTyping, DraftInput, useReorderDrag, ChangeLog } from './listParts';
-import SwipeRow, { swipeIcons } from './SwipeRow';
+import SwipeRow, { swipeIcons, groupPos } from './SwipeRow';
 import { isApplicable, getStripDateKeys, getSeverityStrip, getLastSeverity, stepIndex, nextIndexBelow, reorder, makeId } from '../utils/listHelpers';
 import { suggestGroup, groupNames, groupSymptoms, availableGroups, nextGroupOrder, groupColor } from '../utils/symptomGroups';
 import { suggestGrouping, flareThresholds, flaringBadge } from '../utils/flareGroups';
@@ -808,7 +808,7 @@ export default function SymptomRows({
             const header = headRow && (movable
               ? <div key={`h-${key}`} data-reorder-id={`group:${key}`} data-reorder-group="default">{headRow}</div>
               : <Fragment key={`h-${key}`}>{headRow}</Fragment>);
-            return [header, ...(folded ? [] : sec.rows.map((symptom) => {
+            return [header, ...(folded ? [] : sec.rows.map((symptom, rowIndex) => {
             const open = focus.id === symptom.id;
             const done = timePeriods.every((p) => !isApplicable(symptom, p.id) || entryFor(symptom, p.id));
             const currentPeriod = timePeriods.find((p) => p.id === focus.period);
@@ -816,7 +816,7 @@ export default function SymptomRows({
             // Until this slot is rated, outline the value picked last time
             const lastSeverity = open && !current ? getLastSeverity(entries, symptom.id, focus.period, selectedDate) : null;
             return (
-              <SwipeRow key={symptom.id} actions={swipeActions(symptom)}
+              <SwipeRow key={symptom.id} actions={swipeActions(symptom)} className={groupPos(rowIndex, sec.rows.length)}
                 hold={isDesktop || symptomSearch ? undefined : holdProps(symptom.id, isWellbeing(symptom) ? WELLBEING : 'default')}
                 rowProps={isDesktop || symptomSearch ? undefined : { 'data-reorder-id': symptom.id, 'data-reorder-group': isWellbeing(symptom) ? WELLBEING : 'default' }}>
               <div

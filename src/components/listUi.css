@@ -388,3 +388,19 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr-strip.sev i.v { background: var(--c); }
 .lr-pill.sev, .lr-key.sev { background: var(--bg); color: var(--fg); border-color: transparent; }
 .lr-verdict { color: var(--c); border-color: color-mix(in srgb, var(--c) 33%, transparent); }
+
+/* Phone Advanced lists: each section is one grouped card (ui.css u-group look: one surface, rows split
+   by hairlines), so these pages read as managing the list, unlike the Pills checklist's separate cards.
+   groupPos in SwipeRow.jsx marks each row g-in / g-first / g-last. The card's edge is drawn over the
+   rows by ::after, since the rows (and the swipe's sliding layer) would cover an inset shadow. */
+.lr.mobile .sw.g-in { margin-bottom: 0; border-radius: 0; }
+.lr.mobile .sw.g-first { border-top-left-radius: var(--u-r); border-top-right-radius: var(--u-r); }
+.lr.mobile .sw.g-last { border-bottom-left-radius: var(--u-r); border-bottom-right-radius: var(--u-r); margin-bottom: var(--u-gap); }
+.lr.mobile .sw.g-in::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 1px solid var(--u-line); border-top: 0; border-bottom: 0; border-radius: inherit; }
+.lr.mobile .sw.g-first::after { border-top: 1px solid var(--u-line); }
+.lr.mobile .sw.g-last::after { border-bottom: 1px solid var(--u-line); }
+.lr.mobile .sw.g-in > .sw-fg { background: var(--u-surface); }
+.lr.mobile .sw.g-in .lr-row.u-row { border-radius: 0; box-shadow: none; }
+.lr.mobile .sw.g-in:not(.g-first) .lr-row.u-row { box-shadow: inset 0 1px 0 var(--u-line); }
+.lr.mobile .sw.g-in .lr-row.u-row.open { box-shadow: none; }
+.lr.mobile .sw.g-in.lr-lifted { border-radius: var(--u-r); }

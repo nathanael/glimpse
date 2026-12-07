@@ -12,7 +12,8 @@ let closeOpen = null;   // the one open row's close(), if any
 
 // `hold`: extra pointer handlers (a long-press reorder) that run beside the swipe's own.
 // `rowProps`: attributes for the outer box, e.g. the reorder ids, so the whole row moves.
-export default function SwipeRow({ actions, disabled, children, hold, rowProps }) {
+// `className`: extra classes for the outer box (groupPos: the row's place in a grouped card).
+export default function SwipeRow({ actions, disabled, children, hold, rowProps, className }) {
   const fg = useRef(null);
   const drag = useRef(null);
   const swallow = useRef(false);
@@ -85,7 +86,7 @@ export default function SwipeRow({ actions, disabled, children, hold, rowProps }
   };
 
   return (
-    <div className={`sw${open ? ' open' : ''}`} {...rowProps}>
+    <div className={`sw${open ? ' open' : ''}${className ? ` ${className}` : ''}`} {...rowProps}>
       <div className="sw-acts" style={{ width }} aria-hidden={!open || undefined}>
         {actions.map((a) => (
           <button key={a.label} type="button" className={`sw-act ${a.tone || ''}`} tabIndex={open ? 0 : -1}
@@ -115,3 +116,8 @@ export const swipeIcons = {
   edit: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>,
   hide: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 21 12a13 13 0 0 1-2.5 3.3M6.6 6.6A13 13 0 0 0 3 12s3 7 9 7a9 9 0 0 0 5.4-1.6" /></svg>,
 };
+
+// Phone lists show each section as one grouped card (rows split by hairlines, like Settings), so
+// the Advanced lists read as managing a list rather than the Pills checklist. These classes tell a
+// row where it sits in its card: g-first rounds the top, g-last the bottom.
+export const groupPos = (i, n) => `g-in${i === 0 ? ' g-first' : ''}${i === n - 1 ? ' g-last' : ''}`;
