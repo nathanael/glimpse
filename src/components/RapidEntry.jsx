@@ -372,7 +372,8 @@ export default function RapidEntry({
           <div className="re-done">
             <h1>{periodLabel ? `${periodLabel} check-in finished` : 'Check-in finished'}</h1>
             <div className="re-done-actions">
-              <button className="u-btn primary big wide" onClick={onClose}>Go home</button>
+              {/* Home itself, not just closing: opened from Edit symptoms, closing would land back on the list */}
+              <button className="u-btn primary big wide" onClick={onHome || onClose}>Go home</button>
               <button className="u-btn ghost wide" onClick={startOver}>Start over</button>
             </div>
           </div>
