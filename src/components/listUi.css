@@ -125,6 +125,8 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr.mobile .sw { margin-bottom: var(--u-gap); }
 .lr.mobile .u-sec { margin: 18px 6px 8px; }
 .lr.mobile .lr-tabs + .u-sec, .lr.mobile .lr-prog + .u-sec { margin-top: 12px; }
+/* Rows right under the completion bar (no time-of-day label) get the same 12px the bar has above it */
+.lr.mobile .lr-prog { margin-bottom: 12px; }
 .lr-check { justify-self: center; }
 .lr.mobile .lr-name { font-size: 16px; white-space: normal; }
 .lr.mobile .lr-name small { display: block; margin: 1px 0 0; font-size: 13px; }
