@@ -125,6 +125,8 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr.mobile .sw { margin-bottom: var(--u-gap); }
 .lr.mobile .u-sec { margin: 18px 6px 8px; }
 .lr.mobile .lr-tabs + .u-sec, .lr.mobile .lr-prog + .u-sec { margin-top: 12px; }
+/* Rows straight under the tabs (Habits has no completion bar): the same 12px, never touching */
+.lr.mobile .lr-tabs + .sw, .lr.mobile .lr-tabs + .lr-row, .lr.mobile .lr-tabs + .lr-empty { margin-top: 12px; }
 /* Rows right under the completion bar (no time-of-day label) get the same 12px the bar has above it */
 .lr.mobile .lr-prog { margin-bottom: 12px; }
 .lr-check { justify-self: center; }
