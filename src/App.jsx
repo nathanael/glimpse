@@ -750,20 +750,21 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebase.authLoading, firebase.user, sync.isReady]);
 
-  // One-time split: long descriptions move into notes (full text from the linked plan item), a short
-  // subtext stays. Same settled-state gate as above; waits for the plan so notes aren't cut at 300.
-  const notesSplitRef = useRef(false);
+  // Long descriptions move into notes (full text from the linked plan item), a short subtext stays.
+  // Re-checked whenever the lists change, so a cloud snapshot that lands at the same moment (and would
+  // swallow the change notification) can't leave it undone; pushed explicitly for the same reason.
   useEffect(() => {
-    if (notesSplitRef.current || firebase.authLoading) return;
-    if (firebase.user && !sync.isReady) return;
-    if (firebase.user && !protocolPlan.items.length) return;
-    notesSplitRef.current = true;
+    if (firebase.authLoading) return;
+    if (firebase.user && (!sync.isReady || !protocolPlan.items.length)) return;
     const planFor = (def) => protocolPlan.items.find((p) => (def.planItemId && p.itemId === def.planItemId) || p.linked?.id === def.id) || null;
-    setStackItems(prev => splitLongDescriptions(prev, planFor));
-    setInputItems(prev => splitLongDescriptions(prev, planFor));
-    setSymptoms(prev => splitLongDescriptions(prev));
+    const nextStack = splitLongDescriptions(stackItems, planFor);
+    const nextInputs = splitLongDescriptions(inputItems, planFor);
+    const nextSymptoms = splitLongDescriptions(symptoms);
+    if (nextStack !== stackItems) { setStackItems(nextStack); syncNotifyRef.current?.('stackItems', nextStack); }
+    if (nextInputs !== inputItems) { setInputItems(nextInputs); syncNotifyRef.current?.('inputItems', nextInputs); }
+    if (nextSymptoms !== symptoms) { setSymptoms(nextSymptoms); syncNotifyRef.current?.('symptoms', nextSymptoms); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firebase.authLoading, firebase.user, sync.isReady, protocolPlan.items]);
+  }, [firebase.authLoading, firebase.user, sync.isReady, protocolPlan.items, stackItems, inputItems, symptoms]);
 
   // Protocol bulk actions: act immediately, undo restores the day exactly as it was
   const withProtocolUndo = (message, mutate) => {
