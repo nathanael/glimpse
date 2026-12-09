@@ -1184,6 +1184,7 @@ function App() {
                 onSelect={setProtocolSel}
                 planTags={planTags}
                 upcoming={planUpcoming}
+                onAdd={setAddFlow}
                 stackItems={liveStackItems}
                 allStackItems={stackItems}
                 allInputItems={inputItems}

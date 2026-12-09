@@ -94,6 +94,7 @@ export default function ProtocolRows({
   onSelect,           // (selection) => void
   planTags,           // Map 'kind:id' -> 'Nicole · until Dec 19'
   upcoming,           // plan items that haven't started: [{ itemId, name, kind, startDate }]
+  onAdd,              // desktop: (kind) => opens the step-by-step add, which checks history first
 }) {
   const dateKey = getDateKey(selectedDate);
   const isToday = selectedDate.toDateString() === new Date().toDateString();
@@ -497,7 +498,7 @@ export default function ProtocolRows({
       </div>
     </div>
   ) : (
-    <div className="lr-row lr-cols lr-add" onClick={() => setAdding(kind)}>
+    <div className="lr-row lr-cols lr-add" onClick={() => (onAdd ? onAdd(kind) : setAdding(kind))}>
       <span className="lr-grip tap">+</span><div>{label}</div>
     </div>
   );
