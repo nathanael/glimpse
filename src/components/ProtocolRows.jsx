@@ -93,7 +93,7 @@ export default function ProtocolRows({
   selection,          // { kind, id } | { planId } | null: what the side panel shows
   onSelect,           // (selection) => void
   planTags,           // Map 'kind:id' -> 'Nicole · until Dec 19'
-  upcoming,           // plan items that haven't started: [{ itemId, name, kind, startDate }]
+  upcoming,           // plan items that haven't started (unused here since v6.88.0; they live in the Protocol plan)
   onAdd,              // desktop: (kind) => opens the step-by-step add, which checks history first
 }) {
   const dateKey = getDateKey(selectedDate);
@@ -104,7 +104,6 @@ export default function ProtocolRows({
   const [expandedId, setExpandedId] = useState(null);
   const [scheduleDraft, setScheduleDraft] = useState(null);
   const [showAllHidden, setShowAllHidden] = useState(false);
-  const [showMore, setShowMore] = useState(false);     // desktop: not due today + starting soon
   const [showHidden, setShowHidden] = useState(false); // desktop: hidden items
   const [adding, setAdding] = useState(null); // 'supplement' | 'factor'
   const [ownTab, setOwnTab] = useState('s'); // phone list: 's' supplements | 'f' other factors
@@ -117,7 +116,10 @@ export default function ProtocolRows({
   // Supplements as they were on the selected date, split into due and not-due
   const { dueItems, otherItems } = useMemo(() => {
     const withHistory = stackItems.map((item) => applyHistoricalState(item, selectedDate));
-    const activeThen = withHistory.filter((item) => item.active !== false);
+    // On your list now counts as on it that day too: something hidden then and shown again since
+    // (a plan start moved, Bring back) can still be ticked off for a day you took it.
+    const activeNow = new Set(stackItems.filter((i) => i.active !== false).map((i) => i.id));
+    const activeThen = withHistory.filter((item) => item.active !== false || activeNow.has(item.id));
     const due = activeThen.filter((item) => isScheduledForDate(item.schedule, selectedDate));
     const dueIds = new Set(due.map((i) => i.id));
     // Anything logged that day is shown as a normal row even if it was off-schedule or since hidden
@@ -264,13 +266,12 @@ export default function ProtocolRows({
   // Hidden means stopped. Something that simply hasn't started yet is listed under "starting soon" instead.
   const hiddenRows = useMemo(
     () => {
-      const waiting = new Set((upcoming || []).filter((u) => u.linked?.id).map((u) => `${u.linked.kind}:${u.linked.id}`));
       return [
-        ...stackItems.filter((i) => !i.active && !waiting.has(`supplement:${i.id}`)).map((item) => ({ item, kind: 'supplement' })),
-        ...inputItems.filter((i) => !i.active && !waiting.has(`factor:${i.id}`)).map((item) => ({ item, kind: 'factor' })),
+        ...stackItems.filter((i) => !i.active).map((item) => ({ item, kind: 'supplement' })),
+        ...inputItems.filter((i) => !i.active).map((item) => ({ item, kind: 'factor' })),
       ];
     },
-    [stackItems, inputItems, upcoming]
+    [stackItems, inputItems]
   );
 
   const patchSupplement = (id, patch) =>
@@ -675,28 +676,14 @@ export default function ProtocolRows({
     );
   };
 
-  // Desktop: one quiet line for what isn't on today's checklist (off-schedule, or not started yet)
-  const upSupps = (upcoming || []).filter((u) => u.kind === 'supplement');
-  const upFactors = (upcoming || []).filter((u) => u.kind === 'food' || u.kind === 'intervention');
-  const shortDate = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const renderMore = (notDue, soon) => {
-    if (!notDue.length && !soon.length) return null;
-    const label = [notDue.length && `${notDue.length} not due today`, soon.length && `${soon.length} starting soon`].filter(Boolean).join(' · ');
-    const isOpen = showMore || !!search;
-    return (
-      <>
-        <div className="lr-fold" onClick={() => setShowMore((v) => !v)}>{isOpen ? '▾' : '▸'} {label}</div>
-        {isOpen && notDue.map((item) => renderSupplementRow(item, false))}
-        {isOpen && soon.map((u) => (
-          <div key={u.itemId} className={`lr-row lr-cols muted ${selection?.planId === u.itemId || (u.linked?.id && isSel(u.linked.kind, u.linked.id)) ? 'sel' : ''}`} onClick={() => onSelect?.(selection?.planId === u.itemId ? null : { planId: u.itemId })}>
-            <div className="lr-name">{u.name}</div>
-            <span /><span />
-            <span className="lr-due">{u.startDate ? `starts ${shortDate(u.startDate)}` : 'not started'}</span>
-          </div>
-        ))}
-      </>
-    );
-  };
+  // Desktop: supplements not scheduled that day get their own titled block, like the phone's
+  // 'Not today' card. Plan items that haven't started live in the Protocol plan, not here.
+  const renderNotDue = (notDue) => (notDue.length ? (
+    <>
+      <div className="lr-sec"><b>{isToday ? 'NOT TODAY' : 'NOT THIS DAY'}</b></div>
+      {notDue.map((item) => renderSupplementRow(item, false))}
+    </>
+  ) : null);
 
   const deskDone = (r) => (r.kind === 'supplement' ? !!stackEntries[`${dateKey}-${r.item.id}`] : isYes(inputEntries[`${dateKey}-${r.item.id}`]));
   const showS = isDesktop || tab === 's';
@@ -742,7 +729,7 @@ export default function ProtocolRows({
             </div>
             {rows.length === 0 && <div className="lr-fold lr-hintline">{search ? `Nothing matches "${search}"` : sec === 'supp' ? 'No supplements yet. Add one below.' : 'Foods, habits and activities to check off each day. Add one below.'}</div>}
             {rows.map((r) => (r.kind === 'supplement' ? renderSupplementRow(r.item, true) : renderFactorRow(r.item)))}
-            {sec === 'supp' ? renderMore(otherItems, upSupps) : renderMore([], upFactors)}
+            {sec === 'supp' && renderNotDue(otherItems)}
             {renderAddRow(sec === 'supp' ? 'supplement' : 'factor', sec === 'supp' ? 'Add supplement' : 'Add item')}
           </div>
         );
