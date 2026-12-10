@@ -16,6 +16,7 @@ import { isScheduledForDate } from '../utils/helpers';
 import { blocksFor, asksSupplements } from '../utils/checkinBlocks';
 import SimpleProtocol from './SimpleProtocol';
 import { FACTORS_LABEL } from '../utils/labels';
+import { subtext } from '../utils/itemNotes';
 
 const ASKED_Y_KEY = 'symptomTracker_askedYesterdayPills';
 // The section title screen: fade in, hold the title about a second, fade out. The next part
@@ -426,7 +427,7 @@ export default function RapidEntry({
           {current._factor && <span className="re-kind factor">{current._day ? (current.unit ? `How many ${current.unit}?` : 'How many?') : <>Today · {current.unit ? `how many ${current.unit}?` : 'how many?'}</>}</span>}
           {!current._factor && isWellbeing(current) && <span className="re-kind">Wellbeing · 0 absent, 5 excellent</span>}
           <h1>{current.name}</h1>
-          <p>{current.description}</p>
+          <p>{subtext(current.description)}</p>
         </div>
 
         <div className="re-pad">

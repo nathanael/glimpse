@@ -36,6 +36,7 @@ function CheckButton({ desktop, on, onClick }) {
 }
 import { groupByTime } from '../utils/timeOfDay';
 import { UNITS } from '../utils/units';
+import { subtext } from '../utils/itemNotes';
 
 const VERDICTS = [
   { value: null, label: 'None' },
@@ -599,7 +600,7 @@ export default function ProtocolRows({
       >
         {isDesktop && due && <span className="lr-grip lr-gutter" title="Drag to reorder, or into the other group" onClick={(e) => e.stopPropagation()} {...gripProps(`s:${item.id}`, 'protocol')}>⠿</span>}
         {isDesktop ? (
-          <div className="lr-name">{item.name}{tagFor('supplement', item.id) && <i className="lr-plandot" title={`On your plan · ${tagFor('supplement', item.id)}`} />}{item.description && <small>{item.description}</small>}</div>
+          <div className="lr-name">{item.name}{tagFor('supplement', item.id) && <i className="lr-plandot" title={`On your plan · ${tagFor('supplement', item.id)}`} />}{item.description && <small>{subtext(item.description)}</small>}</div>
         ) : (
           <div className="lr-name">
             {item.name}
@@ -614,7 +615,7 @@ export default function ProtocolRows({
                 </button>
               )}
               <span className="lr-desc"> · {scheduleWords(item.schedule)}</span>
-              {item.description && <span className="lr-desc"> · {item.description}</span>}
+              {item.description && <span className="lr-desc"> · {subtext(item.description)}</span>}
             </small>
           </div>
         )}
@@ -661,7 +662,7 @@ export default function ProtocolRows({
           {item.name}
           {tagFor('factor', item.id) && <i className="lr-plandot" title={`On your plan · ${tagFor('factor', item.id)}`} />}
           {item.verdict && <span className="lr-verdict" style={{ '--c': VERDICT_COLORS[item.verdict] }}>{item.verdict}</span>}
-          {item.description && <small>{item.description}</small>}
+          {item.description && <small>{subtext(item.description)}</small>}
         </div>
         {isDesktop && renderStrip(item.id, inputEntries, null, null)}
         {count > 0 ? (
@@ -743,7 +744,7 @@ export default function ProtocolRows({
           <div className="lr-fold lr-foldsec" onClick={() => setShowHidden((v) => !v)}>{showHidden ? '▾' : '▸'} Hidden · {hiddenRows.length} · history is kept</div>
           {showHidden && hiddenRows.map(({ item, kind }) => (
             <div key={item.id} className={`lr-row lr-cols lr-hiddenrow ${isSel(kind, item.id) ? 'sel' : ''}`} onClick={() => open(kind, item.id)}>
-              <div className="lr-name">{item.name}{item.description && <small>{item.description}</small>}</div>
+              <div className="lr-name">{item.name}{item.description && <small>{subtext(item.description)}</small>}</div>
               <span /><span />
               <button className="lr-link" onClick={(e) => { e.stopPropagation(); patch(kind, item.id, { active: true }); setLastAction(`Restored ${item.name}`); }}>Restore</button>
             </div>

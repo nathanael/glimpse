@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './desktopNav.css';
 import './insights.css';
+import { subtext } from '../utils/itemNotes';
 
 // Modal list for choosing which series the Insights chart shows (supplements, symptoms, sleep metrics).
 export default function SeriesPicker({ title, noun, items, selectedIds, colors, max = 3, onToggle, onClose, isDesktop, emptyState }) {
@@ -64,7 +65,7 @@ export default function SeriesPicker({ title, noun, items, selectedIds, colors, 
                     onClick={() => onToggle(it.id)}
                   >
                     <span className="dot" style={isSelected ? { background: colors[idx] } : undefined} />
-                    <span className="name">{it.name}{it.description && <small>{it.description}</small>}</span>
+                    <span className="name">{it.name}{it.description && <small>{subtext(it.description)}</small>}</span>
                     {isSelected && <svg className="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg>}
                   </button>
                 );

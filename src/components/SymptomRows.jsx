@@ -19,6 +19,7 @@ import { SEVERITIES, SEV_BG, SEV_FG, STRIP_COLOR } from './severityStyle';
 import { isWellbeing, colorIndex, WELLBEING } from '../utils/wellbeing';
 import { flarePrompt, flareAnswered, flareNoteLine } from '../utils/flareCheck';
 import FlareCheck from './FlareCheck';
+import { subtext } from '../utils/itemNotes';
 
 const SYMPTOMS_COLOR = '#fb7185';
 const WELLBEING_COLOR = '#2dd4bf';
@@ -521,7 +522,7 @@ export default function SymptomRows({
           </>
         ) : (
           <>
-            <div className="lr-name" onClick={toggleExpand}>{symptom.name || 'Untitled'}{symptom.description && <small>{symptom.description}</small>}</div>
+            <div className="lr-name" onClick={toggleExpand}>{symptom.name || 'Untitled'}{symptom.description && <small>{subtext(symptom.description)}</small>}</div>
             <div className="lr-sum" onClick={toggleExpand}>{periodSummary(symptom)}</div>
             <button className="lr-link" onClick={toggleExpand}>{expanded ? '▴' : '▾'}</button>
           </>
@@ -750,7 +751,7 @@ export default function SymptomRows({
           <div className="lr-fold lr-foldsec" onClick={() => setListHidden((v) => !v)}>{listHidden ? '▾' : '▸'} Hidden · {hiddenSymptoms.length} · history is kept</div>
           {listHidden && hiddenSymptoms.map((s) => (
             <div key={s.id} className="lr-row lr-hiddenline">
-              <div className="lr-name">{s.name}{s.description && <small>{s.description}</small>}</div>
+              <div className="lr-name">{s.name}{s.description && <small>{subtext(s.description)}</small>}</div>
               <button className="lr-link" onClick={() => { patchSymptom(s.id, { active: true }); setLastAction(`${s.name} restored`); }}>Restore</button>
               {onDeleteSymptom && <button className="lr-link danger" onClick={() => onDeleteSymptom(s)}>Delete</button>}
             </div>
@@ -837,7 +838,7 @@ export default function SymptomRows({
                   {pinnedSymptoms?.has(symptom.id) && <span className="lr-pin">⊙</span>}
                   {isDesktop
                     ? <span className="lr-nametext" title="Rename, group or hide" onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === symptom.id ? null : symptom.id); }}>{symptom.name}</span>
-                    : symptom.name}{symptom.description && <small>{symptom.description}</small>}
+                    : symptom.name}{symptom.description && <small>{subtext(symptom.description)}</small>}
                   {rowNotes(symptom) && <span className="lr-noted" title={rowNotes(symptom)}>{open && !isDesktop ? rowNotes(symptom) : 'note'}</span>}
                 </div>
                 {/* Desktop: while a row is open, the rating keys take the chart's place on the same row */}

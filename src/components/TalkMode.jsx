@@ -18,6 +18,7 @@ import { createSessionLog } from '../voice/sessionLog';
 import { APP_VERSION } from '../version';
 import VoiceOrb from './VoiceOrb';
 import SpokenWords from './SpokenWords';
+import { subtext } from '../utils/itemNotes';
 
 const ENGINES = { realtime: createRealtimeEngine, gemini: createGeminiEngine };
 
@@ -206,7 +207,7 @@ export default function TalkMode({
               return (
                 <div key={symptom.id} className={`lr-row lr-cols ${open ? 'open' : ''} ${done ? 'done' : ''}`}>
                   <div className="lr-name">
-                    {symptom.name}{symptom.description && <small>{symptom.description}</small>}
+                    {symptom.name}{symptom.description && <small>{subtext(symptom.description)}</small>}
                     {entry?.note && <span className="lr-noted">{entry.note}</span>}
                   </div>
                   {timePeriods.map((p) => {

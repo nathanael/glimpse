@@ -35,3 +35,9 @@ export const splitLongDescriptions = (items, planFor = () => null) => {
   });
   return changed ? next : items;
 };
+
+// What a list shows under the name: the description, cut to one short line (long text belongs in notes).
+export const subtext = (d) => {
+  const s = (d || '').trim();
+  return s.length > DESCRIPTION_MAX ? `${s.slice(0, DESCRIPTION_MAX - 1).trimEnd()}…` : s;
+};
