@@ -35,7 +35,7 @@
 .sn-stages .light { background: #3b82f6; }
 .sn-stages .rem { background: #93c5fd; }
 .sn-stages .awake { background: #64748b; }
-.sn-legend { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.sn-legend { margin: -6px -8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
 .sn-legend span { order: 2; font-size: 12px; color: #cbd5e1; }
 .sn-legend b { font-size: 15px; font-weight: 700; white-space: nowrap; }
 .sn-legend button { display: flex; flex-direction: column; gap: 2px; }
@@ -44,10 +44,10 @@
    violet outline the selected column already uses; tapping it again (or the score) goes back. */
 .sn .sn-tap { border: 0; background: none; padding: 0; margin: 0; font: inherit; text-align: left; border-radius: 12px; transition: box-shadow .2s, transform .12s; }
 .sn .sn-tap:active { transform: scale(.97); }
-.sn .sn-tap.sel { box-shadow: 0 0 0 1.5px #c4b5fd; }
+.sn .sn-tap.sel { box-shadow: inset 0 0 0 1.5px #c4b5fd; }
 .sn .sn-tap:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
-.sn-legend .sn-tap { padding: 4px 6px; margin: -4px -6px; }
-.sn-time.sn-tap { padding: 6px 8px; margin: -6px -8px; }
+.sn-legend .sn-tap { min-width: 0; padding: 6px 8px; }
+.sn-time.sn-tap { padding: 8px 10px; margin: -8px -10px; }
 .sn-ring.sn-tap { border-radius: 50%; }
 
 .sn-vitals { flex: 1 1 auto; display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
