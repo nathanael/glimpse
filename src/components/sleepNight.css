@@ -36,12 +36,22 @@
 .sn-stages .rem { background: #93c5fd; }
 .sn-stages .awake { background: #64748b; }
 .sn-legend { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.sn-legend dt { order: 2; font-size: 12px; color: #cbd5e1; }
-.sn-legend dd { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.sn-legend div { display: flex; flex-direction: column; gap: 2px; }
+.sn-legend span { order: 2; font-size: 12px; color: #cbd5e1; }
+.sn-legend b { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.sn-legend button { display: flex; flex-direction: column; gap: 2px; }
+
+/* Every number is a button: tapping one shows its 7 nights below. The one showing gets the
+   violet outline the selected column already uses; tapping it again (or the score) goes back. */
+.sn .sn-tap { border: 0; background: none; padding: 0; margin: 0; font: inherit; text-align: left; border-radius: 12px; transition: box-shadow .2s, transform .12s; }
+.sn .sn-tap:active { transform: scale(.97); }
+.sn .sn-tap.sel { box-shadow: 0 0 0 1.5px #c4b5fd; }
+.sn .sn-tap:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.sn-legend .sn-tap { padding: 4px 6px; margin: -4px -6px; }
+.sn-time.sn-tap { padding: 6px 8px; margin: -6px -8px; }
+.sn-ring.sn-tap { border-radius: 50%; }
 
 .sn-vitals { flex: 1 1 auto; display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.sn-vital { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 14px 16px; border-radius: 20px; background: rgba(255,255,255,.07); min-width: 0; }
+.sn .sn-vital { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 14px 16px; border-radius: 20px; background: rgba(255,255,255,.07); min-width: 0; text-align: left; }
 .sn-vital .lbl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #aab6c6; white-space: nowrap; }
 .sn-vital b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
 .sn-vital small { font-size: 12px; color: #94a3b8; }
@@ -85,8 +95,8 @@
   .sn-hero { gap: 12px; padding: 14px 16px; }
   .sn-ring { width: 96px; height: 96px; }
   .sn-ring b, .sn-time b { font-size: 30px; }
-  .sn-legend dd { font-size: 14px; }
-  .sn-vital { gap: 4px; padding: 10px 14px; }
+  .sn-legend b { font-size: 14px; }
+  .sn .sn-vital { gap: 4px; padding: 10px 14px; }
   .sn-vital b { font-size: 22px; }
   .sn-week { min-height: 0; padding: 10px 14px 8px; gap: 6px; }
   .sn-bars b { min-height: 28px; }

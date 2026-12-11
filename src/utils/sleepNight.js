@@ -54,6 +54,45 @@ export function nightVitals(row, week) {
   return out;
 }
 
+const hm = (m) => `${Math.floor(m / 60)}:${String(Math.round(m) % 60).padStart(2, '0')}`;
+
+// Every number on the page can swap into the 7-night columns. `floor` is where a column starts, so
+// values that sit in a narrow band (SpO2 in the 80s-90s) still show their differences; `top` fixes
+// the scale, otherwise the week's highest night fills the column.
+export const SLEEP_METRICS = {
+  score: { label: 'Sleep score', get: (d) => d.sleepScore, top: 100, fmt: (v) => `${Math.round(v)}` },
+  asleep: { label: 'Time asleep', get: (d) => asleepMinutes(d), fmt: hm },
+  deep: { label: 'Deep, minutes', get: (d) => (Number.isFinite(d.deepSleepSeconds) ? mins(d.deepSleepSeconds) : null), fmt: (v) => `${Math.round(v)}` },
+  light: { label: 'Light, minutes', get: (d) => (Number.isFinite(d.lightSleepSeconds) ? mins(d.lightSleepSeconds) : null), fmt: (v) => `${Math.round(v)}` },
+  rem: { label: 'REM, minutes', get: (d) => (Number.isFinite(d.remSleepSeconds) ? mins(d.remSleepSeconds) : null), fmt: (v) => `${Math.round(v)}` },
+  awake: { label: 'Awake, minutes', get: (d) => (Number.isFinite(d.awakeSleepSeconds) ? mins(d.awakeSleepSeconds) : null), fmt: (v) => `${Math.round(v)}` },
+  hrv: { label: 'HRV, ms', get: (d) => d.hrvOvernight, fmt: (v) => `${Math.round(v)}` },
+  rhr: { label: 'Resting HR, bpm', get: (d) => d.restingHr, floor: 30, fmt: (v) => `${Math.round(v)}` },
+  spo2: { label: 'Lowest SpO2, %', get: (d) => d.lowestSpo2, floor: 75, top: 100, fmt: (v) => `${Math.round(v)}` },
+  stress: { label: 'Overnight stress', get: (d) => d.avgSleepStress, fmt: (v) => `${Math.round(v)}` },
+};
+
+/** The 7 columns for one metric: { label, avg, bars: [{ date, index, value, text, height 0..1 }] }. */
+export function weekBars(summary, key) {
+  const m = SLEEP_METRICS[key] || SLEEP_METRICS.score;
+  const vals = summary.week.map((w) => {
+    const v = w.row ? m.get(w.row) : null;
+    return Number.isFinite(v) ? v : null;
+  });
+  const floor = m.floor ?? 0;
+  const top = m.top ?? Math.max(floor + 1, ...vals.filter((v) => v != null));
+  const avg = mean(vals);
+  return {
+    label: m.label,
+    avg: avg == null ? null : m.fmt(avg),
+    bars: summary.week.map((w, i) => {
+      const v = vals[i];
+      return { date: w.date, index: w.index, value: v, text: v == null ? null : m.fmt(v),
+        height: v == null ? 0 : Math.max(0.04, Math.min(1, (v - floor) / (top - floor))) };
+    }),
+  };
+}
+
 /** Time asleep against Garmin's sleep need: { text, tone }, or null without a need. */
 export function needLine(asleep, need) {
   if (asleep == null || !Number.isFinite(need) || need <= 0) return null;
@@ -72,7 +111,7 @@ export function nightSummary(nights, index) {
   const week = [6, 5, 4, 3, 2, 1, 0].map((n) => {
     const date = shiftDate(row.date, -n);
     const d = have.get(date);
-    return { date, minutes: d ? asleepMinutes(d) : null, score: d?.sleepScore ?? null, index: d ? nights.indexOf(d) : -1 };
+    return { date, minutes: d ? asleepMinutes(d) : null, score: d?.sleepScore ?? null, row: d || null, index: d ? nights.indexOf(d) : -1 };
   });
   const scoreAvg = mean(week.map((w) => w.score));
   return {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortedNights, nightSummary, needLine, nightVitals } from '../sleepNight';
+import { sortedNights, nightSummary, needLine, nightVitals, weekBars } from '../sleepNight';
 
 const night = (date, o = {}) => ({ date, sleepScore: 78, deepSleepSeconds: 4440, lightSleepSeconds: 14880, remSleepSeconds: 6600, awakeSleepSeconds: 1320, sleepNeedMinutes: 450, restingHr: 56, hrvOvernight: 48, hrvWeeklyAvg: 45, lowestSpo2: 91, averageSpo2: 95, bodyBatteryHigh: 82, ...o });
 
@@ -41,5 +41,18 @@ describe('sleepNight', () => {
     const w = nightVitals(night('2026-10-30', { avgSleepStress: 24 }), [night('2026-10-29', { avgSleepStress: 18 }), night('2026-10-30', { avgSleepStress: 24 })]);
     expect(w.map((x) => x.key)).toEqual(['hrv', 'rhr', 'spo2', 'stress']);
     expect(w[3]).toMatchObject({ label: 'Overnight stress', value: 24, tone: 'ok', sub: 'Week avg 21' });
+  });
+
+  it('builds 7-night columns for any stat', () => {
+    const nights = sortedNights([night('2026-10-28', { hrvOvernight: 40, lowestSpo2: 85 }), night('2026-10-30')]);
+    const s = nightSummary(nights, 1);
+    const hrv = weekBars(s, 'hrv');
+    expect(hrv.label).toBe('HRV, ms');
+    expect(hrv.avg).toBe('44');
+    expect(hrv.bars[6]).toMatchObject({ text: '48', height: 1 });
+    expect(hrv.bars[5]).toMatchObject({ text: null, height: 0, index: -1 });
+    expect(weekBars(s, 'asleep').bars[6].text).toBe('7:12');
+    expect(weekBars(s, 'spo2').bars[4].height).toBeCloseTo(0.4);
+    expect(weekBars(s, 'score').bars[6]).toMatchObject({ text: '78', height: 0.78 });
   });
 });

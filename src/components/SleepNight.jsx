@@ -1,10 +1,12 @@
 // Sleep, opened from Home's Sleep tile: one Garmin night as a card (score ring, time asleep against
 // need, stage bar), four vitals and the seven nights up to it, filling the screen. The date sits in a
 // bar at the bottom with big arrows; swiping sideways or tapping a bar also moves between nights.
+// Tapping any number (score, time asleep, a stage, a vital) swaps the 7-night columns to that
+// number's last 7 nights; tapping it again, or the score, brings the sleep score back.
 // The page is locked in place. Numbers come from utils/sleepNight.js.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { sortedNights, nightSummary } from '../utils/sleepNight';
+import { sortedNights, nightSummary, weekBars } from '../utils/sleepNight';
 import { formatMinutes } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
 import { CloseButton, useRiseIn } from './overlay';
@@ -36,6 +38,7 @@ function Hm({ minutes }) {
 export default function SleepNight({ days, onClose }) {
   const nights = useMemo(() => sortedNights(days), [days]);
   const [index, setIndex] = useState(() => nights.length - 1);
+  const [metric, setMetric] = useState('score');
   const rootRef = useRef(null);
   const swipe = useRef(null);
   useRiseIn(rootRef);
@@ -86,6 +89,17 @@ export default function SleepNight({ days, onClose }) {
     onPointerCancel: () => { swipe.current = null; },
   };
 
+  const pick = (key) => {
+    haptic('light');
+    setMetric((m) => (m === key || key === 'score' ? 'score' : key));
+  };
+  // Props for a tappable stat: marks the one whose history the columns show.
+  const stat = (key, cls = '') => ({
+    type: 'button', className: `${cls} sn-tap${metric === key && key !== 'score' ? ' sel' : ''}`.trim(),
+    'aria-pressed': metric === key, onClick: () => pick(key),
+  });
+  const chart = night ? weekBars(night, metric) : null;
+
   const st = night?.stages;
   const when = night ? nightDate(night.date) : null;
   const pct = night?.score != null ? Math.max(0, Math.min(1, night.score / 100)) : 0;
@@ -103,7 +117,7 @@ export default function SleepNight({ days, onClose }) {
           <div className="sn-body" {...swipeHandlers}>
             <section className="sn-hero" key={night.date}>
               <div className="sn-top">
-                <div className="sn-ring">
+                <button {...stat('score', 'sn-ring')} aria-label="Show sleep score, 7 nights">
                   <svg viewBox="0 0 112 112" aria-hidden="true">
                     <circle cx="56" cy="56" r={RING_R} className="track" />
                     {night.score != null && (
@@ -111,12 +125,12 @@ export default function SleepNight({ days, onClose }) {
                     )}
                   </svg>
                   <span><b>{night.score ?? '–'}</b><small>{night.score != null ? night.verdict : 'No score'}</small></span>
-                </div>
-                <div className="sn-time">
+                </button>
+                <button {...stat('asleep', 'sn-time')}>
                   <small>Time asleep</small>
                   <b><Hm minutes={night.asleep} /></b>
                   {night.need && <span className={`t-${night.need.tone}`}>{night.need.text}</span>}
-                </div>
+                </button>
               </div>
               <div className="sn-stages" aria-hidden="true">
                 <i className="deep" style={{ flex: st.deep }} />
@@ -124,38 +138,38 @@ export default function SleepNight({ days, onClose }) {
                 <i className="rem" style={{ flex: st.rem }} />
                 <i className="awake" style={{ flex: st.awake }} />
               </div>
-              <dl className="sn-legend">
-                <div><dt>Deep</dt><dd>{formatMinutes(st.deep)}</dd></div>
-                <div><dt>Light</dt><dd>{formatMinutes(st.light)}</dd></div>
-                <div><dt>REM</dt><dd>{formatMinutes(st.rem)}</dd></div>
-                <div><dt>Awake</dt><dd>{st.awake < 60 ? `${st.awake}m` : formatMinutes(st.awake)}</dd></div>
-              </dl>
+              <div className="sn-legend">
+                <button {...stat('deep')}><span>Deep</span><b>{formatMinutes(st.deep)}</b></button>
+                <button {...stat('light')}><span>Light</span><b>{formatMinutes(st.light)}</b></button>
+                <button {...stat('rem')}><span>REM</span><b>{formatMinutes(st.rem)}</b></button>
+                <button {...stat('awake')}><span>Awake</span><b>{st.awake < 60 ? `${st.awake}m` : formatMinutes(st.awake)}</b></button>
+              </div>
             </section>
 
             {night.vitals.length > 0 && (
               <div className="sn-vitals">
                 {night.vitals.map((v) => (
-                  <div key={v.key} className="sn-vital">
+                  <button key={v.key} {...stat(v.key, 'sn-vital')}>
                     <span className="lbl"><i className={`dot t-${v.tone}`} />{v.label}</span>
                     <b>{v.value}{v.unit && <em>{v.unit === '%' ? '%' : ` ${v.unit}`}</em>}</b>
                     <small>{v.sub}</small>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
 
             <div className="sn-week">
-              <div className="sn-week-h"><span>Sleep score, 7 nights</span>{night.weekScoreAvg != null && <span>Avg {night.weekScoreAvg}</span>}</div>
+              <div className="sn-week-h"><span>{chart.label}, 7 nights</span>{chart.avg != null && <span>Avg {chart.avg}</span>}</div>
               <div className="sn-bars">
-                {night.week.map((w) => (
+                {chart.bars.map((w) => (
                   <button key={w.date} type="button" disabled={w.index < 0}
                     className={w.date === night.date ? 'on' : ''}
-                    aria-label={`${w.date}${w.score != null ? `, score ${w.score}` : w.index < 0 ? ', no data' : ', no score'}`}
+                    aria-label={`${w.date}${w.text != null ? `, ${chart.label} ${w.text}` : w.index < 0 ? ', no data' : ', no value'}`}
                     aria-pressed={w.date === night.date}
                     onClick={() => go(w.index)}>
                     <b>
-                      {w.score != null && <em>{w.score}</em>}
-                      <i style={{ height: w.score != null ? `calc((100% - 18px) * ${Math.max(0.04, Math.min(1, w.score / 100))})` : '0' }} />
+                      {w.text != null && <em>{w.text}</em>}
+                      <i style={{ height: w.text != null ? `calc((100% - 18px) * ${w.height})` : '0' }} />
                     </b>
                     <span>{weekday(w.date)}</span>
                   </button>
