@@ -66,7 +66,30 @@ function Trend({ values, tone }) {
   );
 }
 
+// Before noon (the same cutover the symptom lists use), re-checked at noon and midnight and
+// whenever the app comes back to the front, so a Home left open flips on its own.
+function useMorning() {
+  const [morning, setMorning] = useState(() => new Date().getHours() < 12);
+  useEffect(() => {
+    let t;
+    const check = () => {
+      const now = new Date();
+      setMorning(now.getHours() < 12);
+      const next = new Date(now);
+      next.setHours(now.getHours() < 12 ? 12 : 24, 0, 1, 0);
+      clearTimeout(t);
+      t = setTimeout(check, next - now);
+    };
+    check();
+    const onVis = () => { if (!document.hidden) check(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', onVis); };
+  }, []);
+  return morning;
+}
+
 export default function Home({
+  ampm,               // trackingMode is 'ampm': Check-in shows a sun before noon, a moon after
   summary,            // { symptoms }: a string, or null when nothing is logged yet
   stats,              // { health, sleep } from utils/homeStats.js
   flare,              // { since } while the latest flare answer says "in a flare", else null
@@ -91,6 +114,7 @@ export default function Home({
   onMore,
 }) {
   const [open, setOpen] = useState(null);   // 'tracking' | 'protocol' | null
+  const morning = useMorning();
   const rootRef = useRef(null);
   const cardRefs = useRef({});
   const xpRef = useRef(null);
@@ -141,7 +165,7 @@ export default function Home({
   const openCard = cards.find((c) => c.id === open);
 
   const actions = [
-    { id: 'checkin', icon: 'duoCheckin', label: 'Check-in', tone: 'a', onClick: onRapidEntry },
+    { id: 'checkin', icon: ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin', label: 'Check-in', tone: 'a', onClick: onRapidEntry },
     { id: 'pills', icon: 'duoPills', label: 'Pills', tone: 'b', onClick: onSimpleChecklist },
     { id: 'bp', icon: 'duoBp', label: 'BP', tone: 'c', onClick: onBloodPressure },
     { id: 'note', icon: 'duoNote', label: "Day's note", onClick: () => { primeKeyboard(); onNote(); } },

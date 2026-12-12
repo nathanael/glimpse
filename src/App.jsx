@@ -1262,6 +1262,7 @@ function App() {
           flexDirection: 'column',
         }}>
           <Home
+            ampm={trackingMode === 'ampm'}
             summary={summaryLines({
               entries: deferredEntries,
               stackItems: liveStackItems,
