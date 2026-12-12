@@ -33,7 +33,8 @@ export function useProtocolPlan(user) {
     if (!c) return undefined;
     const unsub = c.onSnapshot(
       (snap) => {
-        const next = snap.docs.map((d) => ({ itemId: d.id, ...d.data() }));
+        // docId: the Firestore document, which writes must target even if the data carries its own itemId
+        const next = snap.docs.map((d) => ({ itemId: d.id, ...d.data(), docId: d.id }));
         setItems(next);
         writeCache(next);
         setError(null);
@@ -55,7 +56,16 @@ export function useProtocolPlan(user) {
       return next;
     });
     const c = col();
-    if (c) (replace ? c.doc(itemId).update(fields) : c.doc(itemId).set(fields, { merge: true })).catch((e) => { console.warn('[useProtocolPlan] write failed:', e); setError('couldn’t save'); });
+    if (!c) return;
+    const docId = itemsRef.current.find((i) => i.itemId === itemId)?.docId || itemId;
+    const fail = (e) => { console.warn('[useProtocolPlan] write failed:', e); setError(`couldn’t save the plan change${e?.code ? ` (${e.code})` : ''}`); };
+    try {
+      const ref = c.doc(docId);
+      fields = JSON.parse(JSON.stringify(fields)); // Firestore refuses undefined values outright
+      // update() needs the document to exist; if it doesn't (yet), merge-set the same fields instead
+      (replace ? ref.update(fields).catch((e) => (e?.code === 'not-found' ? ref.set(fields, { merge: true }) : Promise.reject(e)))
+        : ref.set(fields, { merge: true })).then(() => setError(null), fail);
+    } catch (e) { fail(e); } // bad data throws before any promise
   }, [col]);
 
   const ack = useCallback((itemId, type) => patch(itemId, { ack: { [type]: new Date().toISOString() } }), [patch]);

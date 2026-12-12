@@ -274,7 +274,9 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
         </Sheet>
       )}
       {sheet === 'dates' && (
-        <Sheet title="Plan dates" onClose={() => setSheet(null)} onSave={save}>
+        // Closing it any way keeps the dates: on iPhone the tap that dismisses the date picker can land
+        // on the dimmed backdrop, which used to close the sheet and drop the change.
+        <Sheet title="Plan dates" onClose={save} onSave={save}>
           <div className="u-sec">STARTS</div>
           <div className="u-chips u-tiles">
             <DateTile value={draft.start} label="Start date" className="wide"

@@ -343,6 +343,10 @@ function App() {
   const garminSync = useGarminSync(firebase.user);
   // Keeps the local Garmin cache current on every device for Copy for AI / CSV / backup
   const protocolPlan = useProtocolPlan(firebase.user);
+  // A plan change that didn't reach the cloud says so wherever Nate is (it used to show only on the plan page)
+  useEffect(() => {
+    if (protocolPlan.error?.startsWith('couldn’t save')) setUndoToast({ message: `Couldn’t save${protocolPlan.error.slice('couldn’t save'.length)}. Check you’re signed in.` });
+  }, [protocolPlan.error]);
   const planTodayKey = getDateKey(new Date());
   const planHint = useMemo(() => {
     const g = groupItems(protocolPlan.items, planTodayKey);
