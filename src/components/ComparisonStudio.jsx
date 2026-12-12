@@ -22,6 +22,7 @@ import { computeHealthScore } from '../utils/healthScore';
 import { useGarminSleep } from '../hooks/useGarminSleep';
 import { METRICS as SLEEP_METRICS } from '../utils/sleepMetrics';
 import { SLEEP_ENABLED } from '../utils/constants';
+import { flarePeriods } from '../utils/flareCheck';
 import './desktopNav.css';
 import './insights.css';
 
@@ -31,6 +32,8 @@ const SUPPLEMENT_STYLES = [{ color: '#8b5cf6' }, { color: '#a78bfa' }, { color: 
 const SLEEP_STYLES = [{ color: '#22d3ee' }, { color: '#06b6d4' }, { color: '#0ea5e9' }];
 
 const HEALTH_SCORE_COLOR = '#86efac';
+const FLARE_COLOR = '#f59e0b'; // the Home "Currently flaring" amber
+const dayDiff = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
 const MARKER_COLOR = '#a78bfa'; // protocol changes share the supplements' hue: a marker, not a warning
 const EVENT_COLOR = '#fbbf24'; // one-off days (alcohol, a food) read apart from protocol changes
 
@@ -47,6 +50,7 @@ export default function ComparisonStudio({
   user,
   barSlot,
   focusSymptomId,
+  dailyNotes,
 }) {
   const { days: sleepDays } = useGarminSleep(SLEEP_ENABLED ? user : null);
   const todayStr = useMemo(() => {
@@ -104,6 +108,13 @@ export default function ComparisonStudio({
   const [timeframe, setTimeframe] = useState(30);
   const [startOffset, setStartOffset] = useState(0);
   const [touchX, setTouchX] = useState(null);
+  // Flare periods from the day notes, shaded amber behind the lines. The Flares tile turns them on and off.
+  const [showFlares, setShowFlares] = useState(() => {
+    try { return localStorage.getItem('comparisonStudioFlares') !== 'off'; } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('comparisonStudioFlares', showFlares ? 'on' : 'off'); } catch { /* private mode */ }
+  }, [showFlares]);
   const svgRef = useRef(null);
   // Health score shows when user toggles it on, or when no other series are selected
   const hasAnySeries = selectedSupplements.length > 0 || selectedSymptoms.length > 0 || selectedSleepMetrics.length > 0;
@@ -207,6 +218,22 @@ export default function ComparisonStudio({
     }
     return result;
   }, [timeframe, startOffset]);
+
+  // Flares that touch the window, as index ranges into dates (clipped to the window), plus their full length
+  const allFlares = useMemo(() => flarePeriods(dailyNotes), [dailyNotes]);
+  const windowFlares = useMemo(() => {
+    if (!dates.length) return [];
+    const first = dates[0], last = dates[dates.length - 1];
+    return allFlares
+      .filter((f) => f.end >= first && f.start <= last)
+      .map((f) => ({
+        ...f,
+        a: Math.max(0, dayDiff(first, f.start)),
+        b: Math.min(dates.length - 1, dayDiff(first, f.end)),
+        days: dayDiff(f.start, f.end) + 1,
+      }));
+  }, [allFlares, dates]);
+  const flareDaysInWindow = windowFlares.reduce((n, f) => n + f.b - f.a + 1, 0);
 
   // Use the end date of the visible window so score updates when navigating
   const windowEndDate = dates.length > 0 ? dates[dates.length - 1] : todayStr;
@@ -863,6 +890,14 @@ export default function ComparisonStudio({
       };
   const chartSVGContent = (
     <>
+      {/* Flare periods: a soft amber band from the first flare day to the last, behind everything */}
+      {showFlares && windowFlares.map((f) => {
+        const step = chartW / Math.max(1, dates.length - 1);
+        let x0 = Math.max(padLeft, padLeft + f.a * step - step / 2);
+        const x1 = Math.min(W - padRight, padLeft + f.b * step + step / 2);
+        if (x1 - x0 < step) x0 = Math.max(padLeft, x1 - step); // a one-day flare at the edge still reads
+        return <rect key={`flare-${f.start}`} x={x0} y={padTop} width={Math.max(0, x1 - x0)} height={chartH} fill={FLARE_COLOR} opacity={0.1} />;
+      })}
       {/* Grid lines — follow primary series scale */}
       {healthScoreVisible && (!hasAnySeries || primarySeriesId === '__healthScore__') && hsYRange ? (
         (() => {
@@ -1284,13 +1319,31 @@ export default function ComparisonStudio({
   );
 
   // ── Mobile: the window (or the scrubbed day) on top, one tile per series, range controls at the bottom by the thumb ──
+  // The flare (if any) under the crosshair, and which day of it this is
+  const scrubFlare = touchX !== null && dates[touchX]
+    ? windowFlares.find((f) => touchX >= f.a && touchX <= f.b) || null
+    : null;
+  const scrubFlareDay = scrubFlare ? dayDiff(scrubFlare.start, dates[touchX]) + 1 : null;
   const mobileHead = (
     <div className={`is-mdate${scrubDate ? ' on' : ''}`}>
       <b>{scrubDate || dateWindowLabel}</b>
-      <span>{scrubDate ? dateWindowLabel : `${timeframe}-day avg`}</span>
+      {scrubFlare && showFlares
+        ? <span className="is-flaring"><i aria-hidden="true" />Flaring</span>
+        : <span>{scrubDate ? dateWindowLabel : `${timeframe}-day avg`}</span>}
     </div>
   );
   const tileUnit = (unit) => (unit === '/5' ? '' : unit === '%' ? '%' : unit ? ` ${unit}` : '');
+  // Flares in this window: how many and how many days; while scrubbing a flare day, which day of it.
+  // Tapping it shows or hides the amber bands.
+  const flareTile = windowFlares.length > 0 && (
+    <button className={`is-tile flares${showFlares ? ' on' : ''}`} style={{ '--c': '#fcd34d' }}
+      aria-pressed={showFlares} onClick={() => { setShowFlares(v => !v); haptic('light'); }}>
+      <span className="name">Flares</span>
+      {scrubFlare
+        ? <><b>Day {scrubFlareDay}</b><span className="sub">{scrubFlare.ongoing ? 'so far' : `of ${scrubFlare.days}`}</span></>
+        : <><b>{windowFlares.length}</b><span className="sub">{flareDaysInWindow} {flareDaysInWindow === 1 ? 'day' : 'days'}</span></>}
+    </button>
+  );
   const readoutTiles = legendItems.items.length > 0 && (
     <div className="is-tiles">
       {legendItems.items.map((it) => {
@@ -1312,6 +1365,7 @@ export default function ComparisonStudio({
           </button>
         );
       })}
+      {flareTile}
     </div>
   );
   const chevron = (d) => <svg viewBox="0 0 24 24"><path d={d} /></svg>;

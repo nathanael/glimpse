@@ -107,3 +107,43 @@ export const currentFlare = (dailyNotes, today = new Date()) => {
   }
   return null;
 };
+
+// Flare periods for the Progress chart, from the same "Flare check:" lines: a flare starts on an
+// "in a flare" answer and runs until "flare ended", or until the day before a later "not a flare".
+// Overlapping or back-to-back runs merge (ending and restarting on the same day is one flare).
+// One still open runs to today while currentFlare says so, else it stops on its last flare line.
+// Returns [{ start, end, ongoing }] with YYYY-MM-DD keys, oldest first.
+const shiftKey = (key, n) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() + n); return getDateKey(d); };
+export const flarePeriods = (dailyNotes, today = new Date()) => {
+  const keys = Object.keys(dailyNotes || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+  const runs = [];
+  let open = null;
+  let lastLine = null;
+  for (const key of keys) {
+    const lines = noteText(dailyNotes[key]).split('\n').filter((l) => l.includes(MARK));
+    for (const l of lines) {
+      lastLine = key;
+      if (l.includes('in a flare')) { if (!open) open = key; }
+      else if (l.includes('flare ended')) { if (open) { runs.push({ start: open, end: key }); open = null; } }
+      else if (l.includes('not a flare') && open) {
+        const prev = shiftKey(key, -1);
+        runs.push({ start: open, end: prev < open ? open : prev });
+        open = null;
+      }
+    }
+  }
+  const todayKey = getDateKey(today);
+  if (open) {
+    const ongoing = !!currentFlare(dailyNotes, today);
+    runs.push({ start: open, end: ongoing && todayKey > lastLine ? todayKey : lastLine, ongoing });
+  }
+  const out = [];
+  for (const r of runs) {
+    const prev = out[out.length - 1];
+    if (prev && r.start <= shiftKey(prev.end, 1)) {
+      if (r.end > prev.end) prev.end = r.end;
+      prev.ongoing = !!(prev.ongoing || r.ongoing);
+    } else out.push({ ongoing: false, ...r });
+  }
+  return out;
+};

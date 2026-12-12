@@ -1160,6 +1160,7 @@ function App() {
                 stackEntries={deferredStackEntries}
                 inputItems={liveInputItems}
                 inputEntries={inputEntries}
+                dailyNotes={dailyNotes}
                 insightsWindow={insightsWindow}
                 setInsightsWindow={setInsightsWindow}
                 onOpenGraph={setShowSymptomGraph}
@@ -1320,6 +1321,7 @@ function App() {
                 stackEntries={deferredStackEntries}
                 inputItems={liveInputItems}
                 inputEntries={inputEntries}
+                dailyNotes={dailyNotes}
                 insightsWindow={insightsWindow}
                 setInsightsWindow={setInsightsWindow}
                 onOpenGraph={setShowSymptomGraph}

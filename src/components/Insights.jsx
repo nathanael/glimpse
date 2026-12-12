@@ -25,6 +25,7 @@ export default function Insights({
   stackEntries,
   inputItems,
   inputEntries,
+  dailyNotes,
   isDesktop,
   barSlot,
   trackingMode,
@@ -50,6 +51,7 @@ export default function Insights({
             stackEntries={stackEntries}
             inputItems={inputItems}
             inputEntries={inputEntries}
+            dailyNotes={dailyNotes}
             trackingMode={trackingMode}
             isDesktop={isDesktop}
             setStackItems={setStackItems}

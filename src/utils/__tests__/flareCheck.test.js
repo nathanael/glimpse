@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flarePrompt, unusualToday, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED } from '../flareCheck';
+import { flarePrompt, unusualToday, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED, flarePeriods } from '../flareCheck';
 import { getDateKey } from '../helpers';
 
 const today = new Date(2026, 10, 22);
@@ -80,5 +80,33 @@ describe('flare started by hand', () => {
     const line = flareNoteLine({ flare: true, up: [], causes: 'bad sleep' });
     expect(line).toBe('Flare check: in a flare (started by hand). Possible contributors: bad sleep');
     expect(currentFlare({ [day(0)]: { text: `${FLARE_ENDED}\n${line}` } }, today)).toEqual({ since: day(0) });
+  });
+});
+
+describe('flare periods', () => {
+  const t = new Date(2026, 11, 12);
+  const notes = {
+    '2026-11-22': 'Flare check: in a flare (unusual for me: Brain fog).',
+    '2026-11-24': 'Flare check: not a flare (unusual for me: Headache).',
+    '2026-12-01': { text: 'Felt rough\nFlare check: in a flare (unusual for me: Anxiety).' },
+    '2026-12-03': 'Flare check: in a flare (unusual for me: Brain fog).',
+    '2026-12-04': 'Flare check: flare ended.\nFlare check: in a flare (started by hand).\nFlare check: flare ended.',
+    '2026-12-05': 'Flare check: not a flare (unusual for me: Bloating).',
+    '2026-12-12': 'Flare check: in a flare (unusual for me: Oral thrush).',
+  };
+  it('runs from "in a flare" to "flare ended" or the day before "not a flare", merging restarts', () => {
+    expect(flarePeriods(notes, t)).toEqual([
+      { start: '2026-11-22', end: '2026-11-23', ongoing: false },
+      { start: '2026-12-01', end: '2026-12-04', ongoing: false },
+      { start: '2026-12-12', end: '2026-12-12', ongoing: true },
+    ]);
+  });
+  it('carries an open flare through to today', () => {
+    const later = new Date(2026, 11, 15);
+    expect(flarePeriods(notes, later).at(-1)).toEqual({ start: '2026-12-12', end: '2026-12-15', ongoing: true });
+  });
+  it('a "not a flare" on the start day still leaves a one-day flare', () => {
+    expect(flarePeriods({ '2026-12-01': 'Flare check: in a flare (x).\nFlare check: not a flare (y).' }, t))
+      .toEqual([{ start: '2026-12-01', end: '2026-12-01', ongoing: false }]);
   });
 });
