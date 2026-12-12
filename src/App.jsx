@@ -303,8 +303,8 @@ function App() {
   // Every mobile screen shares one bottom bar (DayBar): Home on the left, days, and the
   // Simple/Advanced switch on the right. Home and the switch are instant: no animation between
   // a list and its simple screen, so flipping back and forth feels like one page.
-  // Where the phone list was opened from: 'checkin' / 'pills' (their pencil) or null (Home, Manage).
-  // The list's Done goes back there, or Home.
+  // Where the phone list was opened from: 'checkin' / 'pills' (their pencil), 'manage', or null (Home).
+  // The list's Done goes back there.
   const [listFrom, setListFrom] = useState(null);
   const openFromHome = (mode) => { setListFrom(null); setAppMode(mode); setShowInsights(false); };
   const [instantOpen, setInstantOpen] = useState(false);   // the simple screen came from the switch
@@ -1441,6 +1441,8 @@ function App() {
 
       {showManage && (() => {
         const done = (fn) => () => { setShowManage(false); fn(); };
+        // A list opened from here: its Done comes back to Manage
+        const list = (fn) => done(() => { fn(); setListFrom('manage'); });
         const offList = usualDoses(liveStackItems, stackEntries);
         const plan = groupItems(protocolPlan.items, planTodayKey);
         const bp = bpTrend(bloodPressure);
@@ -1481,14 +1483,14 @@ function App() {
             hidden={hidden}
             onRestore={(m) => bringBackItem(m.kind, m.item)}
             on={{
-              symptoms: done(() => { setSymptomView('symptoms'); openFromHome('symptoms'); }),
-              wellbeing: done(() => { setSymptomView('wellbeing'); openFromHome('symptoms'); }),
+              symptoms: list(() => { setSymptomView('symptoms'); openFromHome('symptoms'); }),
+              wellbeing: list(() => { setSymptomView('wellbeing'); openFromHome('symptoms'); }),
               addSymptom: done(() => setAddFlow('symptom')),
               addWellbeing: done(() => setAddFlow('wellbeing')),
-              supplements: done(() => { setProtocolTab('s'); openFromHome('stack'); }),
+              supplements: list(() => { setProtocolTab('s'); openFromHome('stack'); }),
               addSupplement: done(() => setAddFlow('supplement')),
               adhoc: done(() => { setPillsAdding(true); setShowSimpleProtocol(true); }),
-              habits: done(() => { setProtocolTab('f'); openFromHome('stack'); }),
+              habits: list(() => { setProtocolTab('f'); openFromHome('stack'); }),
               addHabit: done(() => setAddFlow('factor')),
               plan: done(() => { setPlanNew(false); setShowPlan(true); }),
               addPlan: done(() => { setPlanNew(true); setShowPlan(true); }),
@@ -2010,6 +2012,7 @@ function App() {
           onCheckIn={listFrom === 'checkin' ? () => { setInstantOpen(true); setShowRapidEntry(true); } : undefined}
           onSimpleChecklist={listFrom === 'pills' ? () => { setInstantOpen(true); setShowSimpleProtocol(true); } : undefined}
           onHome={goHome}
+          onBackToManage={listFrom === 'manage' ? () => { goHome(); setShowManage(true); } : undefined}
           onSelectDate={selectDate}
           dayStatus={appMode === 'symptoms'
             ? (d) => trackingDayStatus(activeSymptoms, entries, timePeriods, d)

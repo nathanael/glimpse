@@ -25,6 +25,7 @@ export default function BottomNav({
   onCheckIn,          // the simple check-in, from the Tracking list's switch
   onSimpleChecklist,  // the Pills checklist, from the supplements list's switch
   onHome,
+  onBackToManage,     // the list was opened from Manage: Done goes back there
   onSelectDate,
   dayStatus,          // (date) => 'full' | 'part' | '' for the list on screen
   onClear,
@@ -38,9 +39,10 @@ export default function BottomNav({
   const activeTab = showInsights ? 'insights' : appMode === 'home' ? 'home' : appMode === 'symptoms' ? 'symptoms' : 'stack';
   // Home has no dock; leaving it the dock rises into place, coming back it drops away.
   const away = appMode === 'home' && !showInsights;
-  // Done goes back to the check-in or Pills only when the list was opened from there; else Home
+  // Done goes back to wherever the list was opened from: check-in, Pills, Manage, else Home
+  const isList = activeTab === 'symptoms' || activeTab === 'stack';
   const back = activeTab === 'symptoms' ? onCheckIn : activeTab === 'stack' ? onSimpleChecklist : undefined;
-  const toSimple = back || (activeTab === 'symptoms' || activeTab === 'stack' ? onHome : undefined);
+  const toSimple = back || (isList ? onBackToManage || onHome : undefined);
 
   return (
     <>
@@ -74,7 +76,7 @@ export default function BottomNav({
             status={dayStatus}
             onHome={onHome}
             onSwitch={toSimple && (() => { setShowQuickActions(false); toSimple(); })}
-            switchLabel={!back ? 'Done, back to Home' : activeTab === 'symptoms' ? 'Done, back to check-in' : 'Done, back to Pills'}
+            switchLabel={!back ? (onBackToManage ? 'Done, back to Manage' : 'Done, back to Home') : activeTab === 'symptoms' ? 'Done, back to check-in' : 'Done, back to Pills'}
             switchKind="done"
           />
         </div>
