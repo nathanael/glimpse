@@ -113,7 +113,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
         : { type: 'daily', startDate };
       patch({ schedule: s, timeOfDay: draft.time || null });
     }
-    if (sheet === 'dates' && draft.start) {
+    if (sheet === 'dates') {
       const fields = {};
       if (draft.start !== (plan.startDate || null)) fields.startDate = draft.start;
       if (draft.end !== (plan.endDate || null)) fields.endDate = draft.end;

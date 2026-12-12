@@ -56,6 +56,7 @@
 .pp-form label { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 11.5px; color: #9ca3af; }
 .pp-form input, .pp-form textarea { font: inherit; font-size: 13.5px; color: #f3f4f6; background: #08090a; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 7px 9px; color-scheme: dark; resize: vertical; }
 .pp-form input:focus, .pp-form textarea:focus { outline: none; border-color: #8b5cf6; }
+.pp.mobile .pp-form input, .pp.mobile .pp-form textarea { font-size: 16px; } /* under 16px iOS zooms the page on focus */
 .pp-row { display: flex; gap: 8px; }
 .pp-row label { flex: 1; min-width: 0; }
 .pp-row label.grow { flex: 2; }

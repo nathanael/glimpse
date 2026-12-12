@@ -86,9 +86,12 @@ function PlanForm({ initial, todayKey, onSave, onCancel }) {
     reason: '', watchFor: '', condition: '', ...initial,
   }));
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
-  const valid = f.name.trim() && f.startDate && (!f.endDate || f.endDate >= f.startDate);
+  // A plan item may have no start yet (Claude's "planned" items often don't): saving must not need one.
+  const problem = !f.name.trim() ? 'Give it a name to save.'
+    : f.startDate && f.endDate && f.endDate < f.startDate ? 'The end date is before the start date.' : null;
+  const [tried, setTried] = useState(false);
   const save = () => {
-    if (!valid) return;
+    if (problem) { setTried(true); return; }
     const doseIn = String(f.dose ?? '').trim();
     const num = Number(doseIn);
     const dose = initial && doseIn === String(initial.dose ?? '') ? (initial.dose ?? null)
@@ -96,7 +99,7 @@ function PlanForm({ initial, todayKey, onSave, onCancel }) {
     onSave({
       ...(initial?.itemId ? { itemId: initial.itemId } : {}),
       name: f.name.trim(), kind: f.kind, dose, unit: f.unit.trim() || null,
-      frequency: f.frequency.trim() || null, startDate: f.startDate, endDate: f.endDate || null,
+      frequency: f.frequency.trim() || null, startDate: f.startDate || null, endDate: f.endDate || null,
       reason: f.reason.trim() || null, watchFor: f.watchFor.trim() || null, condition: f.condition.trim() || null,
     });
   };
@@ -118,8 +121,9 @@ function PlanForm({ initial, todayKey, onSave, onCancel }) {
       <label>Why<textarea rows={2} value={f.reason ?? ''} onChange={set('reason')} /></label>
       <label>Watch for<textarea rows={2} value={f.watchFor ?? ''} onChange={set('watchFor')} /></label>
       <label>Condition<input value={f.condition ?? ''} onChange={set('condition')} placeholder="only if tolerated" /></label>
+      {tried && problem && <p className="pp-err" role="alert">{problem}</p>}
       <div className="pp-actions">
-        <button className="dn-btn primary" disabled={!valid} onClick={save}>Save</button>
+        <button className="dn-btn primary" onClick={save}>Save</button>
         <button className="dn-btn ghost" onClick={onCancel}>Cancel</button>
       </div>
     </div>
