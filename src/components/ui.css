@@ -52,6 +52,7 @@
 .u-back span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-back svg { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .u-back:active { opacity: .55; }
+.u-nav .u-back svg { width: 28px; height: 28px; stroke-width: 2.6; }
 
 /* Big-title header of a menu page (Manage, Add): title left, back/close round buttons */
 .u-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px 0 20px; box-sizing: border-box; }

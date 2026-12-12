@@ -7,6 +7,9 @@
 .pp-head h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .pp.mobile .pp-head h2 { font-size: 16px; }
 .pp-err { color: #f87171; font-size: 12px; }
+.pp-err-bar { flex: none; padding: 8px 16px; }
+.pp-fab { position: absolute; right: max(16px, calc(50% - 234px)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 2; }
+.pp.mobile .pp-scroll { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .pp-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px calc(40px + env(safe-area-inset-bottom)); }
 .pp-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
 .pp-side { width: 340px; position: sticky; top: 16px; }

@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import './desktopNav.css';
 import './settings.css';
 import { CloseButton, useRiseIn } from './overlay';
+import NavBar from './NavBar';
 import { isDeleted, liveItems, countEntriesFor, daysUntilPurge, RETENTION_DAYS } from '../utils/softDelete';
 import { trackingModes, GARMIN_SYNC_ENABLED } from '../utils/constants';
 import { isStandalone, getDateKey, haptic, generateAIDataExport, updateApp } from '../utils/helpers';
@@ -78,6 +80,7 @@ export default function Settings({
   setCopyToastMessage,
   setShowExport,
   setShowSettings,
+  backLabel = 'Back',   // phone: the page under Settings, for the ‹ back link
   isDesktop,
   garminSync,
   garminSleepDays = [],
@@ -704,9 +707,35 @@ export default function Settings({
   ].filter(([id]) => GARMIN_SYNC_ENABLED || id !== 'st-integrations');
   const pageTitle = { main: 'Settings', data: 'Data', recovery: 'Recovery tools' }[page];
 
-  return (
+  const page_ = (
     <div ref={isDesktop ? undefined : rootRef} className={`st ${isDesktop ? 'desktop' : 'u-screen mobile'}`}>
-      {/* Scope left, status + the one primary right */}
+      {/* Phone: "‹ Back" link (up one page, or out of Settings), the page name centered, sync right */}
+      {!isDesktop ? (
+        <NavBar
+          className="st-nav"
+          back={page !== 'main' ? () => setPage('main') : () => setShowSettings(false)}
+          backLabel={page !== 'main' ? 'Settings' : backLabel}
+          title={pageTitle}
+        >
+          {user && !firebaseError && page === 'main' && (
+            <>
+              <span className={`st-status ${syncing ? 'busy' : syncError ? 'err' : ''}`}><i />{syncLabel}</span>
+              <button
+                className={btn('primary')}
+                disabled={syncing}
+                onClick={async () => {
+                  if (onForcePush) {
+                    await onForcePush();
+                    setLastAction('Data pushed to cloud');
+                  }
+                }}
+              >
+                Sync now
+              </button>
+            </>
+          )}
+        </NavBar>
+      ) : (
       <div className={isDesktop ? 'st-bar' : 'u-bar st-bar'}>
         <div className="dn-wrap">
           {/* Back goes up one page; the X always leaves Settings */}
@@ -732,6 +761,7 @@ export default function Settings({
           <CloseButton label="Close settings" onClick={() => setShowSettings(false)} />
         </div>
       </div>
+      )}
 
       <div className="st-body" ref={bodyRef}>
         <div className="st-grid">
@@ -842,4 +872,7 @@ export default function Settings({
       })()}
     </div>
   );
+  // Phone: portalled to <body> so Progress's pinned range bar (and anything else fixed inside the
+  // app's scroll container) can't paint over it
+  return isDesktop ? page_ : createPortal(page_, document.body);
 }

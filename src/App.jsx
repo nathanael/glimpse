@@ -329,6 +329,11 @@ function App() {
   const [overFromManage, setOverFromManage] = useState(false);
   useEffect(() => { if (!showSimpleProtocol && !showBloodPressure) setOverFromManage(false); }, [showSimpleProtocol, showBloodPressure]);
   const overBack = overFromManage ? { label: 'Manage', go: backToManage } : { label: 'Home', go: goHome };
+  // Settings and the plan open over a page; their back link names it
+  const underLabel = showInsights ? 'Progress' : appMode === 'home' ? 'Home'
+    : appMode === 'stack' ? (protocolTab === 'f' ? 'Habits' : 'Supplements')
+    : (symptomView === 'wellbeing' ? 'Wellbeing' : 'Symptoms');
+  const [planFromManage, setPlanFromManage] = useState(false);
   const toList = (mode) => { setListFrom(showRapidEntry ? 'checkin' : showSimpleProtocol ? 'pills' : null); setShowRapidEntry(false); setShowSimpleProtocol(false); setAppMode(mode); setShowInsights(false); };
   useEffect(() => {
     // The simple screens over Home have their own week strip; closing them snaps back to today.
@@ -1508,8 +1513,8 @@ function App() {
               adhoc: done(() => { setOverFromManage(true); setPillsAdding(true); setShowSimpleProtocol(true); }),
               habits: list(() => { setProtocolTab('f'); openFromHome('stack'); }),
               addHabit: done(() => setAddFlow('factor')),
-              plan: done(() => { setPlanNew(false); setShowPlan(true); }),
-              addPlan: done(() => { setPlanNew(true); setShowPlan(true); }),
+              plan: done(() => { setPlanFromManage(true); setPlanNew(false); setShowPlan(true); }),
+              addPlan: done(() => { setPlanFromManage(true); setPlanNew(true); setShowPlan(true); }),
               bp: done(() => { setOverFromManage(true); setShowBloodPressure('history'); }),
               addBp: done(() => { setOverFromManage(true); setShowBloodPressure('entry'); }),
             }}
@@ -1909,6 +1914,7 @@ function App() {
       {/* Settings */}
       {showSettings && (
         <Settings
+          backLabel={underLabel}
           user={firebase.user}
           onRestoreDeleted={restoreDeletedItem}
           onDeleteNow={purgeItemNow}
@@ -1994,7 +2000,7 @@ function App() {
       )}
 
       {!isDesktop && showPlan && (
-        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} startNew={planNew} onAddToList={addPlanToList} onClose={() => { setShowPlan(false); setPlanNew(false); }} />
+        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} startNew={planNew} onAddToList={addPlanToList} backLabel={planFromManage ? 'Manage' : underLabel} onClose={() => { setShowPlan(false); setPlanNew(false); if (planFromManage) { setPlanFromManage(false); backToManage(); } }} />
       )}
       <PlanAlerts
         plan={protocolPlan}

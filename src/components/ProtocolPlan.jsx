@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './protocolPlan.css';
-import { CloseButton } from './overlay';
+import NavBar from './NavBar';
 import {
   KINDS, kindOf, SOURCE_LABELS, phaseOf, timelineRange, barFor, addDaysKey, daysBetween, doseText,
   dragDates, planSections,
@@ -300,7 +300,7 @@ function PlanList({ items, todayKey, selectedId, onSelect, renderDetail }) {
 // Timeline view of the Protocol tab: selection, the side panel and end/remove belong to the tab, so
 // the same panel serves the Today checklist. The phone page keeps its own list, detail and form.
 export default function ProtocolPlan({
-  plan, items, todayKey, isDesktop, onAddToList, onClose,
+  plan, items, todayKey, isDesktop, onAddToList, onClose, backLabel = 'Home',
   selectedId: selectedProp, onSelect, panel, onEditPlan, onEndPlan, onRemovePlan, onCreate,
   startNew = false,   // phone: open straight on the new-change form (Home's Manage > Protocol plan +)
 }) {
@@ -376,17 +376,19 @@ export default function ProtocolPlan({
   }
   return (
     <div className="pp mobile">
-      <div className="pp-head">
-        <h2>Protocol plan</h2>
-        {plan.error && <span className="pp-err">{plan.error}</span>}
-        <button className="dn-btn primary" onClick={() => { setForm({}); setSelectedId(null); }}>+ Plan an item</button>
-        {onClose && <CloseButton label="Close plan" onClick={onClose} />}
-      </div>
+      <NavBar back={onClose} backLabel={backLabel} title="Protocol plan" />
+      {plan.error && <div className="pp-err pp-err-bar">{plan.error}</div>}
       <div className="pp-scroll">
         {formEl}
         {undoBar}
         <PlanList items={items} todayKey={todayKey} selectedId={selectedId} onSelect={setSelectedId} renderDetail={(i) => detail(i, false)} />
       </div>
+      {/* Adding is the same + as every phone list: bottom right, by the thumb */}
+      {!form && (
+        <button type="button" className="u-fab pp-fab" aria-label="Plan an item" onClick={() => { setForm({}); setSelectedId(null); }}>
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      )}
     </div>
   );
 }
