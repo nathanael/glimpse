@@ -16,10 +16,13 @@ const KIND_LABEL = { symptom: 'Symptom', wellbeing: 'Wellbeing', supplement: 'Su
 const Gear = () => <svg className="u-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>;
 const Plus = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
 
+// A list row's sub line and green tint from today's progress: "3 of 12 rated today"
+const progress = (t, verb, fallback) => (!t || !t.all ? { sub: fallback } : { sub: `${t.n} of ${t.all} ${verb} today`, full: t.n === t.all });
+
 function Row({ row }) {
   return (
     <div className="mg-r">
-      <button type="button" className={`u-row tap mg-l${row.setting ? ' quiet' : ''}`} onClick={row.open}>
+      <button type="button" className={`u-row tap mg-l${row.setting ? ' quiet' : ''}${row.full ? ' on' : ''}`} onClick={row.open}>
         {row.setting ? <Gear /> : <span className="u-dot" style={{ '--c': row.c }} />}
         <span className="u-t"><b>{row.n}</b><small>{row.sub}</small></span>
         {row.count != null && <span className="u-val">{row.count}</span>}
@@ -58,7 +61,7 @@ function CheckinBlocks({ blocks, setBlocks, periods, counts }) {
   );
 }
 
-export default function Manage({ counts, hidden, onRestore, on, onClose, checkin }) {
+export default function Manage({ counts, today = {}, hidden, onRestore, on, onClose, checkin }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   const drag = useDragDismiss(rootRef, onClose);
@@ -74,12 +77,12 @@ export default function Manage({ counts, hidden, onRestore, on, onClose, checkin
     // A setting, not a list: its own quiet row with a gear, set apart above the lists
     ...(checkin ? [{ name: null, rows: [{ n: 'Check-in settings', sub: 'What it asks, morning and evening', setting: true, open: () => setPage('checkin') }] }] : []),
     { name: 'Track', rows: [
-      { n: 'Symptoms', sub: 'Lower is better', count: counts.symptoms, c: '#fb7185', open: on.symptoms, add: on.addSymptom, addLabel: 'Add a symptom' },
-      { n: 'Wellbeing', sub: 'Higher is better', count: counts.wellbeing, c: '#4ade80', open: on.wellbeing, add: on.addWellbeing, addLabel: 'Add wellbeing' },
+      { n: 'Symptoms', ...progress(today.symptoms, 'rated', 'Lower is better'), c: '#fb7185', open: on.symptoms, add: on.addSymptom, addLabel: 'Add a symptom' },
+      { n: 'Wellbeing', ...progress(today.wellbeing, 'rated', 'Higher is better'), c: '#4ade80', open: on.wellbeing, add: on.addWellbeing, addLabel: 'Add wellbeing' },
     ] },
     { name: 'Take & do', rows: [
-      { n: 'Supplements', sub: 'Daily protocol', count: counts.supplements, c: '#8b5cf6', open: on.supplements, add: on.addSupplement, addLabel: 'Add a supplement' },
-      { n: FACTORS_LABEL, sub: 'Things you do', count: counts.habits, c: '#3b82f6', open: on.habits, add: on.addHabit, addLabel: 'Add a habit' },
+      { n: 'Supplements', ...progress(today.supplements, 'taken', 'Daily protocol'), c: '#8b5cf6', open: on.supplements, add: on.addSupplement, addLabel: 'Add a supplement' },
+      { n: FACTORS_LABEL, ...progress(today.habits, 'done', 'Things you do'), c: '#3b82f6', open: on.habits, add: on.addHabit, addLabel: 'Add a habit' },
     ] },
     { name: 'Plan & records', rows: [
       { n: 'Protocol plan', sub: counts.planSub, count: counts.plan, c: '#f59e0b', open: on.plan, add: on.addPlan, addLabel: 'Plan a change' },

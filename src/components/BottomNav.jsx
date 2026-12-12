@@ -38,7 +38,9 @@ export default function BottomNav({
   const activeTab = showInsights ? 'insights' : appMode === 'home' ? 'home' : appMode === 'symptoms' ? 'symptoms' : 'stack';
   // Home has no dock; leaving it the dock rises into place, coming back it drops away.
   const away = appMode === 'home' && !showInsights;
-  const toSimple = activeTab === 'symptoms' ? onCheckIn : activeTab === 'stack' ? onSimpleChecklist : undefined;
+  // Done goes back to the check-in or Pills only when the list was opened from there; else Home
+  const back = activeTab === 'symptoms' ? onCheckIn : activeTab === 'stack' ? onSimpleChecklist : undefined;
+  const toSimple = back || (activeTab === 'symptoms' || activeTab === 'stack' ? onHome : undefined);
 
   return (
     <>
@@ -72,7 +74,7 @@ export default function BottomNav({
             status={dayStatus}
             onHome={onHome}
             onSwitch={toSimple && (() => { setShowQuickActions(false); toSimple(); })}
-            switchLabel={activeTab === 'symptoms' ? 'Done, back to check-in' : 'Done, back to Pills'}
+            switchLabel={!back ? 'Done, back to Home' : activeTab === 'symptoms' ? 'Done, back to check-in' : 'Done, back to Pills'}
             switchKind="done"
           />
         </div>

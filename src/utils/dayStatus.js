@@ -12,14 +12,20 @@ export function protocolDayStatus(stackItems, stackEntries, date) {
   return !due.length || !n ? '' : n === due.length ? 'full' : 'part';
 }
 
-/** Tracking: every symptom rated in every period, some, or none. */
-export function trackingDayStatus(symptoms, entries, timePeriods, date) {
+/** Tracking: ratings saved that day ({ n }) out of every symptom in every period ({ all }). */
+export function trackingDayCount(symptoms, entries, timePeriods, date) {
   const k = getDateKey(date);
   let all = 0, n = 0;
   (timePeriods || []).forEach((p) => queue.listFor(symptoms || [], p.id).forEach((s) => {
     all += 1;
     if (entries?.[queue.entryKey(k, s.id, p.id)]) n += 1;
   }));
+  return { n, all };
+}
+
+/** Tracking: every symptom rated in every period, some, or none. */
+export function trackingDayStatus(symptoms, entries, timePeriods, date) {
+  const { n, all } = trackingDayCount(symptoms, entries, timePeriods, date);
   return !all || !n ? '' : n === all ? 'full' : 'part';
 }
 

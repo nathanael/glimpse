@@ -75,7 +75,7 @@ import ProtocolRows from './components/ProtocolRows';
 import BloodPressure from './components/BloodPressure';
 import SleepNight from './components/SleepNight';
 import { mealKey } from './food/mealKey';
-import { trackingDayStatus, protocolDayStatus } from './utils/dayStatus';
+import { trackingDayStatus, trackingDayCount, protocolDayStatus } from './utils/dayStatus';
 import { lastValue as bpLastValue } from './utils/bloodPressure';
 import { mergeBackupMeals } from './food/mealBackup';
 import Calendar from './components/Calendar';
@@ -303,7 +303,10 @@ function App() {
   // Every mobile screen shares one bottom bar (DayBar): Home on the left, days, and the
   // Simple/Advanced switch on the right. Home and the switch are instant: no animation between
   // a list and its simple screen, so flipping back and forth feels like one page.
-  const openFromHome = (mode) => { setAppMode(mode); setShowInsights(false); };
+  // Where the phone list was opened from: 'checkin' / 'pills' (their pencil) or null (Home, Manage).
+  // The list's Done goes back there, or Home.
+  const [listFrom, setListFrom] = useState(null);
+  const openFromHome = (mode) => { setListFrom(null); setAppMode(mode); setShowInsights(false); };
   const [instantOpen, setInstantOpen] = useState(false);   // the simple screen came from the switch
   const goHome = () => {
     setShowRapidEntry(false);
@@ -315,7 +318,7 @@ function App() {
     setAppMode('home');
   };
   useEffect(() => { if (!showRapidEntry && !showSimpleProtocol) setInstantOpen(false); }, [showRapidEntry, showSimpleProtocol]);
-  const toList = (mode) => { setShowRapidEntry(false); setShowSimpleProtocol(false); setAppMode(mode); setShowInsights(false); };
+  const toList = (mode) => { setListFrom(showRapidEntry ? 'checkin' : showSimpleProtocol ? 'pills' : null); setShowRapidEntry(false); setShowSimpleProtocol(false); setAppMode(mode); setShowInsights(false); };
   useEffect(() => {
     // The simple screens over Home have their own week strip; closing them snaps back to today.
     if (onHome && !showRapidEntry && !showSimpleProtocol && getDateKey(selectedDate) !== getDateKey(new Date())) setSelectedDate(new Date());
@@ -1442,6 +1445,17 @@ function App() {
         const plan = groupItems(protocolPlan.items, planTodayKey);
         const bp = bpTrend(bloodPressure);
         const bpCount = Object.values(bloodPressure || {}).filter((r) => Number.isFinite(r?.sys)).length;
+        // Today's progress on each list row: done out of all, counted like Home and the day dots
+        const now = new Date();
+        const live = liveSymptoms.filter((x) => x.active);
+        const pills = supplementsTaken(liveStackItems, stackEntries, now);
+        const habits = factorsLogged(liveInputItems, inputEntries, now);
+        const today = {
+          symptoms: trackingDayCount(live.filter((x) => !isWellbeing(x)), entries, timePeriods, now),
+          wellbeing: trackingDayCount(live.filter(isWellbeing), entries, timePeriods, now),
+          supplements: { n: pills.taken, all: pills.due },
+          habits: { n: habits.logged, all: habits.total },
+        };
         const hidden = [
           ...symptoms.map((item) => ({ kind: 'symptom', label: isWellbeing(item) ? 'wellbeing' : 'symptom', item })),
           ...stackItems.map((item) => ({ kind: 'supplement', label: 'supplement', item })),
@@ -1463,6 +1477,7 @@ function App() {
               bp: bpCount,
               bpSub: bp ? `Last ${bp.sys}/${bp.dia}` : 'No readings yet',
             }}
+            today={today}
             hidden={hidden}
             onRestore={(m) => bringBackItem(m.kind, m.item)}
             on={{
@@ -1992,8 +2007,8 @@ function App() {
           onEditSymptoms={() => { setAppMode('symptoms'); setShowInsights(false); setSymptomEditMode(true); }}
           onClearSymptoms={clearSymptomDay}
           onRapidEntry={() => { setAppMode('symptoms'); setShowInsights(false); setShowRapidEntry(true); }}
-          onCheckIn={() => { setInstantOpen(true); setShowRapidEntry(true); }}
-          onSimpleChecklist={() => { setInstantOpen(true); setShowSimpleProtocol(true); }}
+          onCheckIn={listFrom === 'checkin' ? () => { setInstantOpen(true); setShowRapidEntry(true); } : undefined}
+          onSimpleChecklist={listFrom === 'pills' ? () => { setInstantOpen(true); setShowSimpleProtocol(true); } : undefined}
           onHome={goHome}
           onSelectDate={selectDate}
           dayStatus={appMode === 'symptoms'
