@@ -1,7 +1,6 @@
-// The one bottom bar every screen shares, always in the same place: Home on the left, the day
-// with ‹ › arrows in the middle (the same picker as Sleep, minified), and the switch on the right
-// (Edit on Pills and Check-in, Done on the lists, ⇄ on Blood pressure). A screen without days or a switch keeps the slots empty, so Home and the
-// switch never move.
+// The bottom bar the day screens share: the day with ‹ › arrows (the same picker as Sleep,
+// minified), and the switch on the right (Edit on Pills and Check-in, ⇄ on Blood pressure).
+// Home and Done left it in v6.93.0: every page has a "‹ Home" back link at the top (NavBar).
 import { getDateKey } from '../utils/helpers';
 import './dayBar.css';
 
@@ -18,11 +17,9 @@ function dayLabel(d) {
 export default function DayBar({
   selectedDate,   // omit for a screen without days (Progress)
   onSelect,       // (date)
-  onHome,
   onSwitch,       // omit where there is nothing to switch to
   switchLabel,    // e.g. 'Advanced tracking'
-  switchKind,     // 'edit': a pencil (Pills, Check-in open their list to edit); 'done': a violet Done
-                  // button (the list goes back); otherwise the ⇄ switch (Blood pressure)
+  switchKind,     // 'edit': a pencil (Pills, Check-in open their list to edit); otherwise the ⇄ switch (Blood pressure)
 }) {
   const day = selectedDate ? startOfDay(selectedDate) : null;
   const isToday = day && day.getTime() >= startOfDay(new Date()).getTime();
@@ -31,9 +28,6 @@ export default function DayBar({
 
   return (
     <div className="db">
-      <button type="button" className="db-ib" aria-label="Home" onClick={onHome}>
-        <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /></svg>
-      </button>
       <div className="db-sl">
         {day && (
           <nav className="db-nav" aria-label="Day">
@@ -50,20 +44,8 @@ export default function DayBar({
           </nav>
         )}
       </div>
-      {switchKind === 'done' && onSwitch ? (
-        <button type="button" className="u-btn primary db-done" aria-label={switchLabel} onClick={onSwitch}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-          Done
-        </button>
-      ) : (
-        <button
-          type="button"
-          className={`db-ib sw${onSwitch ? '' : ' off'}`}
-          aria-label={switchLabel}
-          aria-hidden={onSwitch ? undefined : 'true'}
-          tabIndex={onSwitch ? undefined : -1}
-          onClick={onSwitch}
-        >
+      {onSwitch && (
+        <button type="button" className="db-ib sw" aria-label={switchLabel} onClick={onSwitch}>
           {switchKind === 'edit'
             ? <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>
             : <svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4" /></svg>}

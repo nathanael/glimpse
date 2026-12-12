@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sortedNights, nightSummary, weekBars } from '../utils/sleepNight';
 import { formatMinutes } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
-import { CloseButton, useRiseIn } from './overlay';
+import { useRiseIn } from './overlay';
+import NavBar from './NavBar';
 import './sleepNight.css';
 
 const RING_R = 49, RING_C = 2 * Math.PI * RING_R;
@@ -35,7 +36,7 @@ function Hm({ minutes }) {
   return <>{Math.floor(minutes / 60)}h {String(minutes % 60).padStart(2, '0')}<em>m</em></>;
 }
 
-export default function SleepNight({ days, onClose }) {
+export default function SleepNight({ days, backLabel = 'Home', onClose }) {
   const nights = useMemo(() => sortedNights(days), [days]);
   const [index, setIndex] = useState(() => nights.length - 1);
   const [metric, setMetric] = useState('score');
@@ -107,9 +108,7 @@ export default function SleepNight({ days, onClose }) {
   return (
     <div className="sn" ref={rootRef} role="dialog" aria-label="Sleep">
       <div className="sn-in">
-        <div className="sn-head">
-          <CloseButton label="Close sleep" onClick={onClose} />
-        </div>
+        <NavBar className="clear" back={onClose} backLabel={backLabel} title="Sleep" />
 
         {!night ? (
           <div className="sn-empty">No Garmin nights have synced yet.</div>

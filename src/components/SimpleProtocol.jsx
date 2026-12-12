@@ -24,6 +24,7 @@ import { UNITS } from '../utils/units';
 import './simpleProtocol.css';
 import { CloseButton, useRiseIn, useDragDismiss } from './overlay';
 import DayBar from './DayBar';
+import NavBar from './NavBar';
 import { protocolDayStatus } from '../utils/dayStatus';
 
 const Check = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
@@ -49,6 +50,7 @@ export default function SimpleProtocol({
   onSelectDate,   // (date): the day arrows move the day being checked off
   onFullDetail,   // the switch: the Advanced protocol list
   onHome,
+  backLabel = 'Home',
   onMatchYesterday, // the Match button beside +: check off what was taken the day before, at the same doses
   instant,        // opened by the switch: no rise-in, it just appears
   startAdding,    // open straight on the + sheet (Home's Add > Ad hoc supplement)
@@ -295,13 +297,17 @@ export default function SimpleProtocol({
   return (
     <div className="u-screen sck" ref={rootRef}>
       <div className="sck-in">
-        {hud || (
+        {hud || (onHome && !ask ? (
+          <NavBar back={onHome} backLabel={backLabel} title="Pills">
+            {due.length > 0 && <span className="sck-count">{taken} of {due.length} taken</span>}
+          </NavBar>
+        ) : (
           <div className="u-bar ui-drag" {...dragDismiss}>
             <h2>{ask ? 'Did you take these?' : 'Pills'}</h2>
             <span>{ask ? formatDate(selectedDate) : onHome ? (due.length > 0 && `${taken} of ${due.length} taken`) : <>{formatDate(selectedDate)}{due.length > 0 && ` · ${taken} of ${due.length}`}</>}</span>
             {!onHome && <CloseButton label={ask ? 'Done' : 'Close checklist'} onClick={onClose} />}
           </div>
-        )}
+        ))}
 
         <div className="u-list sck-list">
           {due.length === 0 && extra.length === 0 ? (
@@ -322,7 +328,6 @@ export default function SimpleProtocol({
               selectedDate={selectedDate}
               onSelect={onSelectDate}
               status={(d) => protocolDayStatus(stackItems, stackEntries, d)}
-              onHome={onHome}
               onSwitch={onFullDetail}
               switchLabel="Edit supplements"
               switchKind="edit"

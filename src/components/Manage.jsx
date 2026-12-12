@@ -5,7 +5,8 @@
 // Purely presentational: App passes the counts and owns every handler.
 
 import { useEffect, useRef, useState } from 'react';
-import { CloseButton, useRiseIn, useDragDismiss } from './overlay';
+import { useRiseIn, useDragDismiss } from './overlay';
+import NavBar from './NavBar';
 import { daysUntilPurge } from '../utils/softDelete';
 import { FACTORS_LABEL } from '../utils/labels';
 import { BLOCKS, blocksFor, toggleBlock } from '../utils/checkinBlocks';
@@ -93,15 +94,13 @@ export default function Manage({ counts, today = {}, hidden, onRestore, on, onCl
 
   return (
     <div className="u-screen mg" ref={rootRef} role="dialog" aria-label="Manage">
-      <div className="u-head mg-top" {...drag}>
-        {page !== 'main' && (
-          <button type="button" className="u-icon" aria-label="Back to Manage" onClick={() => setPage('main')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          </button>
-        )}
-        <h1>{page === 'hidden' ? 'Hidden & deleted' : page === 'checkin' ? 'Check-in settings' : 'Manage'}</h1>
-        <CloseButton onClick={onClose} />
-      </div>
+      <NavBar
+        className="mg-top"
+        {...drag}
+        back={page !== 'main' ? () => setPage('main') : onClose}
+        backLabel={page !== 'main' ? 'Manage' : 'Home'}
+        title={page === 'hidden' ? 'Hidden & deleted' : page === 'checkin' ? 'Check-in settings' : 'Manage'}
+      />
 
       {page === 'checkin' ? (
         <CheckinBlocks {...checkin} counts={counts} />

@@ -15,6 +15,7 @@ import { isWellbeing, colorIndex } from '../utils/wellbeing';
 import { timeLabel } from '../utils/timeOfDay';
 import { STRIP_COLOR } from './severityStyle';
 import { CloseButton, useRiseIn } from './overlay';
+import NavBar from './NavBar';
 import { DosePicker, WhenPicker, scheduleText, useFlowViewport, useFocusOnMount } from './AddFlow';
 import './flow.css';
 
@@ -57,7 +58,7 @@ function Sheet({ title, onClose, onSave, children }) {
   );
 }
 
-export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onDelete, setLastAction, onClose }) {
+export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onDelete, setLastAction, backLabel, onClose }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   useFlowViewport(rootRef);
@@ -155,7 +156,11 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
   return (
     <div className={`u-screen fl ${isSupp || isFactor ? '' : 'sym'}`} ref={rootRef} role="dialog" aria-label={item.name}>
       <div className="fl-in">
-        <div className="fl-top"><span className="fl-saves">Saves as you go</span><CloseButton onClick={onClose} /></div>
+        {backLabel ? (
+          <NavBar back={onClose} backLabel={backLabel} title="Edit"><span className="fl-saves">Saves as you go</span></NavBar>
+        ) : (
+          <div className="fl-top"><span className="fl-saves">Saves as you go</span><CloseButton onClick={onClose} /></div>
+        )}
         <div className="fl-body">
           <h1 className="fl-item">{item.name}</h1>
           <p className="fl-sub fl-item-sub">

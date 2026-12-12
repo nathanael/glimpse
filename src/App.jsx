@@ -53,7 +53,7 @@ import { applySymptomPatch } from './utils/symptomHistory';
 import { usualDoses } from './utils/doseSlider';
 import { repeatedEntries } from './utils/dailyFactors';
 import { summaryLines, supplementsTaken, factorsLogged } from './utils/homeSummary';
-import { FACTOR_LABEL } from './utils/labels';
+import { FACTOR_LABEL, FACTORS_LABEL } from './utils/labels';
 import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth } from './utils/homeStats';
 
 // Components
@@ -318,6 +318,17 @@ function App() {
     setAppMode('home');
   };
   useEffect(() => { if (!showRapidEntry && !showSimpleProtocol) setInstantOpen(false); }, [showRapidEntry, showSimpleProtocol]);
+  // Every phone page has a "‹ Home" back link at the top (NavBar). It goes back where the page was
+  // opened from: a list to the check-in / Pills pencil or Manage, else Home; Pills (ad hoc) and
+  // Blood pressure opened from Manage go back to Manage.
+  const backToManage = () => { goHome(); setShowManage(true); };
+  const listBack = listFrom === 'checkin' ? { label: 'Check-in', go: () => { setInstantOpen(true); setShowRapidEntry(true); } }
+    : listFrom === 'pills' ? { label: 'Pills', go: () => { setInstantOpen(true); setShowSimpleProtocol(true); } }
+    : listFrom === 'manage' ? { label: 'Manage', go: backToManage }
+    : { label: 'Home', go: goHome };
+  const [overFromManage, setOverFromManage] = useState(false);
+  useEffect(() => { if (!showSimpleProtocol && !showBloodPressure) setOverFromManage(false); }, [showSimpleProtocol, showBloodPressure]);
+  const overBack = overFromManage ? { label: 'Manage', go: backToManage } : { label: 'Home', go: goHome };
   const toList = (mode) => { setListFrom(showRapidEntry ? 'checkin' : showSimpleProtocol ? 'pills' : null); setShowRapidEntry(false); setShowSimpleProtocol(false); setAppMode(mode); setShowInsights(false); };
   useEffect(() => {
     // The simple screens over Home have their own week strip; closing them snaps back to today.
@@ -1125,6 +1136,8 @@ function App() {
           slotRef={setNavSlot}
           onMore={() => setShowQuickActions(!showQuickActions)}
           moreOn={showQuickActions}
+          onBack={showInsights ? goHome : listBack.go}
+          backLabel={showInsights ? 'Home' : listBack.label}
         />
       )}
 
@@ -1492,13 +1505,13 @@ function App() {
               addWellbeing: done(() => setAddFlow('wellbeing')),
               supplements: list(() => { setProtocolTab('s'); openFromHome('stack'); }),
               addSupplement: done(() => setAddFlow('supplement')),
-              adhoc: done(() => { setPillsAdding(true); setShowSimpleProtocol(true); }),
+              adhoc: done(() => { setOverFromManage(true); setPillsAdding(true); setShowSimpleProtocol(true); }),
               habits: list(() => { setProtocolTab('f'); openFromHome('stack'); }),
               addHabit: done(() => setAddFlow('factor')),
               plan: done(() => { setPlanNew(false); setShowPlan(true); }),
               addPlan: done(() => { setPlanNew(true); setShowPlan(true); }),
-              bp: done(() => setShowBloodPressure('history')),
-              addBp: done(() => setShowBloodPressure('entry')),
+              bp: done(() => { setOverFromManage(true); setShowBloodPressure('history'); }),
+              addBp: done(() => { setOverFromManage(true); setShowBloodPressure('entry'); }),
             }}
             onClose={() => setShowManage(false)}
           />
@@ -1523,6 +1536,7 @@ function App() {
           onEditPlan={editPlanItem}
           onDelete={(item) => softDeleteItem(itemPage.kind, item)}
           setLastAction={setLastAction}
+          backLabel={isDesktop ? undefined : itemPage.kind === 'supplement' ? 'Supplements' : itemPage.kind === 'factor' ? FACTORS_LABEL : symptomView === 'wellbeing' ? 'Wellbeing' : 'Symptoms'}
           onClose={() => setItemPage(null)}
         />
       )}
@@ -1538,7 +1552,8 @@ function App() {
           onSelectDate={selectDate}
           onFullDetail={() => toList('stack')}
           onMatchYesterday={protocolMatchYesterday}
-          onHome={isDesktop ? undefined : goHome}
+          onHome={isDesktop ? undefined : overBack.go}
+          backLabel={overBack.label}
           instant={instantOpen}
           onClose={() => { setShowSimpleProtocol(false); setPillsAdding(false); }}
         />
@@ -1574,7 +1589,8 @@ function App() {
           startOn={showBloodPressure}
           onSave={saveBloodPressure}
           onDelete={deleteBloodPressure}
-          onHome={isDesktop ? undefined : goHome}
+          onHome={isDesktop ? undefined : overBack.go}
+          backLabel={overBack.label}
           onClose={() => setShowBloodPressure(null)}
         />
       )}
@@ -2012,10 +2028,6 @@ function App() {
           onEditSymptoms={() => { setAppMode('symptoms'); setShowInsights(false); setSymptomEditMode(true); }}
           onClearSymptoms={clearSymptomDay}
           onRapidEntry={() => { setAppMode('symptoms'); setShowInsights(false); setShowRapidEntry(true); }}
-          onCheckIn={listFrom === 'checkin' ? () => { setInstantOpen(true); setShowRapidEntry(true); } : undefined}
-          onSimpleChecklist={listFrom === 'pills' ? () => { setInstantOpen(true); setShowSimpleProtocol(true); } : undefined}
-          onHome={goHome}
-          onBackToManage={listFrom === 'manage' ? () => { goHome(); setShowManage(true); } : undefined}
           onSelectDate={selectDate}
           dayStatus={appMode === 'symptoms'
             ? (d) => trackingDayStatus(activeSymptoms, entries, timePeriods, d)

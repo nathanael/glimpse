@@ -5,6 +5,8 @@
 .fl.sym { --u-a1: #e11d48; --u-a2: #fb7185; --u-ac: #fb7185; --u-al: #fda4af; }
 .fl-in { flex: 1; min-height: 0; width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; padding: 12px 20px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 
+.fl-in > .u-nav { margin: -12px -20px 8px; }
+.u-nav .fl-saves { margin: 0 6px 0 0; font-size: 12.5px; white-space: nowrap; }
 .fl-top { display: flex; align-items: center; gap: 14px; flex: none; min-height: 40px; }
 .fl-bars { flex: 1; display: flex; gap: 6px; }
 .fl-bars i { flex: 1; height: 4px; border-radius: 2px; background: #23262b; transition: background .25s; }

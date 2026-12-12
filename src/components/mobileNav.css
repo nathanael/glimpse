@@ -87,3 +87,10 @@
 .mn-top .mn-pen { width: 18px; height: 18px; stroke: var(--u-accent-2); stroke-width: 2.2; }
 .mn-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 600; color: var(--u-accent-l); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mn-top.edit .mn-hmore:not(.on) { background: rgba(255,255,255,.08); }
+
+/* v6.93.0: the lists and Progress use the shared nav bar (ui.css .u-nav) inside the top strip */
+.mn-top.nav, .mn-top.nav.edit { padding: 0; }
+.mn-top.nav .u-nav { background: none; border-bottom: 0; }
+.mn-top.nav .mn-r2 { margin: 0 12px 8px; }
+.mn-top .u-back svg { width: 28px; height: 28px; stroke-width: 2.6; }
+.mn-top.nav.edit h2 { color: var(--u-accent-l); }

@@ -41,6 +41,18 @@
 .u-bar { flex: none; display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 8px 0 16px; background: var(--u-bar); border-bottom: 1px solid var(--u-line); box-sizing: border-box; }
 .u-bar h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* iOS-style nav bar on every phone page: violet "‹ Home" back link left (it names where it goes),
+   page name centered, the page's own actions right. components/NavBar.jsx. */
+.u-nav { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; height: 56px; padding: 0 8px 0 6px; background: var(--u-bar); border-bottom: 1px solid var(--u-line); box-sizing: border-box; color: var(--u-text); font-family: var(--u-font); }
+.u-nav.clear { background: none; border-bottom-color: transparent; }
+.u-nav h2 { margin: 0; max-width: 52vw; font-size: 16px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-nav-l { min-width: 0; display: flex; }
+.u-nav-r { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.u-back { min-width: 0; max-width: 100%; display: inline-flex; align-items: center; height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--u-accent-2); font-family: inherit; font-size: 17px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.u-back span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-back svg { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.u-back:active { opacity: .55; }
+
 /* Big-title header of a menu page (Manage, Add): title left, back/close round buttons */
 .u-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px 0 20px; box-sizing: border-box; }
 .u-head h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }

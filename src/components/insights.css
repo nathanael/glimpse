@@ -111,7 +111,7 @@
 .is-tile b small { font-size: 12px; font-weight: 400; }
 .is-tile .sub { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #9ca3af; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Mobile range controls are pinned just above the dock, by the thumb: step back, timeframe, step forward. A step is a whole window. */
-.is-mfoot { position: fixed; left: 0; right: 0; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 199; display: flex; gap: 8px; max-width: 700px; margin: 0 auto; padding: 12px 12px 6px; background: linear-gradient(to top, #08090a 70%, transparent); }
+.is-mfoot { position: fixed; left: 0; right: 0; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 199; display: flex; gap: 8px; max-width: 700px; margin: 0 auto; padding: 12px 12px 6px; background: linear-gradient(to top, #08090a 70%, transparent); }
 .is:not(.desktop) { padding-bottom: 64px; } /* the last pills scroll clear of the pinned controls */
 .is-mfoot .dn-seg { flex: 1; height: 44px; border-radius: 12px; }
 .is-mfoot .dn-seg button { flex: 1; padding: 0; font-size: 14px; }

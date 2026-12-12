@@ -2,8 +2,8 @@ import './mobileNav.css';
 import QuickActionsMenu from './QuickActionsMenu';
 import DayBar from './DayBar';
 
-// Mobile dock on the Advanced lists and Progress: the list's actions, then the bar every screen
-// shares (Home · days · switch). The switch drops into that list's simple screen.
+// Mobile dock on the Advanced lists and Progress: the list's actions, then the day bar.
+// Going back (to Home, Manage, Pills or the check-in) is the "‹" link in the top bar (Header).
 export default function BottomNav({
   appMode,
   setAppMode,
@@ -22,10 +22,6 @@ export default function BottomNav({
   onEditSymptoms,
   onClearSymptoms,
   onRapidEntry,
-  onCheckIn,          // the simple check-in, from the Tracking list's switch
-  onSimpleChecklist,  // the Pills checklist, from the supplements list's switch
-  onHome,
-  onBackToManage,     // the list was opened from Manage: Done goes back there
   onSelectDate,
   dayStatus,          // (date) => 'full' | 'part' | '' for the list on screen
   onClear,
@@ -39,10 +35,6 @@ export default function BottomNav({
   const activeTab = showInsights ? 'insights' : appMode === 'home' ? 'home' : appMode === 'symptoms' ? 'symptoms' : 'stack';
   // Home has no dock; leaving it the dock rises into place, coming back it drops away.
   const away = appMode === 'home' && !showInsights;
-  // Done goes back to wherever the list was opened from: check-in, Pills, Manage, else Home
-  const isList = activeTab === 'symptoms' || activeTab === 'stack';
-  const back = activeTab === 'symptoms' ? onCheckIn : activeTab === 'stack' ? onSimpleChecklist : undefined;
-  const toSimple = back || (isList ? onBackToManage || onHome : undefined);
 
   return (
     <>
@@ -69,17 +61,16 @@ export default function BottomNav({
             </button>
           </div>
         )}
-        <div className="mn-dock-in">
-          <DayBar
-            selectedDate={activeTab === 'insights' ? undefined : selectedDate}
-            onSelect={onSelectDate}
-            status={dayStatus}
-            onHome={onHome}
-            onSwitch={toSimple && (() => { setShowQuickActions(false); toSimple(); })}
-            switchLabel={!back ? (onBackToManage ? 'Done, back to Manage' : 'Done, back to Home') : activeTab === 'symptoms' ? 'Done, back to check-in' : 'Done, back to Pills'}
-            switchKind="done"
-          />
-        </div>
+        {/* The day bar; Progress has no days (its range bar sits at the bottom instead) */}
+        {activeTab !== 'insights' && (
+          <div className="mn-dock-in">
+            <DayBar
+              selectedDate={selectedDate}
+              onSelect={onSelectDate}
+              status={dayStatus}
+            />
+          </div>
+        )}
       </div>
 
       {showQuickActions && !showSettings && (

@@ -1,11 +1,10 @@
-/* DayBar: Home · ‹ day › · switch, one 48px row. */
+/* DayBar: ‹ day › · switch, one 48px row. */
 .db { flex: none; display: flex; align-items: center; gap: 8px; }
 .db button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .db-ib { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 16px; background: #17191c; color: #cbd5e1; display: grid; place-items: center; }
 .db-ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .db-ib:active { transform: scale(.94); }
 .db-ib.sw { background: #241d42; color: #ddd6fe; box-shadow: inset 0 0 0 1.5px #8b5cf6; }
-.db-ib.off { visibility: hidden; }
 .db-sl { flex: 1; min-width: 0; height: 48px; border-radius: 16px; background: #17191c; overflow: hidden; }
 .db-nav { display: flex; align-items: center; gap: 4px; height: 100%; padding: 4px; box-sizing: border-box; }
 .db-arr { flex: none; width: 52px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: rgba(255,255,255,.08); color: #e5e7eb; display: grid; place-items: center; }
@@ -16,6 +15,3 @@
 .db-date b { font-size: 15px; font-weight: 700; color: #f3f4f6; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .db-date small { font-size: 11px; font-weight: 500; color: #8b93a1; white-space: nowrap; }
 .db-sl:empty { background: none; }
-/* On the edit lists the switch is a Done button back to Pills / Check-in: the primary violet button */
-.db .db-done { flex: none; height: 48px; padding: 0 16px 0 13px; gap: 6px; border-radius: 16px; font-size: 15px; }
-.db .db-done svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; }

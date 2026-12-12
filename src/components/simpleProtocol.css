@@ -5,6 +5,7 @@
 .sck-in { flex: 1; min-height: 0; width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; }
 .sck button { touch-action: manipulation; }
 .u-bar > span { margin-right: 4px; color: var(--u-dim); font-size: 13px; }
+.sck-count { margin-right: 6px; color: var(--u-dim); font-size: 13px; white-space: nowrap; }
 
 /* The dose, big, where the finger can't cover it */
 .sck-hud { flex: none; height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 16px; background: #120f1c; border-bottom: 1px solid rgba(167,139,250,.35); box-sizing: border-box; }

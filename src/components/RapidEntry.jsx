@@ -10,6 +10,7 @@ import { getLastSeverity } from '../utils/listHelpers';
 import * as queue from '../voice/checkinQueue';
 import { isWellbeing, colorIndex, WELLBEING_LABELS } from '../utils/wellbeing';
 import DayBar from './DayBar';
+import NavBar from './NavBar';
 import { trackingDayStatus } from '../utils/dayStatus';
 import { factorKey, isAnswered, isYes, isNo, countOf, noEntry, yesEntry, dailyFactors, factorPeriodId, amountLabel } from '../utils/dailyFactors';
 import { isScheduledForDate } from '../utils/helpers';
@@ -47,6 +48,7 @@ export default function RapidEntry({
   onSelectDate,  // (date): the day chips move the day being logged
   onAdvanced,    // the switch: the Advanced Tracking list
   onHome,
+  backLabel = 'Home',
   instant,       // opened by the switch: no rise-in, it just appears
   onClose,
 }) {
@@ -115,7 +117,6 @@ export default function RapidEntry({
         selectedDate={selectedDate}
         onSelect={onSelectDate}
         status={(d) => trackingDayStatus(symptoms, entries, timePeriods, d)}
-        onHome={onHome}
         onSwitch={onAdvanced}
         switchLabel="Edit symptoms"
         switchKind="edit"
@@ -330,17 +331,21 @@ export default function RapidEntry({
     [current?.id, period, dateKey, entries]
   );
 
-  const header = (
+  const periodSeg = timePeriods.length > 1 && (
+    <div className="u-seg re-seg">
+      {timePeriods.map((p) => (
+        <button key={p.id} className={p.id === period ? 'on' : ''} onClick={() => switchPeriod(p.id)}>{p.label}</button>
+      ))}
+    </div>
+  );
+  // Phone: "‹ Home" nav bar (NavBar); desktop keeps its title + close
+  const header = onHome ? (
+    <NavBar className="re-bar" back={onHome} backLabel={backLabel} title="Check-in">{periodSeg}</NavBar>
+  ) : (
     <div className="u-bar re-bar ui-drag" {...dragDismiss}>
       <h2>Rapid entry</h2>
-      {timePeriods.length > 1 && (
-        <div className="u-seg re-seg">
-          {timePeriods.map((p) => (
-            <button key={p.id} className={p.id === period ? 'on' : ''} onClick={() => switchPeriod(p.id)}>{p.label}</button>
-          ))}
-        </div>
-      )}
-      {!onHome && <CloseButton label="Close rapid entry" onClick={onClose} />}
+      {periodSeg}
+      <CloseButton label="Close rapid entry" onClick={onClose} />
     </div>
   );
 

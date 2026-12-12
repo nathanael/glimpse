@@ -3,6 +3,9 @@
 .bp { z-index: 260; --u-a1: #e11d48; --u-a2: #fb7185; background: radial-gradient(120% 55% at 85% 0%, #4c1d3a 0%, #1d1220 50%, #0b0b0e 100%) #0b0b0e; }
 .bp-in { flex: 1; min-height: 0; width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 
+.bp-in > .u-nav { margin: 0 -14px; }
+.bp-head.phone { padding: 4px 0 12px 8px; }
+.bp-head.phone > div { padding-top: 0; }
 .bp-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 14px 0 10px 8px; }
 .bp-head > div { flex: 1; min-width: 0; padding-top: 30px; }
 .bp-head h2 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
