@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { formatDate, updateApp } from '../utils/helpers';
 import { solar } from './solarIcons';
 import { APP_VERSION } from '../version';
@@ -60,7 +61,9 @@ export default function QuickActionsMenu({
     </button>
   );
 
-  return (
+  // Portalled to <body>: iOS paints fixed layers inside the app's scroll container in DOM order,
+  // so Progress's pinned W/M/3M/6M bar covered the sheet whatever its z-index.
+  return createPortal(
     <>
       <div className="mn-dim" onClick={onClose} />
       <div className="mn-sheet" role="menu">
@@ -76,6 +79,7 @@ export default function QuickActionsMenu({
         {tab === 'protocol' && <Item icon="list" label="Edit protocol" onClick={onEditProtocol} />}
         {onOpenPlan && <Item icon="plan" label="Protocol plan" hint={planHint} onClick={onOpenPlan} />}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
