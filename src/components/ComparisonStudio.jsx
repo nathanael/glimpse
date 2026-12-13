@@ -23,6 +23,7 @@ import { useGarminSleep } from '../hooks/useGarminSleep';
 import { METRICS as SLEEP_METRICS } from '../utils/sleepMetrics';
 import { SLEEP_ENABLED } from '../utils/constants';
 import { flarePeriods } from '../utils/flareCheck';
+import { getGarminStepsCached } from '../utils/garminSteps';
 import './desktopNav.css';
 import './insights.css';
 
@@ -33,6 +34,10 @@ const SLEEP_STYLES = [{ color: '#22d3ee' }, { color: '#06b6d4' }, { color: '#0ea
 
 const HEALTH_SCORE_COLOR = '#86efac';
 const FLARE_COLOR = '#f59e0b'; // the Home "Currently flaring" amber
+// Phone overlays from Garmin: sleep score as a line, daily steps as soft bars along the bottom
+const OVERLAY_SLEEP_COLOR = '#22d3ee';
+const OVERLAY_STEPS_COLOR = '#c4b5fd';
+const STEPS_BAND = 0.22; // steps bars use the bottom 22% of the plot, on their own scale
 const dayDiff = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
 const MARKER_COLOR = '#a78bfa'; // protocol changes share the supplements' hue: a marker, not a warning
 const EVENT_COLOR = '#fbbf24'; // one-off days (alcohol, a food) read apart from protocol changes
@@ -115,6 +120,26 @@ export default function ComparisonStudio({
   useEffect(() => {
     try { localStorage.setItem('comparisonStudioFlares', showFlares ? 'on' : 'off'); } catch { /* private mode */ }
   }, [showFlares]);
+  // Phone: Sleep and Steps tiles turn their Garmin overlay on and off, the same way the Flares tile does
+  const [showSleepOverlay, setShowSleepOverlay] = useState(() => {
+    try { return localStorage.getItem('comparisonStudioSleep') === 'on'; } catch { return false; }
+  });
+  const [showStepsOverlay, setShowStepsOverlay] = useState(() => {
+    try { return localStorage.getItem('comparisonStudioSteps') === 'on'; } catch { return false; }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('comparisonStudioSleep', showSleepOverlay ? 'on' : 'off');
+      localStorage.setItem('comparisonStudioSteps', showStepsOverlay ? 'on' : 'off');
+    } catch { /* private mode */ }
+  }, [showSleepOverlay, showStepsOverlay]);
+  const [stepsDays, setStepsDays] = useState([]);
+  useEffect(() => {
+    if (isDesktop || !user) return undefined;
+    let live = true;
+    getGarminStepsCached().then((rows) => { if (live) setStepsDays(rows); });
+    return () => { live = false; };
+  }, [isDesktop, user]);
   const svgRef = useRef(null);
   // Health score shows when user toggles it on, or when no other series are selected
   const hasAnySeries = selectedSupplements.length > 0 || selectedSymptoms.length > 0 || selectedSleepMetrics.length > 0;
@@ -385,10 +410,29 @@ export default function ComparisonStudio({
     return v !== null && v !== undefined ? Math.round(v) : null;
   }, [touchX, hsInspectValues]);
 
-  // Dynamic Y-axis range for health score (rounded to nearest 10)
+  // Phone overlays: the night's sleep score (Garmin dates a night by the morning it ends) and the day's steps
+  const overlaySleepRaw = useMemo(
+    () => (isDesktop ? null : getSleepDailySeries(sleepDays, 'sleepScore', dates)),
+    [isDesktop, sleepDays, dates]
+  );
+  const overlayStepsRaw = useMemo(() => {
+    if (isDesktop) return null;
+    const byDate = new Map(stepsDays.map((d) => [d.date, d.steps]));
+    return dates.map((d) => (byDate.has(d) && byDate.get(d) > 0 ? byDate.get(d) : null));
+  }, [isDesktop, stepsDays, dates]);
+  const hasSleepData = !!overlaySleepRaw && sleepDays.length > 0;
+  const hasStepsData = !!overlayStepsRaw && stepsDays.length > 0;
+  const sleepOverlayOn = hasSleepData && showSleepOverlay;
+  const stepsOverlayOn = hasStepsData && showStepsOverlay;
+  const overlaySleepLine = useMemo(
+    () => (sleepOverlayOn ? interpolateSmallGaps(overlaySleepRaw) : null),
+    [sleepOverlayOn, overlaySleepRaw]
+  );
+
+  // Dynamic Y-axis range for health score (rounded to nearest 10). The sleep score (also 0-100) shares it when shown.
   const hsYRange = useMemo(() => {
     if (!healthScoreTransformed) return null;
-    const valid = healthScoreTransformed.values.filter(v => v !== null);
+    const valid = [...healthScoreTransformed.values, ...(overlaySleepLine || [])].filter(v => v !== null && v !== undefined);
     if (valid.length === 0) return { min: 0, max: 100 };
     const dataMin = Math.min(...valid);
     const dataMax = Math.max(...valid);
@@ -396,7 +440,7 @@ export default function ComparisonStudio({
     const yMax = Math.ceil(dataMax / 10) * 10;
     // Ensure at least 10% range so the chart isn't a flat line
     return { min: yMin, max: Math.max(yMax, yMin + 10) };
-  }, [healthScoreTransformed]);
+  }, [healthScoreTransformed, overlaySleepLine]);
 
   // ── Level segments & insight data ──
 
@@ -621,6 +665,36 @@ export default function ComparisonStudio({
       y: val !== null ? padTop + chartH - ((val - yMin) / range) * chartH : null,
     }));
   }, [healthScoreTransformed, hsYRange, padLeft, chartW, chartH, padTop, dates.length]);
+
+  // Sleep overlay: on the health score's scale when that line shows, else on its own range (rounded to tens)
+  const overlaySleepPoints = useMemo(() => {
+    if (!overlaySleepLine) return null;
+    let range = healthScorePoints ? hsYRange : null;
+    if (!range) {
+      const valid = overlaySleepLine.filter(v => v !== null && v !== undefined);
+      if (valid.length === 0) return null;
+      const lo = Math.floor(Math.min(...valid) / 10) * 10;
+      range = { min: lo, max: Math.max(Math.ceil(Math.max(...valid) / 10) * 10, lo + 10) };
+    }
+    return overlaySleepLine.map((val, i) => ({
+      x: padLeft + (i / Math.max(1, dates.length - 1)) * chartW,
+      y: val !== null && val !== undefined ? padTop + chartH - ((val - range.min) / (range.max - range.min)) * chartH : null,
+    }));
+  }, [overlaySleepLine, healthScorePoints, hsYRange, padLeft, chartW, chartH, padTop, dates.length]);
+
+  // Steps overlay: one bar a day, tallest day in the window = the full band
+  const overlayStepBars = useMemo(() => {
+    if (!stepsOverlayOn) return null;
+    const max = Math.max(0, ...overlayStepsRaw.filter(v => v !== null));
+    if (max <= 0) return null;
+    const step = chartW / Math.max(1, dates.length - 1);
+    const w = Math.max(1.5 * s, Math.min(step * 0.62, 12 * s));
+    return overlayStepsRaw.map((v, i) => {
+      if (v === null) return null;
+      const h = (v / max) * chartH * STEPS_BAND;
+      return { i, x: padLeft + i * step - w / 2, y: padTop + chartH - h, w, h };
+    }).filter(Boolean);
+  }, [stepsOverlayOn, overlayStepsRaw, chartW, chartH, padLeft, padTop, dates.length, s]);
 
   const interval = getXLabelInterval(timeframe);
   const xLabels = useMemo(() => {
@@ -927,6 +1001,12 @@ export default function ComparisonStudio({
         })
       )}
 
+      {/* Steps overlay (phone): soft bars along the bottom, the scrubbed day a little brighter */}
+      {overlayStepBars && overlayStepBars.map((b) => (
+        <rect key={`steps-${b.i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx={Math.min(2.5 * s, b.w / 2)}
+          fill={OVERLAY_STEPS_COLOR} opacity={touchX === b.i ? 0.55 : 0.28} />
+      ))}
+
       {/* Axis lines — left and bottom edges (desktop only) */}
       {isDesktop && <>
         <line x1={padLeft} y1={padTop} x2={padLeft} y2={padTop + chartH} stroke="rgba(255,255,255,0.12)" strokeWidth={0.5 * s} />
@@ -1053,6 +1133,11 @@ export default function ComparisonStudio({
           ))}
         </g>
       ))}
+
+      {/* Sleep score overlay (phone): dashed, like every line that isn't the primary */}
+      {overlaySleepPoints && (
+        <path d={buildPath(overlaySleepPoints)} fill="none" stroke={OVERLAY_SLEEP_COLOR} strokeLinecap="round" strokeLinejoin="round" {...lineProps(false)} />
+      )}
 
       {/* Health Score line */}
       {healthScorePoints && (
@@ -1344,8 +1429,32 @@ export default function ComparisonStudio({
         : <><b>{windowFlares.length}</b><span className="sub">{flareDaysInWindow} {flareDaysInWindow === 1 ? 'day' : 'days'}</span></>}
     </button>
   );
-  const readoutTiles = legendItems.items.length > 0 && (
-    <div className="is-tiles">
+  // Sleep and Steps (Garmin): the window's average, or the scrubbed day's value with the average under it.
+  // Tapping one shows or hides its overlay, like the Flares tile.
+  const windowAvg = (vals) => {
+    const v = (vals || []).filter(x => x !== null && x !== undefined);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const fmtSteps = (v) => (v === null || v === undefined ? '--' : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
+  const overlayTile = (key, name, color, on, toggle, vals, fmt) => {
+    const avg = windowAvg(vals);
+    const day = scrubDate ? vals[touchX] : null;
+    return (
+      <button key={key} className={`is-tile toggle${on ? ' on' : ''}`} style={{ '--c': color }}
+        aria-pressed={on} onClick={() => { toggle(v => !v); haptic('light'); }}>
+        <span className="name">{name}</span>
+        <b>{fmt(scrubDate ? day : avg)}</b>
+        <span className="sub">{scrubDate ? `avg ${fmt(avg)}` : on ? 'average' : 'tap to show'}</span>
+      </button>
+    );
+  };
+  const sleepTile = hasSleepData && overlayTile('sleep', 'Sleep', OVERLAY_SLEEP_COLOR, sleepOverlayOn, setShowSleepOverlay,
+    overlaySleepRaw, (v) => (v === null || v === undefined ? '--' : String(Math.round(v))));
+  const stepsTile = hasStepsData && overlayTile('steps', 'Steps', OVERLAY_STEPS_COLOR, stepsOverlayOn, setShowStepsOverlay,
+    overlayStepsRaw, fmtSteps);
+  const tileCount = legendItems.items.length + (sleepTile ? 1 : 0) + (stepsTile ? 1 : 0) + (flareTile ? 1 : 0);
+  const readoutTiles = tileCount > 0 && (
+    <div className={`is-tiles${tileCount >= 4 ? ' dense' : ''}`}>
       {legendItems.items.map((it) => {
         const fixed = it.unit === '/5';
         const avgVal = averageItems.items.find(a => a.id === it.id)?.val ?? null;
@@ -1359,12 +1468,14 @@ export default function ComparisonStudio({
         else sub = 'average';
         return (
           <button key={it.id} className={`is-tile${it.id === primarySeriesId ? ' on' : ''}`} style={{ '--c': it.color }} onClick={() => makePrimary(it.id)}>
-            <span className="name">{it.name}</span>
+            <span className="name">{isHs && tileCount >= 4 ? 'Health' : it.name}</span>
             <b>{val}{val !== '--' && tileUnit(it.unit) && <small>{tileUnit(it.unit)}</small>}</b>
             <span className="sub">{sub}</span>
           </button>
         );
       })}
+      {sleepTile}
+      {stepsTile}
       {flareTile}
     </div>
   );

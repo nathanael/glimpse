@@ -123,3 +123,10 @@
 .is-mdate .is-flaring { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 8px; background: rgba(245,158,11,.12); color: #fcd34d; font-size: 12.5px; font-weight: 600; }
 .is-mdate .is-flaring i { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
 .is-tile.flares:not(.on) b { color: #9ca3af; }
+/* Sleep and Steps tiles (phone): tap to show the Garmin overlay; dim until then, like Flares */
+.is-tile.toggle:not(.on) b { color: #9ca3af; }
+.is-tile.toggle:not(.on) { border-style: dashed; }
+/* Four or more tiles sit in one row of four */
+.is-tiles.dense { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.is-tiles.dense .is-tile { padding: 9px 9px; }
+.is-tiles.dense .is-tile b { font-size: 21px; }
