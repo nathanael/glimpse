@@ -28,7 +28,7 @@ const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeri
 // usual as a dashed line, and flare days in red that is strongest just under the line and fades
 // into the violet further down.
 function HealthChart({ values, flares, usual, onClick }) {
-  const id = useId();
+  const id = `hc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const c = snapshotChart(values, flares, usual);
   const first = new Date(); first.setDate(first.getDate() - (values.length - 1));
   return (
