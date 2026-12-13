@@ -429,10 +429,10 @@ export default function ComparisonStudio({
     [sleepOverlayOn, overlaySleepRaw]
   );
 
-  // Dynamic Y-axis range for health score (rounded to nearest 10). The sleep score (also 0-100) shares it when shown.
+  // Dynamic Y-axis range for health score (rounded to nearest 10)
   const hsYRange = useMemo(() => {
     if (!healthScoreTransformed) return null;
-    const valid = [...healthScoreTransformed.values, ...(overlaySleepLine || [])].filter(v => v !== null && v !== undefined);
+    const valid = healthScoreTransformed.values.filter(v => v !== null);
     if (valid.length === 0) return { min: 0, max: 100 };
     const dataMin = Math.min(...valid);
     const dataMax = Math.max(...valid);
@@ -440,7 +440,7 @@ export default function ComparisonStudio({
     const yMax = Math.ceil(dataMax / 10) * 10;
     // Ensure at least 10% range so the chart isn't a flat line
     return { min: yMin, max: Math.max(yMax, yMin + 10) };
-  }, [healthScoreTransformed, overlaySleepLine]);
+  }, [healthScoreTransformed]);
 
   // ── Level segments & insight data ──
 
@@ -666,21 +666,20 @@ export default function ComparisonStudio({
     }));
   }, [healthScoreTransformed, hsYRange, padLeft, chartW, chartH, padTop, dates.length]);
 
-  // Sleep overlay: on the health score's scale when that line shows, else on its own range (rounded to tens)
+  // Sleep overlay: always on its own scale, its lowest night near the bottom and its best near the top, so turning it
+  // on never changes the health line (Nate: each series should span its own min to max)
   const overlaySleepPoints = useMemo(() => {
     if (!overlaySleepLine) return null;
-    let range = healthScorePoints ? hsYRange : null;
-    if (!range) {
-      const valid = overlaySleepLine.filter(v => v !== null && v !== undefined);
-      if (valid.length === 0) return null;
-      const lo = Math.floor(Math.min(...valid) / 10) * 10;
-      range = { min: lo, max: Math.max(Math.ceil(Math.max(...valid) / 10) * 10, lo + 10) };
-    }
+    const valid = overlaySleepLine.filter(v => v !== null && v !== undefined);
+    if (valid.length === 0) return null;
+    const lo = Math.min(...valid), hi = Math.max(...valid);
+    const pad = Math.max(1, (hi - lo) * 0.04);
+    const range = { min: lo - pad, max: hi + pad };
     return overlaySleepLine.map((val, i) => ({
       x: padLeft + (i / Math.max(1, dates.length - 1)) * chartW,
       y: val !== null && val !== undefined ? padTop + chartH - ((val - range.min) / (range.max - range.min)) * chartH : null,
     }));
-  }, [overlaySleepLine, healthScorePoints, hsYRange, padLeft, chartW, chartH, padTop, dates.length]);
+  }, [overlaySleepLine, padLeft, chartW, chartH, padTop, dates.length]);
 
   // Steps overlay: one bar a day, tallest day in the window = the full band
   const overlayStepBars = useMemo(() => {
@@ -1002,7 +1001,7 @@ export default function ComparisonStudio({
       )}
 
       {/* Sleep score overlay (phone): a cyan area fading downward with a thin solid edge, so it reads apart from
-          the symptom lines and its height compares directly with the health line */}
+          the symptom lines; it spans its own range, separate from the health line */}
       {overlaySleepPoints && (() => {
         const base = padTop + chartH;
         const runs = [];
