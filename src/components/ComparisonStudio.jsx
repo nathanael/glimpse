@@ -391,12 +391,27 @@ export default function ComparisonStudio({
     [sleepDailySeries, dates, windowSize]
   );
 
+  // Phone: health score, sleep and steps are drawn as a rolling average that widens as you zoom out (raw at W,
+  // 3 days at M, 7 at 3M, 21 at 6M), so 6 months shows the trend rather than day-to-day noise. The average reaches
+  // past the window's edges for its days, so the ends don't flatten. Scrub readouts still show the day's own value.
+  const trendWin = isDesktop ? 1 : ({ 7: 1, 30: 3, 90: 7, 180: 21 }[timeframe] || 1);
+  const trendHalf = Math.floor(trendWin / 2);
+  const trendDates = useMemo(() => (trendHalf === 0 ? dates : [
+    ...Array.from({ length: trendHalf }, (_, i) => addDays(dates[0], i - trendHalf)),
+    ...dates,
+    ...Array.from({ length: trendHalf }, (_, i) => addDays(dates[dates.length - 1], i + 1)),
+  ]), [dates, trendHalf]);
+  const trendOf = useCallback((rawOverTrendDates) => {
+    const filled = interpolateSmallGaps(rawOverTrendDates);
+    if (trendHalf === 0) return filled;
+    return smooth(filled, trendWin).slice(trendHalf, trendHalf + dates.length);
+  }, [trendHalf, trendWin, dates.length]);
+
   const healthScoreTransformed = useMemo(() => {
     if (!healthScoreVisible) return null;
-    const raw = getHealthScoreSeries(symptoms, entries, dates, trackingMode);
-    const filled = interpolateSmallGaps(raw);
-    return { values: filled, dates: [...dates], labels: [...dates] };
-  }, [healthScoreVisible, symptoms, entries, dates, trackingMode]);
+    const values = trendOf(getHealthScoreSeries(symptoms, entries, trendDates, trackingMode));
+    return { values, dates: [...dates], labels: [...dates] };
+  }, [healthScoreVisible, symptoms, entries, dates, trendDates, trendOf, trackingMode]);
 
   // Raw (unsmoothed) health score values for touch-inspect — actual day's score
   const hsInspectValues = useMemo(() => {
@@ -425,9 +440,17 @@ export default function ComparisonStudio({
   const sleepOverlayOn = hasSleepData && showSleepOverlay;
   const stepsOverlayOn = hasStepsData && showStepsOverlay;
   const overlaySleepLine = useMemo(
-    () => (sleepOverlayOn ? interpolateSmallGaps(overlaySleepRaw) : null),
-    [sleepOverlayOn, overlaySleepRaw]
+    () => (sleepOverlayOn ? trendOf(getSleepDailySeries(sleepDays, 'sleepScore', trendDates)) : null),
+    [sleepOverlayOn, sleepDays, trendDates, trendOf]
   );
+  // Steps bars follow the same rolling average (a plain day's steps at W)
+  const overlayStepsTrend = useMemo(() => {
+    if (!stepsOverlayOn) return null;
+    const byDate = new Map(stepsDays.map((d) => [d.date, d.steps]));
+    const raw = trendDates.map((d) => (byDate.has(d) && byDate.get(d) > 0 ? byDate.get(d) : null));
+    if (trendHalf === 0) return raw;
+    return smooth(raw, trendWin).slice(trendHalf, trendHalf + dates.length);
+  }, [stepsOverlayOn, stepsDays, trendDates, trendHalf, trendWin, dates.length]);
 
   // Dynamic Y-axis range for health score (rounded to nearest 10)
   const hsYRange = useMemo(() => {
@@ -683,17 +706,17 @@ export default function ComparisonStudio({
 
   // Steps overlay: one bar a day, tallest day in the window = the full band
   const overlayStepBars = useMemo(() => {
-    if (!stepsOverlayOn) return null;
-    const max = Math.max(0, ...overlayStepsRaw.filter(v => v !== null));
+    if (!overlayStepsTrend) return null;
+    const max = Math.max(0, ...overlayStepsTrend.filter(v => v !== null));
     if (max <= 0) return null;
     const step = chartW / Math.max(1, dates.length - 1);
     const w = Math.max(1.5 * s, Math.min(step * 0.62, 12 * s));
-    return overlayStepsRaw.map((v, i) => {
-      if (v === null) return null;
+    return overlayStepsTrend.map((v, i) => {
+      if (v === null || !overlayStepsRaw[i]) return null;
       const h = (v / max) * chartH * STEPS_BAND;
       return { i, x: padLeft + i * step - w / 2, y: padTop + chartH - h, w, h };
     }).filter(Boolean);
-  }, [stepsOverlayOn, overlayStepsRaw, chartW, chartH, padLeft, padTop, dates.length, s]);
+  }, [overlayStepsTrend, overlayStepsRaw, chartW, chartH, padLeft, padTop, dates.length, s]);
 
   const interval = getXLabelInterval(timeframe);
   const xLabels = useMemo(() => {
@@ -838,7 +861,8 @@ export default function ComparisonStudio({
       }
     });
     if (healthScoreVisible && healthScoreTransformed) {
-      const vals = healthScoreTransformed.values.filter(v => v !== null);
+      // The window's own logged days (the drawn line is a rolling average that reaches past the window's edges)
+      const vals = interpolateSmallGaps(hsInspectValues || []).filter(v => v !== null && v !== undefined);
       const hsAvg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
       items.push({
         id: '__healthScore__',
@@ -849,7 +873,7 @@ export default function ComparisonStudio({
       });
     }
     return { dateLabel: 'Average', items, x: null };
-  }, [suppTransformedSeries, suppItems, selectedSupplements, symptomTransformed, symptoms, selectedSymptoms, selectedSleepMetrics, sleepTransformed, healthScoreVisible, healthScoreTransformed]);
+  }, [suppTransformedSeries, suppItems, selectedSupplements, symptomTransformed, symptoms, selectedSymptoms, selectedSleepMetrics, sleepTransformed, healthScoreVisible, healthScoreTransformed, hsInspectValues]);
   const legendItems = crosshairData || averageItems;
 
   // Max offset: based on earliest data point across selected symptoms/supplement/health score
