@@ -1449,6 +1449,8 @@ function App() {
           onAdvanced={() => toList('symptoms')}
           onHome={isDesktop ? undefined : goHome}
           instant={instantOpen}
+          dailyNotes={dailyNotes}
+          onFlareAnswer={addDayNote}
           onClose={() => setShowRapidEntry(false)}
         />
       )}

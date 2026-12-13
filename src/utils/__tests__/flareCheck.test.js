@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flarePrompt, unusualToday, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED, flarePeriods } from '../flareCheck';
+import { flarePrompt, unusualToday, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED, flarePeriods, checkinFlareAsk, stillFlaringLine } from '../flareCheck';
 import { getDateKey } from '../helpers';
 
 const today = new Date(2026, 10, 22);
@@ -108,5 +108,43 @@ describe('flare periods', () => {
   it('a "not a flare" on the start day still leaves a one-day flare', () => {
     expect(flarePeriods({ '2026-12-01': 'Flare check: in a flare (x).\nFlare check: not a flare (y).' }, t))
       .toEqual([{ start: '2026-12-01', end: '2026-12-01', ongoing: false }]);
+  });
+});
+
+describe('flare question at check-in', () => {
+  const list = [
+    { id: 'mood', name: 'Mood', active: true, kind: 'wellbeing' },
+    { id: 'dep', name: 'Depression', active: true },
+    { id: 'irr', name: 'Irritability', active: true },
+  ];
+  const base = () => {
+    const e = {};
+    for (let n = -30; n < 0; n++) { e[`${day(n)}-mood-morning`] = { severity: 3 }; e[`${day(n)}-dep-morning`] = { severity: 0 }; e[`${day(n)}-irr-morning`] = { severity: 0 }; }
+    return e;
+  };
+  it('asks on low mood or high depression alone', () => {
+    const e = base();
+    e[`${day(0)}-mood-morning`] = { severity: 1 };
+    expect(flarePrompt(list, e, today)).toMatchObject({ due: true, signals: ['low mood'] });
+    const d = base();
+    d[`${day(0)}-dep-morning`] = { severity: 3 };
+    expect(flarePrompt(list, d, today)).toMatchObject({ due: true, signals: ['high depression'] });
+    const i = base();
+    i[`${day(0)}-irr-morning`] = { severity: 4 };
+    expect(flarePrompt(list, i, today).due).toBe(false);
+  });
+  it('asks "Still flaring?" at every check-in while a flare is on, from the day it started', () => {
+    const notes = { [day(-2)]: { text: flareNoteLine({ flare: true, up: [] }) }, [day(-1)]: { text: stillFlaringLine([]) } };
+    expect(checkinFlareAsk(list, base(), notes, today, today)).toMatchObject({ kind: 'still', since: day(-2) });
+    expect(currentFlare({ ...notes, [day(0)]: { text: stillFlaringLine([{ name: 'Irritability' }]) } }, today)).toBeTruthy();
+    expect(stillFlaringLine([{ name: 'Mood', kind: 'wellbeing' }])).toBe('Flare check: still in a flare (unusual for me: low mood).');
+    // a past day's check-in doesn't ask about today's flare; nothing due, nothing asked
+    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    expect(checkinFlareAsk(list, base(), notes, yesterday, today)).toBeNull();
+    // not flaring: asks only when due, even if the day already has an answer
+    const e = base();
+    e[`${day(0)}-mood-evening`] = { severity: 0 };
+    expect(checkinFlareAsk(list, e, { [day(0)]: { text: flareNoteLine({ flare: false, up: [] }) } }, today, today)).toMatchObject({ kind: 'ask', due: true });
+    expect(checkinFlareAsk(list, base(), {}, today, today)).toBeNull();
   });
 });

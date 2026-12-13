@@ -18,8 +18,11 @@ import { blocksFor, asksSupplements } from '../utils/checkinBlocks';
 import SimpleProtocol from './SimpleProtocol';
 import { FACTORS_LABEL } from '../utils/labels';
 import { subtext } from '../utils/itemNotes';
+import { checkinFlareAsk, flareNoteLine, stillFlaringLine, FLARE_ENDED } from '../utils/flareCheck';
+import FlareCheck from './FlareCheck';
 
 const ASKED_Y_KEY = 'symptomTracker_askedYesterdayPills';
+const FLARE_ASKED_KEY = 'symptomTracker_flareAskedCheckin'; // `${dateKey}-${period}`: Start over doesn't ask again
 // The section title screen: fade in, hold the title about a second, fade out. The next part
 // swaps in underneath once the screen is fully up.
 const SEC_IN_MS = 280;
@@ -50,6 +53,8 @@ export default function RapidEntry({
   onHome,
   backLabel = 'Home',
   instant,       // opened by the switch: no rise-in, it just appears
+  dailyNotes,    // for the flare question at the end: "Still flaring?" while a flare is on
+  onFlareAnswer, // (line) => void: the flare answer, added to the check-in day's note
   onClose,
 }) {
   const dateKey = getDateKey(selectedDate);
@@ -172,7 +177,49 @@ export default function RapidEntry({
     setDone(true);
   };
 
+  // The flare question comes first when the last item is logged, once per check-in (AM and PM each):
+  // "Still flaring?" while a flare is on, else "Would you call this a flare?" when it's due.
+  // Checked a render later, so the rating that just finished the check-in counts.
+  const [flarePending, setFlarePending] = useState(false);
+  const [flareAsk, setFlareAsk] = useState(null);
+  useEffect(() => {
+    if (!flarePending) return;
+    setFlarePending(false);
+    const slot = `${dateKey}-${period}`;
+    let asked = null;
+    try { asked = localStorage.getItem(FLARE_ASKED_KEY); } catch { /* private mode */ }
+    const ask = asked !== slot && checkinFlareAsk(symptoms, entries, dailyNotes, selectedDate);
+    if (!ask) { finishNow(); return; }
+    try { localStorage.setItem(FLARE_ASKED_KEY, slot); } catch { /* private mode */ }
+    setFlareAsk(ask);
+  }, [flarePending]); // eslint-disable-line react-hooks/exhaustive-deps
+  const answerFlare = (ans) => {
+    if (ans) {
+      const line = ans.ended ? FLARE_ENDED : ans.still ? stillFlaringLine(flareAsk.up) : flareNoteLine({ flare: ans.flare, up: flareAsk.up, causes: ans.causes });
+      onFlareAnswer(line);
+      setCopyToastMessage(ans.ended ? 'Flare ended' : "Saved to the day's note");
+      setTimeout(() => setCopyToastMessage(''), 2250);
+    }
+    setFlareAsk(null);
+    finishNow();
+  };
+  const flareCard = flareAsk && (
+    <FlareCheck
+      key={`${dateKey}-${period}`}
+      still={flareAsk.kind === 'still' ? flareAsk.since : null}
+      up={flareAsk.up}
+      signals={flareAsk.signals || []}
+      isToday={dateKey === getDateKey(new Date())}
+      onAnswer={answerFlare}
+      onDismiss={() => answerFlare(null)}
+    />
+  );
+
   const finish = () => {
+    if (onFlareAnswer) return setFlarePending(true);
+    return finishNow();
+  };
+  const finishNow = () => {
     if (otherIncomplete) return wrapUp(true);
     confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     setCopyToastMessage('✓ All logged!');
@@ -352,7 +399,7 @@ export default function RapidEntry({
   if (askDays?.length) {
     return (
       <>
-      {secScreen}
+      {secScreen}{flareCard}
       <SimpleProtocol
         key={askDays[0]}
         ask
@@ -371,7 +418,7 @@ export default function RapidEntry({
   if (done || !current) {
     return (
       <>
-      {secScreen}
+      {secScreen}{flareCard}
       <div className="u-screen re" ref={rootRef}>
         <div className="re-in">
           {header}
@@ -400,7 +447,7 @@ export default function RapidEntry({
 
   return (
     <>
-    {secScreen}
+    {secScreen}{flareCard}
     <div className={`u-screen re${yest ? ' yest' : ''}`} ref={rootRef}>
       <div className="re-yb" aria-hidden="true" />
       <svg className="re-zz" width="0" height="0" aria-hidden="true">

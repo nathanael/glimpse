@@ -1,6 +1,6 @@
 // The flare question. Nate's own flare signals are high irritability, low mood and brain fog: when
 // two of them show up on the same day, Tracking asks once whether it's a flare and what might have
-// contributed. (Three or more other symptoms clearly above his own normal also ask.) The answer goes
+// contributed. Low mood (or high depression) is his main flare sign, so it asks on its own. (Three or more other symptoms clearly above his own normal also ask.) The answer goes
 // in the day's note as one plain line (marked "Flare check:") that names only what was unusual for
 // him that day, never everything he rated.
 import { getStripDateKeys } from './listHelpers';
@@ -16,10 +16,12 @@ const MIN_BASELINE_DAYS = 7; // fewer logged days than this: only the plain cut-
 // The flare signals, matched by name so renaming "Low mood" vs a wellbeing "Mood" both work
 const SIGNALS = [
   { key: 'irritability', label: 'high irritability', test: (s) => /irritab/i.test(s.name) },
-  { key: 'mood', label: 'low mood', test: (s) => /\bmood\b/i.test(s.name) },
+  { key: 'mood', label: 'low mood', test: (s) => /\bmood\b|depress/i.test(s.name), labelFor: (s) => (/depress/i.test(s.name) ? 'high depression' : 'low mood') },
   { key: 'fog', label: 'brain fog', test: (s) => /brain\s*fog/i.test(s.name) },
 ];
 export const signalOf = (s) => SIGNALS.find((g) => g.test(s));
+// Signals that ask on their own, without a second one (Nate: mood is his main flare issue)
+const ASKS_ALONE = ['mood'];
 
 // A day's worst reading for one item: highest symptom, lowest wellbeing (AM and PM are not averaged,
 // so a bad evening isn't hidden by a fine morning). null = nothing logged.
@@ -71,13 +73,15 @@ export const readDay = (symptoms, entries, viewDate) => {
 export const flarePrompt = (symptoms, entries, viewDate) => {
   const rows = readDay(symptoms, entries, viewDate);
   const signals = SIGNALS.filter((g) => rows.some((r) => r.signal === g));
+  const labelOf = (g) => { const r = rows.find((x) => x.signal === g); return g.labelFor ? g.labelFor(r.s) : g.label; };
   const dist = (r) => (r.typical === null ? 0 : Math.abs(r.v - r.typical));
   const up = rows
     .filter((r) => r.unusual || r.signal)
     .sort((a, b) => (b.signal ? 1 : 0) - (a.signal ? 1 : 0) || dist(b) - dist(a))
     .map((r) => r.s);
   const othersUp = rows.filter((r) => r.unusual && !r.signal && !isWellbeing(r.s)).length;
-  return { due: signals.length >= 2 || othersUp >= MIN_SYMPTOMS_UP, signals: signals.map((g) => g.label), up };
+  const due = signals.length >= 2 || signals.some((g) => ASKS_ALONE.includes(g.key)) || othersUp >= MIN_SYMPTOMS_UP;
+  return { due, signals: signals.map(labelOf), up };
 };
 
 // Only the unusual items, for the note line and Start flare
@@ -98,6 +102,8 @@ export const unusualLabel = label;
 // "Currently flaring": the latest flare line in the day notes of the last few weeks says "in a
 // flare". Ending it adds FLARE_ENDED to today's note, so the state syncs like every other note.
 export const FLARE_ENDED = `${MARK} flare ended.`;
+// "Still flaring?" at a check-in, answered Yes. Reads as "in a flare", so the flare carries on.
+export const stillFlaringLine = (up) => `${MARK} still in a flare${up?.length ? ` (unusual for me: ${up.map(label).join(', ')})` : ''}.`;
 const LOOKBACK_DAYS = 30;
 export const currentFlare = (dailyNotes, today = new Date()) => {
   for (let i = 0; i < LOOKBACK_DAYS; i++) {
@@ -146,4 +152,18 @@ export const flarePeriods = (dailyNotes, today = new Date()) => {
     } else out.push({ ongoing: false, ...r });
   }
   return out;
+};
+
+// What a check-in asks when its last item is logged: while a flare is on (today only), "Still
+// flaring?" every time; otherwise the flare question whenever it's due, even if an earlier check-in
+// that day already answered it. null = nothing to ask.
+export const checkinFlareAsk = (symptoms, entries, dailyNotes, date, today = new Date()) => {
+  const isToday = getDateKey(date) === getDateKey(today);
+  const prompt = flarePrompt(symptoms, entries, date);
+  const on = isToday ? currentFlare(dailyNotes, today) : null;
+  if (on) {
+    const run = flarePeriods(dailyNotes, today).find((r) => r.ongoing);
+    return { kind: 'still', since: run?.start || on.since, up: prompt.up };
+  }
+  return prompt.due ? { kind: 'ask', ...prompt } : null;
 };
