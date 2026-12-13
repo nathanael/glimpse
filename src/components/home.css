@@ -107,9 +107,6 @@
 }
 .hm-opts button svg { width: 1em; height: 1em; flex: none; fill: currentColor; color: #fff; }
 .hm-opts button:active { transform: scale(.97); background: rgba(255,255,255,.24); }
-.hm-opts button.deep { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; font-size: 16px; font-weight: 500; letter-spacing: 0; color: #cbd5e1; }
-.hm-opts button.deep svg { width: 1.2em; height: 1.2em; color: #94a3b8; }
-.hm-opts button.deep:active { background: rgba(255,255,255,.1); }
 
 /* Advanced-mode shatter (shatter.js): the tiles fly on a layer over everything but the sheets,
    swallowing taps; the screen underneath is held invisible until they land, then fades in. */

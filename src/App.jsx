@@ -1296,10 +1296,8 @@ function App() {
             onRapidEntry={() => setShowRapidEntry(true)}
             onTalkMode={() => openTalkMode()}
             onProgress={() => setShowInsights(true)}
-            onSymptomList={() => { setSymptomView('symptoms'); openFromHome('symptoms'); }}
             onPills={() => setShowSimpleProtocol(true)}
             onFactors={() => { setProtocolTab('f'); openFromHome('stack'); }}
-            onSupplementList={() => { setProtocolTab('s'); openFromHome('stack'); }}
             onManage={() => setShowManage(true)}
             onNote={() => setShowNoteModal(true)}
             onBloodPressure={() => setShowBloodPressure('entry')}

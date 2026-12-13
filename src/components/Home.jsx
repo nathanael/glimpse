@@ -42,7 +42,7 @@ const boxFrames = (a, b) => [
 ];
 
 const Option = ({ opt }) => (
-  <button type="button" className={opt.deep ? 'deep' : ''} onClick={opt.onClick}>
+  <button type="button" onClick={opt.onClick}>
     <svg viewBox="0 0 24 24">{solar[opt.icon]}</svg>
     <span>{opt.label}</span>
   </button>
@@ -102,12 +102,10 @@ export default function Home({
   onRapidEntry,
   onTalkMode,
   onProgress,
-  onSymptomList,
   // Protocol panel
   onPills,
   onFactors,
   onManage,
-  onSupplementList,
   // Grid
   onSimpleChecklist,
   // Grid
@@ -148,7 +146,6 @@ export default function Home({
         { icon: 'bolt', label: 'Rapid entry', onClick: onRapidEntry },
         { icon: 'mic', label: 'Talk me through it', onClick: onTalkMode },
         { icon: 'progress', label: 'Progress', onClick: onProgress },
-        { icon: 'list', label: 'Advanced symptoms', onClick: onSymptomList, deep: true },
       ],
     },
     {
@@ -166,7 +163,6 @@ export default function Home({
       options: [
         { icon: 'protocol', label: 'Pills checklist', onClick: onPills },
         { icon: 'habit', label: FACTORS_LABEL, onClick: onFactors },
-        { icon: 'list', label: 'Advanced protocol', onClick: onSupplementList, deep: true },
       ],
     },
   ];
