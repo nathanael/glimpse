@@ -14,6 +14,9 @@
 .fl-saves { margin-right: auto; font-size: 14px; color: var(--u-dim); }
 
 .fl-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; margin: 0 -4px; padding: 0 4px; }
+/* Children keep their full height and the body scrolls; otherwise a tall page squeezes the overflow:hidden
+   field group and clips its last rows (Notes on the supplement Edit page). */
+.fl-body > * { flex-shrink: 0; }
 .fl h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin: 32px 0 20px; overflow-wrap: anywhere; }
 .fl h1.fl-after { margin-top: 4px; }
 .fl h1.fl-item { margin: 22px 0 4px; }
