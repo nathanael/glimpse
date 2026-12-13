@@ -123,3 +123,50 @@ export function sparkPath(values, w = 120, h = 24, pad = 2) {
   const y = (v) => pad + (1 - (v - lo) / span) * (h - pad * 2);
   return pts.map(([i, v], n) => `${n ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
 }
+
+/** For each of the last 30 days (oldest first), whether it falls inside a flare period. */
+export function flareMonth(periods, date = new Date()) {
+  return lastDays(date).map((d) => {
+    const key = getDateKey(d);
+    return (periods || []).some((p) => key >= p.start && key <= p.end);
+  });
+}
+
+/**
+ * Home's snapshot chart in a 100×100 box (stretched to fit, so strokes should be non-scaling):
+ * one point per day across the full width, health 40-100% bottom to top (lower if a day dips
+ * under 40). Gaps are bridged straight and held flat at the ends; each day joins the next with a
+ * flat-tangent curve, which never overshoots a day's real value. Flare days come back as x-ranges
+ * merged into runs, so the shading has no seams. Returns null with fewer than two scores.
+ */
+export function snapshotChart(values, flares = [], usual = null) {
+  const n = values.length;
+  const known = values.map((v, i) => [i, v]).filter(([, v]) => v != null);
+  if (n < 2 || known.length < 2) return null;
+  const filled = values.map((v, i) => {
+    if (v != null) return v;
+    const a = [...known].reverse().find(([k]) => k < i), b = known.find(([k]) => k > i);
+    if (!a) return b[1];
+    if (!b) return a[1];
+    return a[1] + ((b[1] - a[1]) * (i - a[0])) / (b[0] - a[0]);
+  });
+  const lo = Math.min(40, Math.floor(Math.min(...filled) / 10) * 10), hi = 100;
+  const y = (v) => ((hi - v) / (hi - lo)) * 100;
+  const pts = filled.map((v, i) => [(i / (n - 1)) * 100, y(v)]);
+  const f = (x) => x.toFixed(2);
+  let line = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 1; i < n; i += 1) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2;
+    line += ` C${f(mx)} ${f(y0)} ${f(mx)} ${f(y1)} ${f(x1)} ${f(y1)}`;
+  }
+  const area = `${line} L100 100 L0 100 Z`;
+  const step = 100 / (n - 1);
+  const runs = [];
+  flares.forEach((on, i) => {
+    if (!on) return;
+    const x0 = Math.max(0, pts[i][0] - step / 2), x1 = Math.min(100, pts[i][0] + step / 2);
+    const last = runs[runs.length - 1];
+    if (last && Math.abs(last.x1 - x0) < 0.01) last.x1 = x1; else runs.push({ x0, x1 });
+  });
+  return { line, area, flares: runs, usualY: usual == null ? null : y(usual), lastY: pts[n - 1][1] };
+}

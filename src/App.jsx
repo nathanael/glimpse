@@ -52,14 +52,14 @@ import { liveItems, markDeleted, restoreDeleted, isExpired, removeEntriesFor, is
 import { applySymptomPatch } from './utils/symptomHistory';
 import { usualDoses } from './utils/doseSlider';
 import { repeatedEntries } from './utils/dailyFactors';
-import { summaryLines, supplementsTaken, factorsLogged } from './utils/homeSummary';
+import { supplementsTaken, factorsLogged } from './utils/homeSummary';
 import { FACTOR_LABEL, FACTORS_LABEL } from './utils/labels';
-import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth } from './utils/homeStats';
+import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth, flareMonth } from './utils/homeStats';
 
 // Components
 import Header from './components/Header';
 import Home from './components/Home';
-import { currentFlare, FLARE_ENDED, unusualToday, flareNoteLine } from './utils/flareCheck';
+import { currentFlare, FLARE_ENDED, unusualToday, flareNoteLine, flarePeriods } from './utils/flareCheck';
 import FlareCheck from './components/FlareCheck';
 import BottomNav from './components/BottomNav';
 import DesktopToolbar from './components/DesktopToolbar';
@@ -446,7 +446,9 @@ function App() {
       protocol: protocolMonth(liveStackItems, deferredStackEntries, selectedDate),
       sleep: sleepMonth(garminSleepDays, selectedDate),
     },
-  }), [appMode, liveStackItems, deferredStackEntries, liveInputItems, inputEntries, liveSymptoms, deferredEntries, trackingMode, selectedDate, garminSleepDays, garminSleepError, firebase.user, bloodPressure]);
+    // Which of those 30 days were in a flare, for the red under Home's health chart.
+    flares: flareMonth(flarePeriods(dailyNotes), selectedDate),
+  }), [appMode, liveStackItems, deferredStackEntries, liveInputItems, inputEntries, liveSymptoms, deferredEntries, trackingMode, selectedDate, garminSleepDays, garminSleepError, firebase.user, bloodPressure, dailyNotes]);
 
   // "Currently flaring" strip on Home: the latest flare answer in the notes. End adds a line to today's note.
   const flare = useMemo(() => (appMode === 'home' ? currentFlare(dailyNotes) : null), [appMode, dailyNotes]);
@@ -1286,17 +1288,10 @@ function App() {
         }}>
           <Home
             ampm={trackingMode === 'ampm'}
-            summary={summaryLines({
-              entries: deferredEntries,
-              stackItems: liveStackItems,
-              stackEntries: deferredStackEntries,
-              date: selectedDate,
-            })}
             onSimpleChecklist={() => setShowSimpleProtocol(true)}
             onRapidEntry={() => setShowRapidEntry(true)}
             onTalkMode={() => openTalkMode()}
             onProgress={() => setShowInsights(true)}
-            onPills={() => setShowSimpleProtocol(true)}
             onFactors={() => { setProtocolTab('f'); openFromHome('stack'); }}
             onManage={() => setShowManage(true)}
             onNote={() => setShowNoteModal(true)}

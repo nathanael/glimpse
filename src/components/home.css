@@ -168,3 +168,33 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-sc.self { opacity: .35; }
 .hm-sc.sel { z-index: 1; transform: scale(1.1); background: #241d42; border-color: #8b5cf6; box-shadow: 0 0 0 2px #8b5cf6, 0 10px 24px rgba(124,58,237,.45); }
 @media (prefers-reduced-motion: reduce) { .hm-pick { animation: none; } }
+
+/* The snapshot: how things are going, edge to edge between the flare strip and the grid. The
+   chart reaches the screen's sides (the section cancels .hm's side padding); the words keep it. */
+.hm-snap { flex: 1; min-height: 0; margin: 0 -12px; display: flex; flex-direction: column; }
+.hm-snap-top { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 6px 18px 0; }
+.hm-snap-top > div { display: flex; flex-direction: column; gap: 6px; }
+.hm-lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8b93a1; }
+.hm-big { font-size: 60px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: #f3f4f6; }
+.hm-big i, .hm-reads b i { font-style: normal; font-size: .36em; font-weight: 600; opacity: .5; margin-left: 2px; }
+.hm-big.stale, .hm-reads b.stale { opacity: .45; }
+.hm-big.none { color: #64748b; }
+.hm-usual { text-align: right; font-size: 14px; line-height: 1.4; color: #9ca3af; }
+.hm-usual b { color: #e5e7eb; font-weight: 600; }
+.hm-usual em { display: block; font-style: normal; color: #c4b5fd; }
+.hm-usual em.dn { color: #fca5a5; }
+.hm-usual em.up { color: #86efac; }
+.hm-chart { position: relative; flex: 1; min-height: 90px; margin-top: 10px; padding: 0; border: 0; background: none; display: block; width: 100%; }
+.hm-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hm-chart .ln { fill: none; stroke: #c4b5fd; stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hm-chart .usual { stroke: rgba(255,255,255,.25); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.hm-chart-dot { position: absolute; right: 4px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #c4b5fd; border: 3px solid var(--u-bg, #08090a); box-sizing: border-box; }
+.hm-chart-ax { position: absolute; left: 14px; right: 14px; bottom: 8px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: #9ca3af; pointer-events: none; }
+.hm-chart-ax .fl { color: #f87171; }
+.hm-chart:active { opacity: .85; }
+.hm-reads { flex: none; display: flex; margin: 0 18px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.08); }
+.hm-reads button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 0 2px; border: 0; background: none; color: #f3f4f6; text-align: left; }
+.hm-reads button + button { border-left: 1px solid rgba(255,255,255,.08); padding-left: 16px; }
+.hm-reads small { font-size: 12.5px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.hm-reads b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.hm.picking .hm-snap { transform: scale(.93); filter: brightness(.45); transition: transform .55s cubic-bezier(.22,1,.36,1), filter .55s; }
