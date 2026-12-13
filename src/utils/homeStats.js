@@ -56,8 +56,8 @@ export function sleepMonth(days, date = new Date()) {
 
 /**
  * A smoothed area under `values` in a 100×100 box: the curve runs between y = top (the highest
- * value) and y = bottom (the lowest). Values are averaged over 3 days, gaps bridged straight,
- * then drawn as a Catmull-Rom curve. An empty last day (today) is dropped so the curve reaches the edge. Returns { line, area } or null with fewer than two values.
+ * value) and y = bottom (the lowest). Values are averaged over 3 days, gaps bridged straight and
+ * held flat at the ends, then drawn as a Catmull-Rom curve. An empty last day (today) is dropped so the curve reaches the edge. Returns { line, area } or null with fewer than two values.
  */
 export function trendPaths(series, top = 55, bottom = 90) {
   // Today with nothing logged yet is dropped, so the curve stretches to the right edge instead of
@@ -73,14 +73,14 @@ export function trendPaths(series, top = 55, bottom = 90) {
     if (!b) return a[1];
     return a[1] + ((b[1] - a[1]) * (i - a[0])) / (b[0] - a[0]);
   });
-  // Days before the first value or after the last are left off rather than drawn flat.
-  const first = known[0][0], last = known[known.length - 1][0];
+  // Days before the first value or after the last hold the nearest value flat, so the curve
+  // always spans the full tile width.
   const smooth = filled.map((_, i) => {
-    const w = filled.slice(Math.max(first, i - 1), Math.min(last, i + 1) + 1);
+    const w = filled.slice(Math.max(0, i - 1), Math.min(n - 1, i + 1) + 1);
     return w.reduce((s, x) => s + x, 0) / w.length;
-  }).slice(first, last + 1);
+  });
   const lo = Math.min(...smooth) - 4, hi = Math.max(...smooth) + 2;
-  const pts = smooth.map((v, j) => [((first + j) / (n - 1)) * 100, top + ((hi - v) / (hi - lo)) * (bottom - top)]);
+  const pts = smooth.map((v, j) => [(j / (n - 1)) * 100, top + ((hi - v) / (hi - lo)) * (bottom - top)]);
   const f = (x) => x.toFixed(2);
   let line = `M${f(pts[0][0])} ${f(pts[0][1])}`;
   for (let i = 0; i < pts.length - 1; i += 1) {

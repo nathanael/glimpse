@@ -10,8 +10,10 @@ describe('trendPaths', () => {
     expect(p.line.startsWith('M0.00')).toBe(true);
     expect(p.area.endsWith('L0.00 100 Z')).toBe(true);
   });
-  it('leaves off days before the first value', () => {
-    expect(trendPaths([null, null, 50, 60]).line.startsWith('M66.67')).toBe(true);
+  it('holds the first value flat to the left edge', () => {
+    const p = trendPaths([null, null, 50, 60]);
+    expect(p.line.startsWith('M0.00')).toBe(true);
+    expect(p.area.endsWith('L0.00 100 Z')).toBe(true);
   });
   it('stretches to the right edge when today is empty', () => {
     const p = trendPaths([50, 60, 70, null]);
