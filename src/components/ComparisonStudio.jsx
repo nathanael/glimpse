@@ -1001,6 +1001,35 @@ export default function ComparisonStudio({
         })
       )}
 
+      {/* Sleep score overlay (phone): a cyan area fading downward with a thin solid edge, so it reads apart from
+          the symptom lines and its height compares directly with the health line */}
+      {overlaySleepPoints && (() => {
+        const base = padTop + chartH;
+        const runs = [];
+        let run = [];
+        overlaySleepPoints.forEach((pt) => {
+          if (pt.y === null) { if (run.length) runs.push(run); run = []; } else run.push(pt);
+        });
+        if (run.length) runs.push(run);
+        return (
+          <g>
+            <defs>
+              <linearGradient id="is-sleep-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={OVERLAY_SLEEP_COLOR} stopOpacity="0.32" />
+                <stop offset="1" stopColor={OVERLAY_SLEEP_COLOR} stopOpacity="0.04" />
+              </linearGradient>
+            </defs>
+            {runs.filter(r => r.length > 1).map((r) => (
+              <path key={`sla-${r[0].x}`} d={`${buildPath(r)}L${r[r.length - 1].x},${base}L${r[0].x},${base}Z`} fill="url(#is-sleep-fill)" />
+            ))}
+            <path d={buildPath(overlaySleepPoints)} fill="none" stroke={OVERLAY_SLEEP_COLOR} strokeOpacity={0.7} strokeWidth={1.6 * s} strokeLinecap="round" strokeLinejoin="round" />
+            {touchX !== null && overlaySleepPoints[touchX]?.y != null && (
+              <circle cx={overlaySleepPoints[touchX].x} cy={overlaySleepPoints[touchX].y} r={5.5 * s} fill={OVERLAY_SLEEP_COLOR} stroke="#08090a" strokeWidth={2 * s} />
+            )}
+          </g>
+        );
+      })()}
+
       {/* Steps overlay (phone): soft bars along the bottom, the scrubbed day a little brighter */}
       {overlayStepBars && overlayStepBars.map((b) => (
         <rect key={`steps-${b.i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx={Math.min(2.5 * s, b.w / 2)}
@@ -1134,10 +1163,6 @@ export default function ComparisonStudio({
         </g>
       ))}
 
-      {/* Sleep score overlay (phone): dashed, like every line that isn't the primary */}
-      {overlaySleepPoints && (
-        <path d={buildPath(overlaySleepPoints)} fill="none" stroke={OVERLAY_SLEEP_COLOR} strokeLinecap="round" strokeLinejoin="round" {...lineProps(false)} />
-      )}
 
       {/* Health Score line */}
       {healthScorePoints && (
