@@ -704,19 +704,32 @@ export default function ComparisonStudio({
     }));
   }, [overlaySleepLine, padLeft, chartW, chartH, padTop, dates.length]);
 
-  // Steps overlay: one bar a day, tallest day in the window = the full band
+  // Steps overlay: each bar fills its slot with the same small gap on every view (W bars are wide, 3M thin). 6M groups
+  // two days a bar, so it shows about as many bars as 3M. Tallest bar in the window = the full band.
   const overlayStepBars = useMemo(() => {
     if (!overlayStepsTrend) return null;
-    const max = Math.max(0, ...overlayStepsTrend.filter(v => v !== null));
-    if (max <= 0) return null;
+    const per = timeframe >= 180 ? 2 : 1;
     const step = chartW / Math.max(1, dates.length - 1);
-    const w = Math.max(1.5 * s, Math.min(step * 0.62, 12 * s));
-    return overlayStepsTrend.map((v, i) => {
-      if (v === null || !overlayStepsRaw[i]) return null;
-      const h = (v / max) * chartH * STEPS_BAND;
-      return { i, x: padLeft + i * step - w / 2, y: padTop + chartH - h, w, h };
-    }).filter(Boolean);
-  }, [overlayStepsTrend, overlayStepsRaw, chartW, chartH, padLeft, padTop, dates.length, s]);
+    const buckets = [];
+    for (let a = 0; a < dates.length; a += per) {
+      const idx = [];
+      for (let i = a; i < Math.min(dates.length, a + per); i++) if (overlayStepsTrend[i] !== null && overlayStepsRaw[i]) idx.push(i);
+      if (!idx.length) continue;
+      const v = idx.reduce((sum, i) => sum + overlayStepsTrend[i], 0) / idx.length;
+      buckets.push({ a, b: Math.min(dates.length, a + per) - 1, v });
+    }
+    const max = Math.max(0, ...buckets.map(bk => bk.v));
+    if (max <= 0) return null;
+    const gap = 2.5 * s;
+    const left = padLeft, right = padLeft + chartW;
+    return buckets.map((bk) => {
+      const cx = padLeft + ((bk.a + bk.b) / 2) * step;
+      const half = Math.max(0.75 * s, (per * step - gap) / 2);
+      const x0 = Math.max(left, cx - half), x1 = Math.min(right, cx + half);
+      const h = (bk.v / max) * chartH * STEPS_BAND;
+      return { i: bk.a, last: bk.b, x: x0, y: padTop + chartH - h, w: Math.max(0, x1 - x0), h };
+    });
+  }, [overlayStepsTrend, overlayStepsRaw, timeframe, chartW, chartH, padLeft, padTop, dates.length, s]);
 
   const interval = getXLabelInterval(timeframe);
   const xLabels = useMemo(() => {
@@ -1056,7 +1069,7 @@ export default function ComparisonStudio({
       {/* Steps overlay (phone): soft bars along the bottom, the scrubbed day a little brighter */}
       {overlayStepBars && overlayStepBars.map((b) => (
         <rect key={`steps-${b.i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx={Math.min(2.5 * s, b.w / 2)}
-          fill={OVERLAY_STEPS_COLOR} opacity={touchX === b.i ? 0.55 : 0.28} />
+          fill={OVERLAY_STEPS_COLOR} opacity={touchX !== null && touchX >= b.i && touchX <= b.last ? 0.55 : 0.28} />
       ))}
 
       {/* Axis lines — left and bottom edges (desktop only) */}
