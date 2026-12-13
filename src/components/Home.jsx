@@ -18,6 +18,8 @@ import { springs, reducedMotion } from './motion';
 import { primeKeyboard } from '../utils/primeKeyboard';
 import { FACTORS_LABEL } from '../utils/labels';
 import { trendPaths } from '../utils/homeStats';
+import { haptic } from '../utils/helpers';
+import { SHORTCUT_GROUPS, loadShortcuts, saveShortcuts, swapShortcut } from '../utils/homeShortcuts';
 import symptomsArt from '../assets/home/symptoms.jpg';
 import supplementsArt from '../assets/home/supplements.jpg';
 import './home.css';
@@ -112,6 +114,12 @@ export default function Home({
   onNote,
   onBloodPressure,
   onMore,
+  // Extra shortcut choices
+  onAdHoc,
+  onBpReadings,
+  onCalendar,
+  onCopyData,
+  onToast,            // ({ message, onUndo }) for the Undo after a swap
 }) {
   const [open, setOpen] = useState(null);   // 'tracking' | 'protocol' | null
   const morning = useMorning();
@@ -164,12 +172,27 @@ export default function Home({
   ];
   const openCard = cards.find((c) => c.id === open);
 
+  // Every button that can sit on Home. The first five slots are the person's pick (hold one to
+  // swap it); More is always the sixth. Tints follow the slot, so the top row stays violet.
+  const catalog = {
+    checkin: { icon: ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin', label: 'Check-in', onClick: onRapidEntry },
+    pills: { icon: 'duoPills', label: 'Pills', onClick: onSimpleChecklist },
+    bp: { icon: 'duoBp', label: 'BP', onClick: onBloodPressure },
+    note: { icon: 'duoNote', label: "Day's note", onClick: () => { primeKeyboard(); onNote(); } },
+    habits: { icon: 'duoHabits', label: FACTORS_LABEL, onClick: onFactors },
+    adhoc: { icon: 'duoAdhoc', label: 'Ad hoc pill', onClick: onAdHoc },
+    talk: { icon: 'duoTalk', label: 'Talk', onClick: onTalkMode },
+    progress: { icon: 'duoProgress', label: 'Progress', onClick: onProgress },
+    sleep: { icon: 'duoSleep', label: 'Sleep', onClick: onSleep },
+    bpReadings: { icon: 'duoBpList', label: 'BP readings', onClick: onBpReadings },
+    manage: { icon: 'manage', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
+    calendar: { icon: 'duoCalendar', label: 'Calendar', onClick: onCalendar },
+    copy: { icon: 'duoCopyAi', label: 'Copy for AI', onClick: onCopyData },
+  };
+  const [slots, setSlots] = useState(loadShortcuts);
+  const tones = ['a', 'b', 'c'];
   const actions = [
-    { id: 'checkin', icon: ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin', label: 'Check-in', tone: 'a', onClick: onRapidEntry },
-    { id: 'pills', icon: 'duoPills', label: 'Pills', tone: 'b', onClick: onSimpleChecklist },
-    { id: 'bp', icon: 'duoBp', label: 'BP', tone: 'c', onClick: onBloodPressure },
-    { id: 'note', icon: 'duoNote', label: "Day's note", onClick: () => { primeKeyboard(); onNote(); } },
-    { id: 'manage', icon: 'manage', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
+    ...slots.map((id, i) => ({ id, slot: i, tone: tones[i], ...catalog[id] })),
     { id: 'more', icon: 'duoMore', label: 'More', onClick: onMore },
   ];
 
@@ -312,8 +335,90 @@ export default function Home({
     if (from) xp.animate([{ transform: from }, { transform: 'none' }], { duration: sp.ms, easing: sp.easing });
   };
 
+
+  // Hold a shortcut to swap it: after a short hold the tiles sink back and the sheet of every
+  // choice rises over them; slide onto one and let go to put it in that slot. Letting go off the
+  // sheet (or back on the held button) after dragging changes nothing. Letting go without moving
+  // leaves the sheet open, so a choice can be tapped instead.
+  const [pick, setPick] = useState(null);   // { slot, over } while the sheet is up
+  const press = useRef(null);
+  const swallowUntil = useRef(0);   // the click that ends a hold is not a tap
+  const gridRef = useRef(null);
+  const [sheetBottom, setSheetBottom] = useState(0);
+  useEffect(() => () => clearTimeout(press.current?.timer), []);
+
+  const commit = (slot, id) => {
+    const before = slots;
+    const next = swapShortcut(before, slot, id);
+    if (next === before) return;
+    setSlots(next); saveShortcuts(next);
+    haptic('success');
+    const was = catalog[before[slot]].label, now = catalog[id].label;
+    onToast?.({
+      message: before.includes(id) ? `${now} and ${was} traded places` : `${was} swapped for ${now}`,
+      onUndo: () => { setSlots(before); saveShortcuts(before); },
+    });
+  };
+  const overAt = (x, y) => document.elementFromPoint(x, y)?.closest('[data-shortcut]')?.dataset.shortcut ?? null;
+
+  const onActDown = (a) => (e) => {
+    if (a.slot == null || open || pick) return;
+    const start = { x: e.clientX, y: e.clientY };
+    // Keep the finger's moves on this button once it leaves it (touch does this anyway).
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+    press.current = {
+      start, id: e.pointerId, moved: false,
+      timer: setTimeout(() => {
+        const grid = gridRef.current;
+        setSheetBottom(grid ? grid.offsetParent.clientHeight - grid.offsetTop + 8 : 0);
+        press.current.armed = true;
+        haptic('medium');
+        setPick({ slot: a.slot, over: null });
+      }, 420),
+    };
+  };
+  const onActMove = (e) => {
+    const p = press.current;
+    if (!p || e.pointerId !== p.id) return;
+    if (!p.armed) {
+      if (Math.hypot(e.clientX - p.start.x, e.clientY - p.start.y) > 10) { clearTimeout(p.timer); press.current = null; }
+      return;
+    }
+    if (Math.hypot(e.clientX - p.start.x, e.clientY - p.start.y) > 12) p.moved = true;
+    const over = overAt(e.clientX, e.clientY);
+    setPick((cur) => {
+      if (!cur || cur.over === over) return cur;
+      if (over) haptic('light');
+      return { ...cur, over };
+    });
+  };
+  const onActUp = (e) => {
+    const p = press.current;
+    if (!p || e.pointerId !== p.id) return;
+    clearTimeout(p.timer);
+    press.current = null;
+    if (!p.armed) return;
+    swallowUntil.current = Date.now() + 700;
+    const over = overAt(e.clientX, e.clientY);
+    if (over) { commit(pick.slot, over); setPick(null); }
+    else if (p.moved) setPick(null);
+    // A hold with no drag keeps the sheet up for a tap.
+  };
+  const onActCancel = () => {
+    const p = press.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    press.current = null;
+    if (p.armed) { swallowUntil.current = Date.now() + 700; setPick(null); }
+  };
+  const onActClick = (a) => () => {
+    if (Date.now() < swallowUntil.current) return;
+    if (pick) { setPick(null); return; }
+    a.onClick?.();
+  };
+
   return (
-    <div className={`hm${open ? ' recede' : ''}`} ref={rootRef}>
+    <div className={`hm${open ? ' recede' : ''}${pick ? ' picking' : ''}`} ref={rootRef}>
       {flare ? (
         <div className="hm-flare" role="status">
           <i aria-hidden="true" />
@@ -364,14 +469,69 @@ export default function Home({
         </button>
       </div>
 
-      <div className="hm-grid">
-        {actions.map((a) => (
-          <button key={a.id} type="button" className={`hm-act${a.tone ? ` t-${a.tone}` : ''}`} onClick={a.onClick}>
-            <svg viewBox="0 0 24 24">{solar[a.icon]}</svg>
-            <span>{a.label}</span>
-          </button>
-        ))}
+      <div className="hm-grid" ref={gridRef}>
+        {actions.map((a) => {
+          const held = pick && pick.slot === a.slot;
+          // While dragging, the held slot previews the choice under the finger; a choice already
+          // on Home previews the held button in its own slot (they trade places).
+          const preview = pick && pick.over && pick.over !== slots[pick.slot]
+            ? (held ? catalog[pick.over] : a.id === pick.over ? catalog[slots[pick.slot]] : null)
+            : null;
+          const show = preview || a;
+          return (
+            <button
+              key={a.slot ?? a.id}
+              type="button"
+              className={`hm-act${a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
+              onClick={onActClick(a)}
+              onPointerDown={onActDown(a)}
+              onPointerMove={onActMove}
+              onPointerUp={onActUp}
+              onPointerCancel={onActCancel}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>
+              <span>{show.label}</span>
+            </button>
+          );
+        })}
       </div>
+
+      {pick && (
+        <>
+          <div className="hm-pick-dim" onClick={() => setPick(null)} />
+          <div className="hm-pick" role="dialog" aria-label={`Swap ${catalog[slots[pick.slot]].label} for`} style={{ bottom: sheetBottom, maxHeight: `calc(100% - ${sheetBottom + 14}px)` }}>
+            <div className="hm-pick-head">
+              <b>Swap {catalog[slots[pick.slot]].label} for…</b>
+              <small>{pick.over && pick.over !== slots[pick.slot] ? catalog[pick.over].label : 'Drag, or tap one'}</small>
+            </div>
+            {SHORTCUT_GROUPS.map((g) => (
+              <div key={g.name}>
+                <h6 className="u-sec">{g.name}</h6>
+                <div className="hm-pick-grid">
+                  {g.ids.map((id) => {
+                    const c = catalog[id];
+                    const self = id === slots[pick.slot];
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-shortcut={self ? undefined : id}
+                        disabled={self}
+                        className={`hm-sc${slots.includes(id) ? ' on' : ''}${self ? ' self' : ''}${pick.over === id ? ' sel' : ''}`}
+                        onClick={() => { commit(pick.slot, id); setPick(null); }}
+                      >
+                        <svg viewBox="0 0 24 24">{solar[c.icon]}</svg>
+                        <span>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {openCard && (
         <div

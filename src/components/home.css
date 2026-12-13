@@ -146,3 +146,28 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-flare span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-flare.calm { background: rgba(74,222,128,.1); color: #86efac; }
 .hm-flare.calm i { background: #4ade80; }
+
+/* Home shortcuts: hold a grid button, the tiles sink back (as when a panel opens) and the sheet of
+   every choice rises over them; drag onto one and let go to swap. utils/homeShortcuts.js. */
+.hm-act { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.hm.picking .hm-card, .hm.picking .hm-stat, .hm.picking .hm-flare { transform: scale(.93); filter: brightness(.45); transition: transform .55s cubic-bezier(.22,1,.36,1), filter .55s; }
+.hm.picking .hm-grid { position: relative; z-index: 6; }
+.hm.picking .hm-act:not(.held):not(.preview) { opacity: .55; }
+.hm-act.held { transform: scale(1.06); box-shadow: 0 0 0 2px #c4b5fd, 0 12px 30px rgba(124,58,237,.5); }
+.hm-act.preview svg, .hm-act.preview span { opacity: .6; }
+.hm-pick-dim { position: absolute; inset: 0; z-index: 5; }
+.hm-pick { position: absolute; z-index: 7; left: 12px; right: 12px; overflow-y: auto; scrollbar-width: none; padding: 14px 12px 12px; border-radius: var(--u-r, 16px); background: #121417; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 24px 60px rgba(0,0,0,.6); color: #f3f4f6; animation: hm-pick-in .32s cubic-bezier(.22,1,.36,1); }
+.hm-pick::-webkit-scrollbar { display: none; }
+@keyframes hm-pick-in { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+.hm-pick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 4px 2px; }
+.hm-pick-head b { font-size: 16px; font-weight: 700; }
+.hm-pick-head small { font-size: 12px; color: #9ca3af; white-space: nowrap; }
+.hm-pick .u-sec { margin: 10px 4px 6px; }
+.hm-pick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.hm-sc { position: relative; min-width: 0; height: 72px; padding: 0; border-radius: 13px; border: 1px solid rgba(255,255,255,.1); background: #17191c; color: #f3f4f6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font-size: 11.5px; font-weight: 600; transition: transform .15s, background .15s, box-shadow .15s; }
+.hm-sc svg { width: 22px; height: 22px; fill: currentColor; }
+.hm-sc span { max-width: 100%; padding: 0 3px; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-sc.on::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #a78bfa; }
+.hm-sc.self { opacity: .35; }
+.hm-sc.sel { z-index: 1; transform: scale(1.1); background: #241d42; border-color: #8b5cf6; box-shadow: 0 0 0 2px #8b5cf6, 0 10px 24px rgba(124,58,237,.45); }
+@media (prefers-reduced-motion: reduce) { .hm-pick { animation: none; } }

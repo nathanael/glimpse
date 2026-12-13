@@ -1309,6 +1309,11 @@ function App() {
             onStartFlare={() => setFlareStart(true)}
             onSleep={() => setShowSleepNight(true)}
             onMore={() => setShowQuickActions(true)}
+            onAdHoc={() => { setPillsAdding(true); setShowSimpleProtocol(true); }}
+            onBpReadings={() => setShowBloodPressure('history')}
+            onCalendar={() => setShowCalendar(true)}
+            onCopyData={quickCopyData}
+            onToast={setUndoToast}
           />
           {flareStart && (
             <FlareCheck
