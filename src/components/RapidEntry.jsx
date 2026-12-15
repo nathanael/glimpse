@@ -20,6 +20,8 @@ import { FACTORS_LABEL } from '../utils/labels';
 import { subtext } from '../utils/itemNotes';
 import { checkinFlareAsk, flareNoteLine, stillFlaringLine, FLARE_ENDED } from '../utils/flareCheck';
 import FlareCheck from './FlareCheck';
+import { solar } from './solarIcons';
+import { primeKeyboard } from '../utils/primeKeyboard';
 
 const ASKED_Y_KEY = 'symptomTracker_askedYesterdayPills';
 const FLARE_ASKED_KEY = 'symptomTracker_flareAskedCheckin'; // `${dateKey}-${period}`: Start over doesn't ask again
@@ -55,6 +57,7 @@ export default function RapidEntry({
   instant,       // opened by the switch: no rise-in, it just appears
   dailyNotes,    // for the flare question at the end: "Still flaring?" while a flare is on
   onFlareAnswer, // (line) => void: the flare answer, added to the check-in day's note
+  onNote,        // opens the Day's note (NoteModal) over the check-in; phone only
   onClose,
 }) {
   const dateKey = getDateKey(selectedDate);
@@ -484,9 +487,18 @@ export default function RapidEntry({
 
         <div className="re-pad">
           <div className="re-nav">
-            <button aria-label="Previous symptom" onClick={() => step(-1)}><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg></button>
-            <button aria-label="Next symptom" onClick={() => step(1)}><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg></button>
-            <button aria-label="Next unlogged symptom" onClick={skipToUnlogged}>Next unlogged<svg viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7" /><polyline points="6 17 11 12 6 7" /></svg></button>
+            <div className="re-isle">
+              <button aria-label="Previous symptom" onClick={() => step(-1)}><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg></button>
+              <button aria-label="Next symptom" onClick={() => step(1)}><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg></button>
+            </div>
+            {onNote && (
+              <div className="re-isle note">
+                <button aria-label="Day's note" onClick={() => { primeKeyboard(); onNote(); }}><svg className="duo" viewBox="0 0 24 24">{solar.duoNote}</svg></button>
+              </div>
+            )}
+            <div className="re-isle">
+              <button aria-label="Next unlogged symptom" onClick={skipToUnlogged}>Next unlogged<svg viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7" /><polyline points="6 17 11 12 6 7" /></svg></button>
+            </div>
           </div>
           {current._factor ? (
           <div className="re-scores" role="group" aria-label="How many">

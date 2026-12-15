@@ -1444,6 +1444,7 @@ function App() {
           instant={instantOpen}
           dailyNotes={dailyNotes}
           onFlareAnswer={addDayNote}
+          onNote={isDesktop ? undefined : () => setShowNoteModal(true)}
           onClose={() => setShowRapidEntry(false)}
         />
       )}

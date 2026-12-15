@@ -29,13 +29,19 @@
 /* The scores, 0-5 and N/A, are one block set apart from the navigation above. N/A is a score
    too, so it wears the keys' look: the big label in the key font, with what it means beside it. */
 .re-scores { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-.re-key.na { aspect-ratio: auto; height: 68px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #cbd5e1; --c: #94a3b8; border-style: dashed; border-color: rgba(255,255,255,.22); }
+.re-key.na { aspect-ratio: auto; height: 68px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #cbd5e1; --c: #94a3b8; }
 .re-key.na b { font-size: 24px; font-weight: 600; }
 .re-key.na small { font-size: 13.5px; font-weight: 500; color: #9ca3af; }
 .re-key.na.on::after { top: 50%; transform: translateY(-50%); right: 16px; }
-/* One box split by hairline dividers: back · next unlogged · forward */
-.re-nav { display: grid; grid-template-columns: 1fr 1fr 1.4fr; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; overflow: hidden; }
-.re-nav button + button { border-left: 1px solid rgba(255,255,255,.07); }
+/* Nav row: three islands, back/forward · Day's note (icon only) · Next unlogged */
+.re-nav { display: grid; grid-template-columns: 1.6fr 60px 1.6fr; gap: 8px; }
+.re-nav:not(:has(.note)) { grid-template-columns: 2fr 1.4fr; }
+.re-nav button { white-space: nowrap; }
+.re-isle { display: flex; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; overflow: hidden; }
+.re-isle button { flex: 1; min-width: 0; }
+.re-isle button + button { border-left: 1px solid rgba(255,255,255,.07); }
+.re-isle.note button { padding: 0; }
+.re-nav svg.duo { width: 24px; height: 24px; fill: currentColor; stroke: none; }
 .re-nav button { height: 90px; border: 0; background: none; color: #9ca3af; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 500; }
 .re-nav button:active { background: rgba(255,255,255,.06); color: #f3f4f6; }
 
