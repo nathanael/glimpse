@@ -87,6 +87,27 @@ export default function NoteModal({
     return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
   }, [isDesktop]);
 
+  // Phone: the check mark iOS shows above the keyboard only blurs the field, with no event of its
+  // own. A blur that no tap on the page caused (and not the app going to the background) is that
+  // check mark, so it closes the note. Taps on Speak, the close button or the sheet don't count.
+  const lastDown = useRef(0);
+  useEffect(() => {
+    if (isDesktop) return undefined;
+    const down = () => { lastDown.current = Date.now(); };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('touchstart', down, true);
+    return () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('touchstart', down, true); };
+  }, [isDesktop]);
+  const onBlur = () => {
+    if (isDesktop) return;
+    setTimeout(() => {
+      if (document.hidden || !document.hasFocus()) return;
+      if (Date.now() - lastDown.current < 600) return;
+      if (document.activeElement === textareaRef.current) return;
+      onClose();
+    }, 120);
+  };
+
   // Track the latest note value for saving on unmount
   const localNoteRef = useRef(localNote);
   localNoteRef.current = localNote;
@@ -131,6 +152,7 @@ export default function NoteModal({
           className="nm-text"
           value={localNote}
           onChange={(e) => setLocalNote(e.target.value)}
+          onBlur={onBlur}
           placeholder="How was the day? Food, sleep, stress, activity, anything that might matter…"
           enterKeyHint="enter"
         />
