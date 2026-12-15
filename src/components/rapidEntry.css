@@ -21,10 +21,10 @@
 
 .re-pad { flex: none; padding: 0 12px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
 .re-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.re-key { position: relative; aspect-ratio: 1; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: #0e0f11; color: var(--c, #d1d5db); font-size: 26px; font-weight: 600; display: grid; place-items: center; transition: transform .06s, background .12s, border-color .12s; }
-.re-key:active { transform: scale(.97); background: color-mix(in srgb, var(--c) 14%, #0e0f11); }
+.re-key { position: relative; aspect-ratio: 1; border-radius: 16px; border: 1px solid transparent; background: #1f2227; color: var(--c, #d1d5db); font-size: 26px; font-weight: 600; display: grid; place-items: center; transition: transform .06s, background .12s, border-color .12s; }
+.re-key:active { transform: scale(.97); background: color-mix(in srgb, var(--c) 14%, #1f2227); }
 .re-key.last::after { content: "last"; position: absolute; bottom: 7px; font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
-.re-key.on { background: color-mix(in srgb, var(--c) 20%, #0e0f11); border-color: var(--c); }
+.re-key.on { background: color-mix(in srgb, var(--c) 20%, #1f2227); border-color: var(--c); }
 .re-key.on::after { content: "✓"; position: absolute; top: 7px; right: 10px; bottom: auto; font-size: 12px; color: var(--c); }
 /* The scores, 0-5 and N/A, are one block set apart from the navigation above. N/A is a score
    too, so it wears the keys' look: the big label in the key font, with what it means beside it. */
@@ -33,17 +33,14 @@
 .re-key.na b { font-size: 24px; font-weight: 600; }
 .re-key.na small { font-size: 13.5px; font-weight: 500; color: #9ca3af; }
 .re-key.na.on::after { top: 50%; transform: translateY(-50%); right: 16px; }
-/* Nav row: three islands, back/forward · Day's note (icon only) · Next unlogged */
-.re-nav { display: grid; grid-template-columns: 1.6fr 60px 1.6fr; gap: 8px; }
-.re-nav:not(:has(.note)) { grid-template-columns: 2fr 1.4fr; }
-.re-nav button { white-space: nowrap; }
-.re-isle { display: flex; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; overflow: hidden; }
-.re-isle button { flex: 1; min-width: 0; }
-.re-isle button + button { border-left: 1px solid rgba(255,255,255,.07); }
-.re-isle.note button { padding: 0; }
-.re-nav svg.duo { width: 24px; height: 24px; fill: currentColor; stroke: none; }
-.re-nav button { height: 90px; border: 0; background: none; color: #9ca3af; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 500; }
-.re-nav button:active { background: rgba(255,255,255,.06); color: #f3f4f6; }
+/* Nav row (N2): round icon buttons, back/forward on the left, next unlogged + Day's note on the right.
+   Round so they read as controls, not scores. */
+.re-nav { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
+.re-grp { display: flex; gap: 10px; }
+.re-nav button { width: 56px; height: 56px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: #e5e7eb; display: grid; place-items: center; padding: 0; }
+.re-nav button:active { background: rgba(255,255,255,.16); transform: scale(.94); }
+.re-nav svg { width: 26px; height: 26px; stroke-width: 2.6; }
+.re-nav svg.duo { fill: currentColor; stroke: none; }
 
 /* Done screen */
 .re-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
@@ -58,7 +55,7 @@
    keys give up height so the symptom still has room. */
 .re-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 @media (max-height: 760px) {
-  .re-nav button { height: 60px; }
+  .re-nav button { width: 50px; height: 50px; }
   .re-key.na { height: 54px; }
   .re-keys .re-key { aspect-ratio: 1.35; }
 }

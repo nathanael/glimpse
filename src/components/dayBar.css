@@ -1,17 +1,17 @@
-/* DayBar: ‹ day › · switch, one 48px row. */
+/* DayBar: ‹ day › · switch, one 62px row. */
 .db { flex: none; display: flex; align-items: center; gap: 8px; }
 .db button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.db-ib { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 16px; background: #17191c; color: #cbd5e1; display: grid; place-items: center; }
-.db-ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.db-ib { flex: none; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 16px; background: #17191c; color: #cbd5e1; display: grid; place-items: center; }
+.db-ib svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .db-ib:active { transform: scale(.94); }
 .db-ib.sw { background: #241d42; color: #ddd6fe; box-shadow: inset 0 0 0 1.5px #8b5cf6; }
-.db-sl { flex: 1; min-width: 0; height: 48px; border-radius: 16px; background: #17191c; overflow: hidden; }
+.db-sl { flex: 1; min-width: 0; height: 62px; border-radius: 16px; background: #17191c; overflow: hidden; }
 .db-nav { display: flex; align-items: center; gap: 4px; height: 100%; padding: 4px; box-sizing: border-box; }
-.db-arr { flex: none; width: 52px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: rgba(255,255,255,.08); color: #e5e7eb; display: grid; place-items: center; }
+.db-arr { flex: none; width: 64px; height: 54px; padding: 0; border: 0; border-radius: 12px; background: rgba(255,255,255,.08); color: #e5e7eb; display: grid; place-items: center; }
 .db-arr svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .db-arr:active { transform: scale(.94); background: rgba(255,255,255,.16); }
 .db-arr:disabled { background: rgba(255,255,255,.03); color: #4b5563; cursor: default; transform: none; }
 .db-date { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
-.db-date b { font-size: 15px; font-weight: 700; color: #f3f4f6; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-.db-date small { font-size: 11px; font-weight: 500; color: #8b93a1; white-space: nowrap; }
+.db-date b { font-size: 17px; font-weight: 700; color: #f3f4f6; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.db-date small { font-size: 12.5px; font-weight: 500; color: #8b93a1; white-space: nowrap; }
 .db-sl:empty { background: none; }
