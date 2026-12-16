@@ -84,7 +84,7 @@ import SleepTab from './components/SleepTab';
 import ProtocolPlan from './components/ProtocolPlan';
 import PlanAlerts from './components/PlanAlerts';
 import { useProtocolPlan } from './hooks/useProtocolPlan';
-import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef } from './protocolPlan/plan';
+import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef, isPhase } from './protocolPlan/plan';
 import ItemPanel from './components/ItemPanel';
 import { splitLongDescriptions } from './utils/itemNotes';
 import { makeId } from './utils/listHelpers';
@@ -487,6 +487,18 @@ function App() {
     if (!silent) { setCopyToastMessage(`✓ Added ${item.name}`); setTimeout(() => setCopyToastMessage(''), 2500); }
   }, [inputItems, stackItems, protocolPlan, planTodayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Diet phases (food plan items without a dose) used to be added as daily habits. Hide any that
+  // were, once per plan item (ack.phase), so bringing one back by hand sticks.
+  useEffect(() => {
+    for (const item of protocolPlan.items || []) {
+      if (!isPhase(item) || item.ack?.phase || item.linked?.kind !== 'factor') continue;
+      const def = inputItems.find((d) => d.id === item.linked.id);
+      if (!def) continue;
+      if (def.active !== false) setInputItems((prev) => prev.map((i) => (i.id === def.id ? applyInputPatch(i, { active: false }) : i)));
+      protocolPlan.ack(item.itemId, 'phase');
+    }
+  }, [protocolPlan.items, inputItems]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const hidePlanLinked = useCallback((item, { silent = false } = {}) => {
     const linked = item.linked;
     if (!linked?.id) return;
@@ -559,7 +571,7 @@ function App() {
   // "+ Add to the plan": something starting today or earlier goes straight onto the checklist
   const createPlanItem = (data) => {
     const itemId = protocolPlan.saveOwnItem(data);
-    if (data.kind !== 'test' && data.startDate <= planTodayKey && (!data.endDate || data.endDate >= planTodayKey)) {
+    if (data.kind !== 'test' && !isPhase(data) && data.startDate <= planTodayKey && (!data.endDate || data.endDate >= planTodayKey)) {
       const asFactor = data.kind === 'food' || data.kind === 'intervention';
       addPlanToList({ ...data, itemId }, findByName(asFactor ? inputItems : stackItems, data.name) || undefined, { silent: true });
       protocolPlan.ack(itemId, 'start');

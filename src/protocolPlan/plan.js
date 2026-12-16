@@ -13,6 +13,9 @@ export const KINDS = [
   { id: 'intervention', label: 'Intervention', color: '#3b82f6' },
   { id: 'test', label: 'Test', color: '#14b8a6' },
 ];
+// A food item with no dose is a diet phase ("Food guide Category 4"): something Nate is in for a
+// while, tracked broadly on the Plan, never a daily habit to answer in the check-in.
+export const isPhase = (item) => item?.kind === 'food' && (item.dose === undefined || item.dose === null || item.dose === '');
 export const kindOf = (id) => KINDS.find((k) => k.id === id) || KINDS[0];
 
 export const SOURCE_LABELS = {

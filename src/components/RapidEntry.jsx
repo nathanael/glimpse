@@ -261,24 +261,22 @@ export default function RapidEntry({
   const turbRef = useRef(null);
   const dispRef = useRef(null);
   useEffect(() => () => cancelAnimationFrame(zz.current.raf), []);
-  const move = (next, { back = false } = {}) => {
-    const to = list[next];
-    if (!back && to && current && sectionOf(to) !== sectionOf(current)) {
-      return fadeThrough(sectionOf(to), to._day ? `Yesterday · ${dayLabel(to._day)}` : null, () => setIndex(next));
-    }
-    const cross = !!list[next]?._day !== !!current?._day;
+  // While true, yesterday's item is already on screen but still in today's look: entering
+  // yesterday from another part (title screen first) holds the dusk until the zigzag's peak.
+  const [holdDusk, setHoldDusk] = useState(false);
+  const zigzag = (toYest, atPeak) => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!cross || reduce || !inRef.current) return setIndex(next);
-    if (zz.current.busy) return;
+    if (reduce || !inRef.current) return atPeak();
+    if (zz.current.busy) return undefined;
     zz.current.busy = true;
-    const dur = list[next]._day ? 1300 : 780;
+    const dur = toYest ? 1300 : 780;
     const el = inRef.current;
     const t0 = performance.now();
     let swapped = false;
     const tick = (now) => {
       const p = Math.min(1, (now - t0) / dur);
       const e = Math.sin(Math.PI * p);
-      if (!swapped && p >= 0.5) { swapped = true; setIndex(next); }
+      if (!swapped && p >= 0.5) { swapped = true; atPeak(); }
       turbRef.current?.setAttribute('baseFrequency', `0 ${(0.022 + 0.014 * Math.sin(p * 4 * Math.PI)).toFixed(4)}`);
       dispRef.current?.setAttribute('scale', (110 * e).toFixed(1));
       if (p < 1) {
@@ -292,6 +290,24 @@ export default function RapidEntry({
       }
     };
     zz.current.raf = requestAnimationFrame(tick);
+    return undefined;
+  };
+  const move = (next, { back = false } = {}) => {
+    const to = list[next];
+    const cross = !!to?._day !== !!current?._day;
+    if (!back && to && current && sectionOf(to) !== sectionOf(current)) {
+      // Into yesterday's part: title screen, then the zigzag brings in the dusk
+      if (cross && to._day) {
+        return fadeThrough(sectionOf(to), `Yesterday · ${dayLabel(to._day)}`, () => {
+          setHoldDusk(true);
+          setIndex(next);
+          secTimers.current.push(setTimeout(() => (zz.current.busy ? setHoldDusk(false) : zigzag(true, () => setHoldDusk(false))), SEC_TOTAL_MS - SEC_IN_MS));
+        });
+      }
+      return fadeThrough(sectionOf(to), to._day ? `Yesterday · ${dayLabel(to._day)}` : null, () => setIndex(next));
+    }
+    if (!cross) return setIndex(next);
+    return zigzag(!!to?._day, () => setIndex(next));
   };
 
   const advanceFrom = (item) => {
@@ -445,7 +461,7 @@ export default function RapidEntry({
   const factorCount = countOf(currentFactor);
   const loggedCount = list.filter(isLogged).length;
 
-  const yest = !!current._day;
+  const yest = !!current._day && !holdDusk;
   const yestLabel = yest && new Date(`${current._day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
   return (

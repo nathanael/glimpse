@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './protocolPlan.css';
-import { SOURCE_LABELS, doseText, pendingAlerts, findByName, addDaysKey } from '../protocolPlan/plan';
+import { SOURCE_LABELS, doseText, pendingAlerts, findByName, addDaysKey, isPhase } from '../protocolPlan/plan';
 
 // Opens over the app when the protocol plan has news. Kept short on purpose:
 //  - new or revised upcoming items come as ONE list card (name + start date); details live on the Plan tab
@@ -30,7 +30,7 @@ export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onA
   // An item that starts while it is already on the list (and shown) needs no card: link it quietly
   // so a plan full of things Nate already takes doesn't open with a stack of alerts.
   const quiet = useMemo(() => alerts.filter((a) => {
-    if (a.type !== 'start' || a.item.kind === 'test' || autoAdded.current.has(a.item.itemId)) return false;
+    if (a.type !== 'start' || a.item.kind === 'test' || isPhase(a.item) || autoAdded.current.has(a.item.itemId)) return false;
     const ex = defFor(a.item);
     return ex && ex.active !== false;
   }), [alerts, stackItems, inputItems]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -44,7 +44,7 @@ export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onA
   // Every other start: add it (or show it again) now, then confirm on the card
   useEffect(() => {
     alerts.forEach(({ type, item }) => {
-      if (type !== 'start' || item.kind === 'test' || autoAdded.current.has(item.itemId) || quiet.some((q) => q.item === item)) return;
+      if (type !== 'start' || item.kind === 'test' || isPhase(item) || autoAdded.current.has(item.itemId) || quiet.some((q) => q.item === item)) return;
       autoAdded.current.add(item.itemId);
       const ex = defFor(item);
       onAddToList(item, ex || undefined, { silent: true });
@@ -109,6 +109,7 @@ export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onA
   }
   const label = type === 'end' ? 'Time to stop'
     : item.kind === 'test' ? 'Today'
+      : isPhase(item) ? 'Starts today'
       : `Added to your ${isFactor ? 'habits' : 'supplements'}`;
   const why = type === 'end' ? item.endReason : item.reason;
 
