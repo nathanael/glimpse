@@ -58,11 +58,17 @@
   .re-nav button { width: 50px; height: 50px; }
   .re-key.na { height: 54px; }
   .re-keys .re-key { aspect-ratio: 1.35; }
+  .re-keys.re-h5 .re-key { height: 76px; }
 }
 
 /* Daily factors (alcohol, chocolate…): No or how many, asked once a day after the symptoms */
 .re-kind.factor { color: #c4b5fd; background: rgba(167,139,250,.1); border-color: rgba(167,139,250,.3); }
 .re-key.no { font-size: 20px; }
+/* Habits (H4): 1-5 in one row, what the ends mean under it, a wide "Didn't do it" below */
+.re-keys.re-h5 { grid-template-columns: repeat(5, 1fr); }
+.re-keys.re-h5 .re-key { aspect-ratio: auto; height: 96px; }
+.re-ends { display: flex; justify-content: space-between; padding: 0 4px; font-size: 12.5px; color: #6b7280; margin-top: -2px; }
+.re-key.na .re-didnt { font-size: 18px; color: #9ca3af; }
 .re-more { height: 68px; display: grid; grid-template-columns: 56px 1fr 56px 1.2fr; align-items: center; gap: 8px; }
 .re-more button { height: 100%; border-radius: 14px; border: 1px solid var(--u-line-2); background: var(--u-bar); color: var(--u-text); font-size: 22px; }
 .re-more button.u-btn { border: 0; font-size: 15px; }

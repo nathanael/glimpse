@@ -12,7 +12,7 @@ import { isWellbeing, colorIndex, WELLBEING_LABELS } from '../utils/wellbeing';
 import DayBar from './DayBar';
 import NavBar from './NavBar';
 import { trackingDayStatus } from '../utils/dayStatus';
-import { factorKey, isAnswered, isYes, isNo, countOf, noEntry, yesEntry, dailyFactors, factorPeriodId, amountLabel } from '../utils/dailyFactors';
+import { factorKey, isAnswered, isYes, isNo, countOf, noEntry, yesEntry, dailyFactors, factorPeriodId } from '../utils/dailyFactors';
 import { isScheduledForDate } from '../utils/helpers';
 import { blocksFor, asksSupplements } from '../utils/checkinBlocks';
 import SimpleProtocol from './SimpleProtocol';
@@ -495,7 +495,7 @@ export default function RapidEntry({
 
         <div className="re-symptom">
           {yest && <span className="re-when"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>Yesterday · {yestLabel}</span>}
-          {current._factor && <span className="re-kind factor">{current._day ? (current.unit ? `How many ${current.unit}?` : 'How many?') : <>Today · {current.unit ? `how many ${current.unit}?` : 'how many?'}</>}</span>}
+          {current._factor && <span className="re-kind factor">{current._day ? 'How much?' : 'Today · how much?'}</span>}
           {!current._factor && isWellbeing(current) && <span className="re-kind">Wellbeing · 0 absent, 5 excellent</span>}
           <h1>{current.name}</h1>
           <p>{subtext(current.description)}</p>
@@ -513,29 +513,23 @@ export default function RapidEntry({
             </div>
           </div>
           {current._factor ? (
-          <div className="re-scores" role="group" aria-label="How many">
-            <div className="re-keys">
-              {[0, 1, 2, 3, 4, 5].map((n) => (
+          <div className="re-scores" role="group" aria-label="How much">
+            {/* Habits are a 0-5 estimate of how much Nate followed it, not a count: 1-5 in a row,
+                a wide "Didn't do it" for 0. Old answers above 5 light up 5. */}
+            <div className="re-keys re-h5">
+              {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
-                  className={`re-key ${n === 0 ? 'no' : ''} ${(n === 0 ? isNo(currentFactor) : factorCount === n) ? 'on' : ''}`}
-                  style={{ '--c': n === 0 ? '#94a3b8' : '#a78bfa' }}
+                  className={`re-key ${(n === 5 ? factorCount >= 5 : factorCount === n) ? 'on' : ''}`}
+                  style={{ '--c': '#a78bfa' }}
                   onClick={() => answerFactor(n)}
                 >
-                  {n === 0 ? 'No' : n}
+                  {n}
                 </button>
               ))}
             </div>
-            {factorCount > 5 ? (
-              <div className="re-more">
-                <button aria-label="Fewer" onClick={() => answerFactor(factorCount - 1)}>−</button>
-                <b>{amountLabel(current, factorCount)}</b>
-                <button aria-label="More" onClick={() => answerFactor(factorCount + 1)}>+</button>
-                <button className="u-btn primary" onClick={() => advanceFrom(current)}>Next</button>
-              </div>
-            ) : (
-              <button className="re-key na" onClick={() => answerFactor(6)}><b>6+</b><small>More than 5</small></button>
-            )}
+            <div className="re-ends"><span>a little</span><span>fully, a lot</span></div>
+            <button className={`re-key na ${isNo(currentFactor) ? 'on' : ''}`} onClick={() => answerFactor(0)}><b className="re-didnt">Didn&apos;t do it</b></button>
           </div>
           ) : (
           <div className="re-scores" role="group" aria-label="Score">
