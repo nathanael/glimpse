@@ -10,7 +10,9 @@
 // The + bottom right logs something off the daily list: it opens on the supplements most often
 // taken or switched on and off (no keyboard until the search field is tapped); typing a name that
 // isn't there offers it as new, saved as a hidden supplement so it never lands on the daily list.
-// Anything logged off the list shows under "Added today".
+// Tapping one opens its dial, and nothing is logged until the dial's Take (it used to log on the
+// tap, so the dial's "Taken" button then untook it). Anything logged off the list shows under
+// "Added today".
 //
 // It writes the record protocolCheckAll writes ({ date, itemId, dose, taken }), so sync, backup,
 // tombstones and the supplement graphs are unaffected.
@@ -175,7 +177,11 @@ export default function SimpleProtocol({
   const tapProps = (fn) => ({ onClick: () => { if (swallowClick.current) { swallowClick.current = false; return; } fn(); } });
 
   // ---- the + sheet ----
-  const shownIds = new Set([...dueIds, ...extra.map((i) => i.id)]);
+  // Unsearched it lists what's off today's list; a search also finds today's own rows not yet
+  // taken, so a listed supplement typed by name is logged on its row, never added again as new.
+  const shownIds = q.trim()
+    ? new Set(items.filter((i) => entryOf(i.id)).map((i) => i.id))
+    : new Set([...dueIds, ...extra.map((i) => i.id)]);
   const choices = adding ? adHocChoices(items, { usual: logged, excludeIds: shownIds, query: q, limit: q.trim() ? 7 : Infinity }) : [];
   const typedName = q.trim();
   const exists = typedName && items.some((i) => i.name.toLowerCase() === typedName.toLowerCase());
@@ -359,7 +365,7 @@ export default function SimpleProtocol({
                     type="button"
                     className="sck-bd"
                     {...dragProps(item, { start: usual, onDose: (dose) => addLogged(item, dose) })}
-                    {...tapProps(() => { addLogged(item, usual); setDialId(item.id); })}
+                    {...tapProps(() => { closeAdd(); setDialId(item.id); })}
                   >
                     <span className="u-t sck-tx">
                       <b>{item.name}</b>
