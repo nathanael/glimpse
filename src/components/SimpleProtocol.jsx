@@ -16,7 +16,7 @@
 // tombstones and the supplement graphs are unaffected.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getDateKey, isScheduledForDate, haptic, formatDate, createHistoryEntry } from '../utils/helpers';
+import { getDateKey, isScheduledForDate, haptic, formatDate, createHistoryEntry, isAutoTaken } from '../utils/helpers';
 import { makeId } from '../utils/listHelpers';
 import { usualDoses, adHocChoices, doseAt, dosePos, doseRange, snapPoints, fmtDose } from '../utils/doseSlider';
 import { primeKeyboard } from '../utils/primeKeyboard';
@@ -55,6 +55,7 @@ export default function SimpleProtocol({
   instant,        // opened by the switch: no rise-in, it just appears
   startAdding,    // open straight on the + sheet (Home's Add > Ad hoc supplement)
   ask,            // the check-in's last step: only what was unchecked when it opened, then Done (onClose)
+  review,         // with ask (the day's last check-in): also list what was checked for him, to look over
   onClose,
 }) {
   const rootRef = useRef(null);
@@ -87,8 +88,22 @@ export default function SimpleProtocol({
   const dueAll = items.filter((i) => i.active && isScheduledForDate(i.schedule, selectedDate));
   // Asked at the end of a check-in: the rows unchecked when it opened stay put as they are checked
   const [askIds] = useState(() => (ask ? new Set(dueAll.filter((i) => !stackEntries[`${dateKey}-${i.id}`]).map((i) => i.id)) : null));
+  // ...and below them, the ones checked for him (copied from yesterday, Match yesterday), to look over
+  const [reviewIds] = useState(() => (ask && review ? new Set(dueAll.filter((i) => isAutoTaken(stackEntries[`${dateKey}-${i.id}`])).map((i) => i.id)) : null));
   const [showAll, setShowAll] = useState(false);
   const due = askIds && !showAll ? dueAll.filter((i) => askIds.has(i.id)) : dueAll;
+  const reviewRows = reviewIds && !showAll ? dueAll.filter((i) => reviewIds.has(i.id)) : [];
+  // Done: the matched ones he left checked count as looked over, so later check-ins don't ask again
+  const finishAsk = () => {
+    if (reviewIds?.size) {
+      setStackEntries((prev) => {
+        const next = { ...prev };
+        reviewIds.forEach((id) => { const k = keyFor(id); if (isAutoTaken(next[k])) next[k] = { ...next[k], checked: Date.now() }; });
+        return next;
+      });
+    }
+    onClose();
+  };
   const dueIds = new Set(dueAll.map((i) => i.id));
   const extra = items.filter((i) => !dueIds.has(i.id) && entryOf(i.id));
   const taken = dueAll.filter((i) => entryOf(i.id)).length;
@@ -305,14 +320,17 @@ export default function SimpleProtocol({
           <div className="u-bar ui-drag" {...dragDismiss}>
             <h2>{ask ? 'Did you take these?' : 'Pills'}</h2>
             <span>{ask ? formatDate(selectedDate) : onHome ? (due.length > 0 && `${taken} of ${due.length} taken`) : <>{formatDate(selectedDate)}{due.length > 0 && ` · ${taken} of ${due.length}`}</>}</span>
-            {!onHome && <CloseButton label={ask ? 'Done' : 'Close checklist'} onClick={onClose} />}
+            {!onHome && <CloseButton label={ask ? 'Done' : 'Close checklist'} onClick={ask ? finishAsk : onClose} />}
           </div>
         ))}
 
         <div className="u-list sck-list">
-          {due.length === 0 && extra.length === 0 ? (
+          {ask && !showAll && due.length > 0 && reviewRows.length > 0 && <span className="u-sec">Not taken yet</span>}
+          {due.length === 0 && extra.length === 0 && reviewRows.length === 0 ? (
             <p className="u-empty">Nothing scheduled this day.</p>
           ) : due.map(row)}
+          {reviewRows.length > 0 && <span className="u-sec">Marked as taken · review</span>}
+          {reviewRows.map(row)}
           {!ask && extra.length > 0 && <span className="u-sec">Added today</span>}
           {!ask && extra.map(row)}
         </div>
@@ -320,7 +338,7 @@ export default function SimpleProtocol({
         {ask ? (
           <div className="sck-foot ask">
             <button type="button" className="u-btn quiet" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Only unchecked' : 'Show all'}</button>
-            <button type="button" className="u-btn" onClick={onClose}>Done</button>
+            <button type="button" className="u-btn" onClick={finishAsk}>Done</button>
           </div>
         ) : onHome ? (
           <div className="sck-foot">

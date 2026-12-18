@@ -13,7 +13,7 @@ import DayBar from './DayBar';
 import NavBar from './NavBar';
 import { trackingDayStatus } from '../utils/dayStatus';
 import { factorKey, isAnswered, isYes, isNo, countOf, noEntry, yesEntry, dailyFactors, factorPeriodId } from '../utils/dailyFactors';
-import { isScheduledForDate } from '../utils/helpers';
+import { isScheduledForDate, isAutoTaken } from '../utils/helpers';
 import { blocksFor, asksSupplements } from '../utils/checkinBlocks';
 import SimpleProtocol from './SimpleProtocol';
 import { FACTORS_LABEL } from '../utils/labels';
@@ -161,7 +161,9 @@ export default function RapidEntry({
       days.push(prevKey);
       try { localStorage.setItem(ASKED_Y_KEY, prevKey); } catch { /* private mode */ }  // asked once, not at every check-in
     }
-    if (blocksFor(checkinBlocks, period).supplements && dueOn(dateKey).some((i) => !stackEntries[`${dateKey}-${i.id}`])) days.push(dateKey);
+    // Today's: anything unchecked, or (in the day's last check-in) anything checked for him from yesterday to look over
+    const look = (e) => !e || (period === factorPeriod && isAutoTaken(e));
+    if (blocksFor(checkinBlocks, period).supplements && dueOn(dateKey).some((i) => look(stackEntries[`${dateKey}-${i.id}`]))) days.push(dateKey);
     return days;
   };
   // After the Supplements step: home, or the finish page when the other period still has items
@@ -422,6 +424,7 @@ export default function RapidEntry({
       <SimpleProtocol
         key={askDays[0]}
         ask
+        review={period === factorPeriod && askDays[0] === dateKey}
         stackItems={stackItems}
         setStackItems={setStackItems}
         stackEntries={stackEntries}

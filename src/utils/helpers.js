@@ -1009,3 +1009,7 @@ export const getSupplementStreak = (itemId, stackEntries, stackItems) => {
 
   return { type: streakType || 'taken', days: streakDays };
 };
+
+// A supplement entry checked FOR the user, not by them: copied from yesterday at app start or by
+// Match yesterday (no tap time `at`), and not yet looked over at an evening check-in (`checked`).
+export const isAutoTaken = (entry) => !!entry && !entry.at && !entry.checked;
