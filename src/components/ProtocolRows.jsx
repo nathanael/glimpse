@@ -87,6 +87,7 @@ export default function ProtocolRows({
   keyboardEnabled,
   isDesktop,
   barSlot,
+  onHideItem,         // (item, kind) => true when it asks first (item on the plan); else Hide hides
   onEditItem,         // mobile: a row's swipe Edit opens the item's full-screen page
   tab: tabProp,
   onTab,
@@ -452,7 +453,7 @@ export default function ProtocolRows({
       {onDeleteItem && <button className="lr-link danger" onClick={() => onDeleteItem(item, kind)}>Delete</button>}
     </>
   ) : (
-    <button className="lr-link" onClick={() => { patch(kind, item.id, { active: false }); setLastAction(`${item.name} hidden (history preserved)`); }}>Hide</button>
+    <button className="lr-link" onClick={() => { if (onHideItem?.(item, kind)) return; patch(kind, item.id, { active: false }); setLastAction(`${item.name} hidden (history preserved)`); }}>Hide</button>
   );
 
   const renderEditRow = ({ item, kind }, hidden) => {
@@ -564,7 +565,7 @@ export default function ProtocolRows({
   // Mobile: swipe a row left for Edit (the item's own page) and Hide
   const swipeActions = (item, kind) => (isDesktop ? null : [
     ...(onEditItem ? [{ label: 'Edit', icon: swipeIcons.edit, onClick: () => onEditItem(item, kind) }] : []),
-    { label: 'Hide', icon: swipeIcons.hide, tone: 'warn', onClick: () => { patch(kind, item.id, { active: false }); setLastAction(`${item.name} hidden (history kept)`); } },
+    { label: 'Hide', icon: swipeIcons.hide, tone: 'warn', onClick: () => { if (onHideItem?.(item, kind)) return; patch(kind, item.id, { active: false }); setLastAction(`${item.name} hidden (history kept)`); } },
   ]);
 
   // Mobile: tick every unticked supplement in one time-of-day section

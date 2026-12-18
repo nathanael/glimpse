@@ -46,6 +46,12 @@ export const isScheduledForDate = (schedule, date) => {
     if (target < start) return false;
   }
 
+  // Paused (a running plan item whose start was delayed): not due from pausedFrom until pausedUntil
+  if (schedule?.pausedUntil) {
+    const k = getDateKey(date);
+    if (k < schedule.pausedUntil && (!schedule.pausedFrom || k >= schedule.pausedFrom)) return false;
+  }
+
   if (!schedule || schedule.type === 'daily') return true;
 
   if (schedule.type === 'days') {

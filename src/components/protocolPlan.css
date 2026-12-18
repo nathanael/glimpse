@@ -186,3 +186,12 @@
 .ip-hist { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: #6b7280; display: grid; place-items: center; }
 .ip-hist:hover, .ip-hist.on { background: rgba(255,255,255,.07); color: #f3f4f6; }
 .ip-hist svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Hide on a plan item: Delay start / Stop it (PlanHideSheet) */
+.phs-wrap { position: fixed; inset: 0; z-index: 1100; }
+.phs-t { margin: 0 0 6px; font-size: 20px; font-weight: 700; color: var(--u-text, #f3f4f6); }
+.phs-p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; color: var(--u-dim, #9ca3af); }
+.phs-opts { display: flex; flex-direction: column; gap: 10px; padding: 0; background: none; box-shadow: none; overflow: visible; }
+.phs-opts .u-btn small { font-weight: 500; opacity: .7; }
+.phs-date { display: flex; gap: 10px; }
+.phs-date .u-btn { flex: none; }

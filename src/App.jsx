@@ -84,6 +84,7 @@ import SleepTab from './components/SleepTab';
 import ProtocolPlan from './components/ProtocolPlan';
 import { scheduleFixes, relinks } from './protocolPlan/listSync';
 import PlanAlerts from './components/PlanAlerts';
+import PlanHideSheet from './components/PlanHideSheet';
 import { useProtocolPlan } from './hooks/useProtocolPlan';
 import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef, isPhase } from './protocolPlan/plan';
 import ItemPanel from './components/ItemPanel';
@@ -591,6 +592,29 @@ function App() {
     }
     return itemId;
   };
+  // Hide on something that's on the plan asks first (PlanHideSheet): Delay start or Stop it.
+  // Returns true when it took over; anything not on the plan just hides.
+  const [planHide, setPlanHide] = useState(null); // { kind, def, plan }
+  const askPlanHide = (item, kind = 'supplement') => {
+    if (kind !== 'supplement' && kind !== 'factor') return false;
+    const plan = planForDef(planView, kind, item.id, planTodayKey);
+    if (!plan || plan.fromList || plan.kind === 'test') return false;
+    setPlanHide({ kind, def: item, plan });
+    return true;
+  };
+  const planHideSheet = planHide && (
+    <PlanHideSheet
+      name={planHide.def.name}
+      todayKey={planTodayKey}
+      onCancel={() => setPlanHide(null)}
+      onDelay={(startDate) => {
+        editPlanItem(planHide.plan, { startDate });
+        setLastAction(`${planHide.def.name} starts again ${new Date(`${startDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
+        setPlanHide(null);
+      }}
+      onStop={() => { endProtocolItem({ def: planHide.def, kind: planHide.kind, plan: planHide.plan }); setPlanHide(null); }}
+    />
+  );
   const protocolPanel = protocolTarget && (
     <ItemPanel
       {...protocolTarget}
@@ -1259,6 +1283,7 @@ function App() {
                 onMatchYesterday={protocolMatchYesterday}
                 onDeleteItem={(item, kind) => softDeleteItem(kind, item)}
                 onEditItem={(item, kind = 'supplement') => setItemPage({ kind, id: item.id })}
+                onHideItem={askPlanHide}
                 editing={protocolEditMode}
                 setEditing={setProtocolEditMode}
                 keyboardEnabled={listKeyboardEnabled}
@@ -1431,6 +1456,7 @@ function App() {
                 onMatchYesterday={protocolMatchYesterday}
                 onDeleteItem={(item, kind) => softDeleteItem(kind, item)}
                 onEditItem={(item, kind = 'supplement') => setItemPage({ kind, id: item.id })}
+                onHideItem={askPlanHide}
                 editing={protocolEditMode}
                 setEditing={setProtocolEditMode}
                 keyboardEnabled={listKeyboardEnabled}
@@ -1569,6 +1595,7 @@ function App() {
           inputEntries={inputEntries}
           plan={(() => { const p = itemPage.kind === 'supplement' && planForDef(planView, 'supplement', itemPage.id, planTodayKey, { includeEnded: true }); return p && !p.fromList ? p : null; })()}
           onEditPlan={editPlanItem}
+          onHide={(item) => askPlanHide(item, itemPage.kind)}
           onDelete={(item) => softDeleteItem(itemPage.kind, item)}
           setLastAction={setLastAction}
           backLabel={isDesktop ? undefined : itemPage.kind === 'supplement' ? 'Supplements' : itemPage.kind === 'factor' ? FACTORS_LABEL : symptomView === 'wellbeing' ? 'Wellbeing' : 'Symptoms'}
@@ -1872,6 +1899,7 @@ function App() {
         </div>
       )}
 
+      {planHideSheet}
       <UndoToast toast={undoToast} onDismiss={dismissUndoToast} isDesktop={isDesktop} />
 
       {talkCost && !showTalkMode && <TalkCostCard stats={talkCost} onDismiss={() => setTalkCost(null)} />}

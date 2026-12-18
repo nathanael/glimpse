@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { syncedStart, scheduleFixes, relinks } from '../listSync';
+import { syncedSchedule, scheduleFixes, relinks } from '../listSync';
+const syncedStart = (d, p, t) => syncedSchedule(d, p, t)?.startDate ?? null;
 import { askGroups } from '../../utils/checkinPills';
 
 const TODAY = '2026-12-18';
@@ -9,10 +10,19 @@ const onPills = (items, k) => { const g = askGroups(items, {}, new Date(`${k}T12
 const apply = (items, fixes) => items.map((i) => { const f = fixes.find((x) => x.id === i.id); return f ? { ...i, schedule: f.schedule } : i; });
 
 describe('plan dates → the list (and so Pills and the check-in)', () => {
-  it('start moved into the future: off Pills now, back on by itself on the new start', () => {
+  it('not begun yet, start moved later: its start follows', () => {
+    const items = [def('n', '2026-12-20', { history: [{ type: 'created', timestamp: '2026-12-18T09:00:00Z' }] })];
+    const fixed = apply(items, scheduleFixes(items, [plan('p', 'n', '2026-12-24')], TODAY));
+    expect(fixed[0].schedule).toEqual({ type: 'daily', startDate: '2026-12-24' });
+    expect(onPills(fixed, '2026-12-23')).toEqual([]);
+    expect(onPills(fixed, '2026-12-24')).toEqual(['n']);
+  });
+
+  it('running item, start delayed (Delay start): paused from today, past days untouched, back by itself', () => {
     const items = [def('a', '2026-12-10')];
     const fixed = apply(items, scheduleFixes(items, [plan('p', 'a', '2026-12-22')], TODAY));
-    expect(fixed[0].schedule.startDate).toBe('2026-12-22');
+    expect(fixed[0].schedule).toEqual({ type: 'daily', startDate: '2026-12-10', pausedFrom: TODAY, pausedUntil: '2026-12-22' });
+    expect(onPills(fixed, '2026-12-17')).toEqual(['a']);
     expect(fixed[0].active).toBe(true);
     expect(onPills(fixed, TODAY)).toEqual([]);
     expect(onPills(fixed, '2026-12-21')).toEqual([]);
@@ -23,6 +33,21 @@ describe('plan dates → the list (and so Pills and the check-in)', () => {
     const items = [def('a', '2026-12-22')];
     expect(syncedStart(items[0], plan('p', 'a', '2026-12-20'), TODAY)).toBe('2026-12-20');
     expect(syncedStart(items[0], plan('p', 'a', '2026-12-30'), TODAY)).toBe('2026-12-30');
+  });
+
+  it('a pause moved again keeps its first day; pulled back to today, the pause ends', () => {
+    const paused = def('a', '2026-12-10', { schedule: { type: 'daily', startDate: '2026-12-10', pausedFrom: '2026-12-15', pausedUntil: '2026-12-22' } });
+    expect(syncedSchedule(paused, plan('p', 'a', '2026-12-28'), TODAY)).toEqual({ type: 'daily', startDate: '2026-12-10', pausedFrom: '2026-12-15', pausedUntil: '2026-12-28' });
+    const back = syncedSchedule(paused, plan('p', 'a', TODAY), TODAY);
+    expect(back).toEqual({ type: 'daily', startDate: '2026-12-10' });
+    expect(onPills([{ ...paused, schedule: back }], TODAY)).toEqual(['a']);
+  });
+
+  it('a pause that already ran out is kept as a record (those days stay not due)', () => {
+    const done = def('a', '2026-12-01', { schedule: { type: 'daily', startDate: '2026-12-01', pausedFrom: '2026-12-05', pausedUntil: '2026-12-10' } });
+    expect(syncedSchedule(done, plan('p', 'a', '2026-12-10'), TODAY)).toBeNull();
+    expect(onPills([done], '2026-12-07')).toEqual([]);
+    expect(onPills([done], '2026-12-10')).toEqual(['a']);
   });
 
   it('start pulled back to today: on Pills today', () => {
@@ -41,8 +66,8 @@ describe('plan dates → the list (and so Pills and the check-in)', () => {
     expect(scheduleFixes(items, [plan('p', 'a', '2026-11-21')], TODAY)).toEqual([]);
   });
 
-  it('every 2 days moved to a new start: counts from the new start', () => {
-    const items = [def('alt', '2026-12-10', { schedule: { type: 'interval', interval: 2, startDate: '2026-12-10' } })];
+  it('every 2 days, not begun, moved to a new start: counts from the new start', () => {
+    const items = [def('alt', '2026-12-20', { schedule: { type: 'interval', interval: 2, startDate: '2026-12-20' }, history: [{ type: 'created', timestamp: '2026-12-18T09:00:00Z' }] })];
     const fixed = apply(items, scheduleFixes(items, [plan('p', 'alt', '2026-12-21')], TODAY));
     expect(fixed[0].schedule).toEqual({ type: 'interval', interval: 2, startDate: '2026-12-21' });
     expect(onPills(fixed, '2026-12-21')).toEqual(['alt']);
@@ -66,9 +91,10 @@ describe('plan dates → the list (and so Pills and the check-in)', () => {
   });
 
   it('idempotent: once in step, nothing more to change', () => {
-    const items = [def('a', '2026-12-10')];
-    const p = [plan('p', 'a', '2026-12-22')];
-    expect(scheduleFixes(apply(items, scheduleFixes(items, p, TODAY)), p, TODAY)).toEqual([]);
+    for (const d of [def('a', '2026-12-10'), def('a', '2026-12-20')]) {
+      const p = [plan('p', 'a', '2026-12-22')];
+      expect(scheduleFixes(apply([d], scheduleFixes([d], p, TODAY)), p, TODAY)).toEqual([]);
+    }
   });
 });
 

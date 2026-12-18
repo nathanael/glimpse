@@ -58,7 +58,7 @@ function Sheet({ title, onClose, onSave, children }) {
   );
 }
 
-export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onDelete, setLastAction, backLabel, onClose }) {
+export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onHide, onDelete, setLastAction, backLabel, onClose }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   useFlowViewport(rootRef);
@@ -133,6 +133,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
 
   const hidden = !item.active;
   const toggleHidden = () => {
+    if (!hidden && onHide?.(item)) return; // on the plan: asks Delay start / Stop it first
     patch({ active: hidden });
     setLastAction(hidden ? `Restored ${item.name}` : `${item.name} hidden (history kept)`);
     if (!hidden) onClose();

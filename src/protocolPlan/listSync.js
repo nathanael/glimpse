@@ -11,31 +11,42 @@ const createdKey = (def) => {
   return created?.timestamp ? getDateKey(new Date(created.timestamp)) : null;
 };
 
-// The start the definition should have for this plan item, or null to leave it alone. Only future starts
-// are synced, so a running item's past days never change; pulled back, never earlier than the day the
-// definition was made, so days before it don't turn into missed doses.
-export const syncedStart = (def, planItem, todayKey) => {
+// The schedule the definition should have for this plan item, or null to leave it alone.
+//  - not begun yet, start in the future: its start moves to the plan start
+//  - running, start moved into the future (Delay start): a pause from today until then, so its past
+//    days stay as they were; it comes back by itself on the new start
+//  - start pulled back to today or earlier: on now (a future start comes back to the plan start, never
+//    before the day the definition was made; an ongoing pause ends)
+export const syncedSchedule = (def, planItem, todayKey) => {
   if (!def || !planItem || planItem.deleted || def.deletedAt) return null;
   if (planItem.linked?.kind !== 'supplement' || planItem.linked.id !== def.id) return null;
   if (!planItem.startDate || phaseOf(planItem, todayKey) === 'ended') return null;
-  const cur = def.schedule?.startDate || null;
+  const cur = def.schedule || { type: 'daily' };
+  const start = cur.startDate || null;
+  const made = createdKey(def);
+  const begun = (start && start < todayKey) || (!start && made && made < todayKey);
+  const { pausedFrom, pausedUntil, ...plain } = cur;
   let want;
-  if (planItem.startDate > todayKey) want = planItem.startDate;     // not started yet: off the list until then
-  else if (cur && cur > todayKey) {                                  // pulled back to today or earlier: on now
-    const made = createdKey(def);
-    want = made && made > planItem.startDate ? made : planItem.startDate;
-  } else return null;                                                // running: past days are left as they were
-  return cur === want ? null : want;
+  if (planItem.startDate > todayKey) {
+    want = begun
+      ? { ...plain, pausedFrom: pausedUntil && pausedFrom ? pausedFrom : todayKey, pausedUntil: planItem.startDate }
+      : { ...plain, startDate: planItem.startDate };
+  } else if (start && start > todayKey) {
+    want = { ...plain, startDate: made && made > planItem.startDate ? made : planItem.startDate };
+  } else if (pausedUntil && pausedUntil > todayKey) {
+    want = plain;
+  } else return null;
+  return JSON.stringify(want) === JSON.stringify(cur) ? null : want;
 };
 
-// [{ id, schedule }] for every supplement whose schedule start is out of step with its plan
+// [{ id, schedule }] for every supplement whose schedule is out of step with its plan
 export const scheduleFixes = (stackItems, planItems, todayKey) => {
   const defs = new Map((stackItems || []).map((d) => [d.id, d]));
   const out = [];
   for (const p of planItems || []) {
     const def = p?.linked?.kind === 'supplement' ? defs.get(p.linked.id) : null;
-    const start = syncedStart(def, p, todayKey);
-    if (start) out.push({ id: def.id, schedule: { ...(def.schedule || { type: 'daily' }), startDate: start } });
+    const schedule = syncedSchedule(def, p, todayKey);
+    if (schedule) out.push({ id: def.id, schedule });
   }
   return out;
 };
