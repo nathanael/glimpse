@@ -18,7 +18,7 @@
 // tombstones and the supplement graphs are unaffected.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getDateKey, isScheduledForDate, haptic, formatDate, createHistoryEntry, isAutoTaken } from '../utils/helpers';
+import { getDateKey, haptic, formatDate, createHistoryEntry, isAutoTaken } from '../utils/helpers';
 import { makeId } from '../utils/listHelpers';
 import { usualDoses, adHocChoices, doseAt, dosePos, doseRange, snapPoints, fmtDose } from '../utils/doseSlider';
 import { primeKeyboard } from '../utils/primeKeyboard';
@@ -28,6 +28,7 @@ import { CloseButton, useRiseIn, useDragDismiss } from './overlay';
 import DayBar from './DayBar';
 import NavBar from './NavBar';
 import { protocolDayStatus } from '../utils/dayStatus';
+import { pillsFor, askGroups } from '../utils/checkinPills';
 
 const Check = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
 const Repeat = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2" /></svg>;
@@ -57,7 +58,7 @@ export default function SimpleProtocol({
   instant,        // opened by the switch: no rise-in, it just appears
   startAdding,    // open straight on the + sheet (Home's Add > Ad hoc supplement)
   ask,            // the check-in's last step: only what was unchecked when it opened, then Done (onClose)
-  review,         // with ask (the day's last check-in): also list everything already taken that day, to look over
+  review,         // with ask: the day's last check-in, whose Done marks copied rows as looked over
   onClose,
 }) {
   const rootRef = useRef(null);
@@ -87,29 +88,25 @@ export default function SimpleProtocol({
   const entryOf = (id) => stackEntries[keyFor(id)];
   const items = stackItems || [];
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const dueAll = items.filter((i) => i.active && isScheduledForDate(i.schedule, selectedDate));
-  // Asked at the end of a check-in: the rows unchecked when it opened stay put as they are checked
-  const [askIds] = useState(() => (ask ? new Set(dueAll.filter((i) => !stackEntries[`${dateKey}-${i.id}`]).map((i) => i.id)) : null));
-  // ...and below them, the ones checked for him (copied from yesterday, Match yesterday), to look over
-  // Everything already marked taken that day (copied from yesterday, or checked by hand, or added today), so
-  // the evening check-in shows the whole day's Pills list, never less
-  const [reviewIds] = useState(() => (ask && review ? new Set(items.filter((i) => stackEntries[`${dateKey}-${i.id}`]).map((i) => i.id)) : null));
-  const [showAll, setShowAll] = useState(false);
-  const due = askIds && !showAll ? dueAll.filter((i) => askIds.has(i.id)) : dueAll;
-  const reviewRows = reviewIds && !showAll ? items.filter((i) => reviewIds.has(i.id)) : [];
-  // Done: the matched ones he left checked count as looked over, so later check-ins don't ask again
+  const { due: dueAll, extra } = pillsFor(items, stackEntries, selectedDate);
+  // Asked at the end of a check-in: the whole Pills list for the day, split into what's still unchecked and
+  // what's already marked taken (by hand, copied from yesterday, added today). Frozen when it opens, so
+  // rows stay put as they are checked.
+  const [groups] = useState(() => (ask ? askGroups(items, stackEntries, selectedDate) : null));
+  const due = groups ? groups.untaken.map((i) => byId.get(i.id) || i) : dueAll;
+  const reviewRows = groups ? groups.taken.map((i) => byId.get(i.id) || i) : [];
+  // Done in the day's last check-in: what was copied for him and left checked counts as looked over
   const finishAsk = () => {
-    if (reviewIds?.size) {
+    if (review && groups?.taken.length) {
       setStackEntries((prev) => {
         const next = { ...prev };
-        reviewIds.forEach((id) => { const k = keyFor(id); if (isAutoTaken(next[k])) next[k] = { ...next[k], checked: Date.now() }; });
+        groups.taken.forEach(({ id }) => { const k = keyFor(id); if (isAutoTaken(next[k])) next[k] = { ...next[k], checked: Date.now() }; });
         return next;
       });
     }
     onClose();
   };
   const dueIds = new Set(dueAll.map((i) => i.id));
-  const extra = items.filter((i) => !dueIds.has(i.id) && entryOf(i.id));
   const taken = dueAll.filter((i) => entryOf(i.id)).length;
   const logged = useMemo(() => usualDoses(items, stackEntries), [items, stackEntries]);
   // The daily list keeps its set dose; anything else uses the median of what was logged
@@ -333,7 +330,7 @@ export default function SimpleProtocol({
         ))}
 
         <div className="u-list sck-list">
-          {ask && !showAll && due.length > 0 && reviewRows.length > 0 && <span className="u-sec">Not taken yet</span>}
+          {ask && due.length > 0 && <span className="u-sec">Not taken yet</span>}
           {due.length === 0 && extra.length === 0 && reviewRows.length === 0 ? (
             <p className="u-empty">Nothing scheduled this day.</p>
           ) : due.map(row)}
@@ -345,7 +342,6 @@ export default function SimpleProtocol({
 
         {ask ? (
           <div className="sck-foot ask">
-            <button type="button" className="u-btn quiet" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Only unchecked' : 'Show all'}</button>
             <button type="button" className="u-btn" onClick={finishAsk}>Done</button>
           </div>
         ) : onHome ? (

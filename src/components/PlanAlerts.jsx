@@ -32,7 +32,8 @@ export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onA
   const quiet = useMemo(() => alerts.filter((a) => {
     if (a.type !== 'start' || a.item.kind === 'test' || isPhase(a.item) || autoAdded.current.has(a.item.itemId)) return false;
     const ex = defFor(a.item);
-    return ex && ex.active !== false;
+    // Deleted from the list counts as gone: its start doesn't bring it back (or claim it was added)
+    return ex && (ex.active !== false || !!ex.deletedAt);
   }), [alerts, stackItems, inputItems]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     quiet.forEach(({ item }) => {
@@ -91,7 +92,8 @@ export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onA
   // Delay: move the start in the plan and take it off the list until then (its card comes back on the new date)
   const delay = (days) => {
     autoAdded.current.delete(item.itemId);
-    onHideLinked(item, { silent: true });
+    // A supplement's schedule follows the new start (App's plan → schedule sync); a habit has none, so hide it
+    if (item.linked?.kind !== 'supplement') onHideLinked(item, { silent: true });
     plan.editItem(item, { startDate: addDaysKey(todayKey, days) });
     next();
   };

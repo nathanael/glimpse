@@ -312,7 +312,9 @@ export default function ProtocolPlan({
   const [menu, setMenu] = useState(null); // {item, x, y}
   const [removed, setRemoved] = useState(null); // last removed item, for Undo (phone)
   const undoTimer = useRef(null);
+  // Remove and end go through App when it passes them (phone too), so the list follows the plan
   const remove = (item) => {
+    if (onRemovePlan) { onRemovePlan(item); if (selectedId === item.itemId) setSelectedId(null); setForm(null); return; }
     plan.removeItem(item);
     if (selectedId === item.itemId) setSelectedId(null);
     setForm(null);
@@ -326,7 +328,7 @@ export default function ProtocolPlan({
     <PlanDetail
       item={item}
       todayKey={todayKey}
-      onEnd={(i, data) => (i.fromList ? plan.editItem(i, { status: 'ended', ...data }) : plan.endItem(i.itemId, data))}
+      onEnd={(i, data) => (onEndPlan ? onEndPlan(i, data) : i.fromList ? plan.editItem(i, { status: 'ended', ...data }) : plan.endItem(i.itemId, data))}
       onEdit={(i) => setForm(i)}
       onRemove={remove}
       onAddToList={onAddToList}
@@ -339,7 +341,7 @@ export default function ProtocolPlan({
       todayKey={todayKey}
       onCancel={() => setForm(null)}
       onSave={(data) => {
-        if (form.itemId) { plan.editItem(form, data); setForm(null); setSelectedId(form.itemId); return; }
+        if (form.itemId) { (onEditPlan || plan.editItem)(form, data); setForm(null); setSelectedId(form.itemId); return; }
         const id = onCreate ? onCreate(data) : plan.saveOwnItem(data);
         setForm(null); setSelectedId(id);
       }}

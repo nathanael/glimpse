@@ -13,7 +13,7 @@ import DayBar from './DayBar';
 import NavBar from './NavBar';
 import { trackingDayStatus } from '../utils/dayStatus';
 import { factorKey, isAnswered, isYes, isNo, countOf, noEntry, yesEntry, dailyFactors, factorPeriodId } from '../utils/dailyFactors';
-import { isScheduledForDate, isAutoTaken } from '../utils/helpers';
+import { needsAsk, nothingCheckedOn } from '../utils/checkinPills';
 import { blocksFor, asksSupplements } from '../utils/checkinBlocks';
 import SimpleProtocol from './SimpleProtocol';
 import { FACTORS_LABEL } from '../utils/labels';
@@ -147,23 +147,22 @@ export default function RapidEntry({
   // Next unlogged symptom after `from`, wrapping; -1 when everything else is logged
   const nextUnlogged = (from, skipId) => queue.nextUnlogged(list, isLogged, from, skipId);
 
-  // The Supplements block: after the last item, the Pills list with only what's unchecked.
-  // Yesterday's comes first when nothing was checked at all that day.
+  // The Supplements block: after the last item, the day's Pills list split into 'Not taken yet' and
+  // 'Marked as taken · review' (utils/checkinPills.js). Yesterday's comes first when nothing was
+  // checked at all that day (asked once).
   const [askDays, setAskDays] = useState(null);
   const pillDays = () => {
     if (!setStackEntries) return [];
-    const dueOn = (dk) => stackItems.filter((i) => i.active && isScheduledForDate(i.schedule, new Date(`${dk}T12:00:00`)));
+    const at = (dk) => new Date(`${dk}T12:00:00`);
     const days = [];
-    const yDue = dueOn(prevKey);
     let askedY = null;
     try { askedY = localStorage.getItem(ASKED_Y_KEY); } catch { /* private mode */ }
-    if (askedY !== prevKey && asksSupplements(checkinBlocks, timePeriods) && yDue.length && !yDue.some((i) => stackEntries[`${prevKey}-${i.id}`])) {
+    if (askedY !== prevKey && asksSupplements(checkinBlocks, timePeriods) && nothingCheckedOn(stackItems, stackEntries, at(prevKey))) {
       days.push(prevKey);
       try { localStorage.setItem(ASKED_Y_KEY, prevKey); } catch { /* private mode */ }  // asked once, not at every check-in
     }
-    // Today's: anything unchecked, or (in the day's last check-in) anything checked for him from yesterday to look over
-    const look = (e) => !e || (period === factorPeriod && isAutoTaken(e));
-    if (blocksFor(checkinBlocks, period).supplements && dueOn(dateKey).some((i) => look(stackEntries[`${dateKey}-${i.id}`]))) days.push(dateKey);
+    // Today's: anything unchecked, or anything checked for him (copied from yesterday) not yet looked over
+    if (blocksFor(checkinBlocks, period).supplements && needsAsk(stackItems, stackEntries, at(dateKey), { review: true })) days.push(dateKey);
     return days;
   };
   // After the Supplements step: home, or the finish page when the other period still has items

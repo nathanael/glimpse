@@ -82,6 +82,7 @@ import Calendar from './components/Calendar';
 import Insights from './components/Insights';
 import SleepTab from './components/SleepTab';
 import ProtocolPlan from './components/ProtocolPlan';
+import { scheduleFixes, relinks } from './protocolPlan/listSync';
 import PlanAlerts from './components/PlanAlerts';
 import { useProtocolPlan } from './hooks/useProtocolPlan';
 import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef, isPhase } from './protocolPlan/plan';
@@ -537,15 +538,27 @@ function App() {
   // a start moved to today or earlier puts it on.
   const editPlanItem = (item, fields) => {
     protocolPlan.editItem(item, fields);
-    if (!('startDate' in fields) || !item.linked?.id || item.status === 'ended') return;
+    // Only a start that actually moved changes the list (the phone form sends every field)
+    if (!('startDate' in fields) || fields.startDate === item.startDate || !item.linked?.id || item.status === 'ended') return;
     const end = 'endDate' in fields ? fields.endDate : item.endDate;
     if (fields.startDate > planTodayKey) {
-      setDefActive(item.linked.kind, item.linked.id, false);
+      // A supplement stays on the list with its schedule starting then (the effect below), so it leaves
+      // Pills today and comes back by itself. A habit has no schedule: hidden until its start card.
+      if (item.linked.kind === 'factor') setDefActive('factor', item.linked.id, false);
       protocolPlan.unack(item.itemId, 'start');
     } else if (!end || end >= planTodayKey) {
       setDefActive(item.linked.kind, item.linked.id, true);
     }
   };
+  // Plan start dates → the linked supplements' schedules, from every path that can move a date
+  useEffect(() => {
+    if (firebase.user && !sync.isReady) return;
+    relinks(stackItems, protocolPlan.items).forEach(({ itemId, linked }) => protocolPlan.link(itemId, linked));
+    const fixes = scheduleFixes(stackItems, protocolPlan.items, planTodayKey);
+    if (!fixes.length) return;
+    const byId = new Map(fixes.map((f) => [f.id, f.schedule]));
+    setStackItems((prev) => prev.map((i) => (byId.has(i.id) ? applySupplementPatch(i, { schedule: byId.get(i.id) }) : i)));
+  }, [protocolPlan.items, stackItems, planTodayKey, sync.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
   // Stop it today: ended on the plan (with why and what was noticed), off the checklist, history kept
   const endProtocolItem = ({ def, kind, plan }, { endReason = '', outcome = '' } = {}) => {
     if (plan) {
@@ -2017,7 +2030,7 @@ function App() {
       )}
 
       {!isDesktop && showPlan && (
-        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} startNew={planNew} onAddToList={addPlanToList} backLabel={planFromManage ? 'Manage' : underLabel} onClose={() => { setShowPlan(false); setPlanNew(false); if (planFromManage) { setPlanFromManage(false); backToManage(); } }} />
+        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} startNew={planNew} onAddToList={addPlanToList} onEditPlan={editPlanItem} onEndPlan={(item, data) => endProtocolItem(targetOfPlan(item), data)} onRemovePlan={(item) => removeProtocolItem(targetOfPlan(item))} onCreate={createPlanItem} backLabel={planFromManage ? 'Manage' : underLabel} onClose={() => { setShowPlan(false); setPlanNew(false); if (planFromManage) { setPlanFromManage(false); backToManage(); } }} />
       )}
       <PlanAlerts
         plan={protocolPlan}
