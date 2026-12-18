@@ -57,7 +57,7 @@ export default function SimpleProtocol({
   instant,        // opened by the switch: no rise-in, it just appears
   startAdding,    // open straight on the + sheet (Home's Add > Ad hoc supplement)
   ask,            // the check-in's last step: only what was unchecked when it opened, then Done (onClose)
-  review,         // with ask (the day's last check-in): also list what was checked for him, to look over
+  review,         // with ask (the day's last check-in): also list everything already taken that day, to look over
   onClose,
 }) {
   const rootRef = useRef(null);
@@ -91,10 +91,12 @@ export default function SimpleProtocol({
   // Asked at the end of a check-in: the rows unchecked when it opened stay put as they are checked
   const [askIds] = useState(() => (ask ? new Set(dueAll.filter((i) => !stackEntries[`${dateKey}-${i.id}`]).map((i) => i.id)) : null));
   // ...and below them, the ones checked for him (copied from yesterday, Match yesterday), to look over
-  const [reviewIds] = useState(() => (ask && review ? new Set(dueAll.filter((i) => isAutoTaken(stackEntries[`${dateKey}-${i.id}`])).map((i) => i.id)) : null));
+  // Everything already marked taken that day (copied from yesterday, or checked by hand, or added today), so
+  // the evening check-in shows the whole day's Pills list, never less
+  const [reviewIds] = useState(() => (ask && review ? new Set(items.filter((i) => stackEntries[`${dateKey}-${i.id}`]).map((i) => i.id)) : null));
   const [showAll, setShowAll] = useState(false);
   const due = askIds && !showAll ? dueAll.filter((i) => askIds.has(i.id)) : dueAll;
-  const reviewRows = reviewIds && !showAll ? dueAll.filter((i) => reviewIds.has(i.id)) : [];
+  const reviewRows = reviewIds && !showAll ? items.filter((i) => reviewIds.has(i.id)) : [];
   // Done: the matched ones he left checked count as looked over, so later check-ins don't ask again
   const finishAsk = () => {
     if (reviewIds?.size) {
