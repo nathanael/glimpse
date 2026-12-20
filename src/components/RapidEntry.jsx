@@ -311,9 +311,41 @@ export default function RapidEntry({
     return zigzag(!!to?._day, () => setIndex(next));
   };
 
+  // Reaching the end with earlier items left blank (often on purpose: too early to say) asks
+  // "Finished?" on a full-screen title instead of looping back to the first blank one.
+  const [skipAsk, setSkipAsk] = useState(null);   // the items left blank, while the question is up
+  const blanksBefore = (skipId) => list.filter((s) => s.id !== skipId && !isLogged(s));
+  const askIfSkipped = (skipId) => {
+    const blanks = blanksBefore(skipId);
+    if (!blanks.length) return false;
+    setSkipAsk(blanks);
+    return true;
+  };
+  const answerSkipAsk = (finished) => {
+    const blanks = skipAsk;
+    setSkipAsk(null);
+    if (finished) return finish();
+    return move(list.findIndex((s) => s.id === blanks[0].id));
+  };
+
+  const skipScreen = skipAsk && createPortal(
+    <div className="re-sec re-ask" role="dialog" aria-label="Finished?">
+      <div>
+        <h1>Finished?</h1>
+        <p>You skipped {skipAsk.length === 1 ? 'one' : skipAsk.length}: {skipAsk.map((s) => s.name).join(', ')}</p>
+        <div className="re-done-actions">
+          <button className="u-btn primary big wide" onClick={() => answerSkipAsk(true)}>Yes, I&apos;m done</button>
+          <button className="u-btn ghost wide" onClick={() => answerSkipAsk(false)}>Go back to {skipAsk.length === 1 ? 'it' : 'them'}</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+
   const advanceFrom = (item) => {
     const next = nextUnlogged(index, item.id);
     if (next === -1) finish();
+    else if (next <= index) { if (!askIfSkipped(item.id)) finish(); }
     else move(next);
   };
 
@@ -355,7 +387,10 @@ export default function RapidEntry({
     advanceFrom(current);
   };
 
-  const step = (dir) => move((index + dir + list.length) % list.length, { back: dir < 0 });
+  const step = (dir) => {
+    if (dir > 0 && index === list.length - 1 && askIfSkipped()) return undefined;
+    return move((index + dir + list.length) % list.length, { back: dir < 0 });
+  };
   const skipToUnlogged = () => {
     const next = nextUnlogged(index);
     if (next === -1) finish();
@@ -382,7 +417,7 @@ export default function RapidEntry({
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
-      else if (done || sec) return;
+      else if (done || sec || skipAsk) return;
       else if (e.key === 'ArrowLeft') step(-1);
       else if (e.key === 'ArrowRight') step(1);
       else if (/^[0-5]$/.test(e.key)) rate(parseInt(e.key, 10));
@@ -419,7 +454,7 @@ export default function RapidEntry({
   if (askDays?.length) {
     return (
       <>
-      {secScreen}{flareCard}
+      {secScreen}{skipScreen}{flareCard}
       <SimpleProtocol
         key={askDays[0]}
         ask
@@ -439,7 +474,7 @@ export default function RapidEntry({
   if (done || !current) {
     return (
       <>
-      {secScreen}{flareCard}
+      {secScreen}{skipScreen}{flareCard}
       <div className="u-screen re" ref={rootRef}>
         <div className="re-in">
           {header}
@@ -468,7 +503,7 @@ export default function RapidEntry({
 
   return (
     <>
-    {secScreen}{flareCard}
+    {secScreen}{skipScreen}{flareCard}
     <div className={`u-screen re${yest ? ' yest' : ''}`} ref={rootRef}>
       <div className="re-yb" aria-hidden="true" />
       <svg className="re-zz" width="0" height="0" aria-hidden="true">

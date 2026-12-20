@@ -104,3 +104,12 @@
 .re-sec .re-when svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes re-sec { 0% { opacity: 0; } 17.5% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes re-sec-t { 0%, 12% { opacity: 0; transform: translateY(8px); } 35% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* "Finished?" when the end is reached with items left blank: the title screen's look, but it
+   stays up until answered */
+.re-sec.re-ask { animation: re-ask .28s ease-out both; }
+.re-sec.re-ask > div { animation: re-ask-t .5s cubic-bezier(.22,1,.36,1) both; width: 100%; max-width: 340px; }
+.re-sec.re-ask p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: #9ca3af; }
+.re-sec.re-ask .re-done-actions { margin-top: 36px; }
+@keyframes re-ask { from { opacity: 0; } to { opacity: 1; } }
+@keyframes re-ask-t { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
