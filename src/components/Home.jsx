@@ -1,6 +1,6 @@
-// The easy-mode landing screen: the flare strip, a snapshot of how things are going (today's
-// health score against the usual, the last 30 days as one edge-to-edge chart with flare days in
-// red, last night's sleep and today's supplements), and under it the grid of quick actions, all
+// The easy-mode landing screen: the flare strip, a snapshot of how things are going (the 7-day
+// average health score against the usual, the last 30 days as one edge-to-edge chart with flare
+// days in red, and 7-day averages of sleep and wellbeing), and under it the grid of quick actions, all
 // within reach of the thumb. Purely presentational: every button calls a handler App already
 // owns, and nothing here writes to a store.
 
@@ -9,7 +9,7 @@ import { solar } from './solarIcons';
 import { springs, reducedMotion } from './motion';
 import { primeKeyboard } from '../utils/primeKeyboard';
 import { FACTORS_LABEL } from '../utils/labels';
-import { snapshotChart } from '../utils/homeStats';
+import { snapshotChart, weekAverage } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
 import { SHORTCUT_GROUPS, loadShortcuts, saveShortcuts, swapShortcut } from '../utils/homeShortcuts';
 import './home.css';
@@ -96,8 +96,9 @@ export default function Home({
   onEndFlare,
   onStartFlare,
   onSleep,            // the Sleep reading, and the Sleep shortcut
+  onWellbeing,        // the Wellbeing reading: the wellbeing list
   onProgress,         // the chart, and the Progress shortcut
-  onSimpleChecklist,  // the Supplements reading, and the Pills shortcut
+  onSimpleChecklist,  // the Pills shortcut
   // Grid
   onRapidEntry,
   onTalkMode,
@@ -116,15 +117,15 @@ export default function Home({
   const morning = useMorning();
   const rootRef = useRef(null);
 
-  // Today's health score (or, before today's check-in, the latest from the past week, dimmed)
-  // against the usual: the average of the 29 days before today.
-  const { health, sleep, sleepError, supplements, trends = {}, flares = [] } = stats;
-  const lastScore = health.today ?? [...(health.points || [])].reverse().find((v) => v != null) ?? null;
+  // Everything on top is a 7-day average. Health is compared with the usual: the average of the
+  // 23 days before this week.
+  const { sleep, sleepError, trends = {}, flares = [] } = stats;
   const month = trends.tracking || [];
-  const past = month.slice(0, -1).filter((v) => v != null);
-  const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
-  const diff = lastScore != null && usual != null ? lastScore - usual : null;
-  const pct = supplements.due ? Math.round((supplements.taken / supplements.due) * 100) : null;
+  const hw = weekAverage(month);
+  const usual = hw.usual;
+  const diff = hw.avg != null && usual != null ? hw.avg - usual : null;
+  const sleepAvg = weekAverage(trends.sleep).avg;
+  const wellAvg = weekAverage(trends.wellbeing).avg;
   const night = sleep ? sleepWhen(sleep.date) : null;
 
   // Every button that can sit on Home. The first five slots are the person's pick (hold one to
@@ -280,9 +281,9 @@ export default function Home({
       <section className="hm-snap" aria-label="How you're doing">
         <div className="hm-snap-top">
           <div>
-            <span className="hm-lbl">Health today</span>
-            <b className={`hm-big${health.today == null && lastScore != null ? ' stale' : ''}${lastScore == null ? ' none' : ''}`}>
-              {lastScore == null ? '–' : <>{lastScore}<i>%</i></>}
+            <span className="hm-lbl">Health · 7-day avg</span>
+            <b className={`hm-big${hw.avg == null ? ' none' : ''}`}>
+              {hw.avg == null ? '–' : <>{hw.avg}<i>%</i></>}
             </b>
           </div>
           {usual != null && (
@@ -295,12 +296,12 @@ export default function Home({
         <HealthChart values={month} flares={flares} usual={usual} onClick={onProgress} />
         <div className="hm-reads">
           <button type="button" onClick={onSleep}>
-            <small>{sleepError ? `Sleep · ${sleepError}` : `Sleep · ${night ? (night.label === 'Last night' ? 'last night' : night.label) : 'no data'}`}</small>
-            <b className={night?.stale ? 'stale' : ''}>{sleep?.score == null ? '–' : <>{sleep.score}<i>%</i></>}</b>
+            <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : 'Sleep · 7-day avg'}</small>
+            <b className={night?.stale ? 'stale' : ''}>{sleepAvg == null ? '–' : <>{sleepAvg}<i>%</i></>}</b>
           </button>
-          <button type="button" onClick={onSimpleChecklist}>
-            <small>Supplements today</small>
-            <b>{pct == null ? '–' : <>{pct}<i>%</i></>}</b>
+          <button type="button" onClick={onWellbeing}>
+            <small>Wellbeing · 7-day avg</small>
+            <b>{wellAvg == null ? '–' : <>{wellAvg}<i>%</i></>}</b>
           </button>
         </div>
       </section>

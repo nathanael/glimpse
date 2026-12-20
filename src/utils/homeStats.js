@@ -5,6 +5,8 @@ import { getDateKey, isScheduledForDate } from './helpers';
 import { computeHealthScore } from './healthScore';
 import { METRICS as SLEEP_METRICS, valueForRow } from './sleepMetrics';
 import { bpCategory, lastRecord } from './bloodPressure';
+import { getDailyValue } from './chartHelpers';
+import { isWellbeing } from './wellbeing';
 
 const dayBefore = (date, n) => { const d = new Date(date); d.setDate(d.getDate() - n); return d; };
 const mean = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
@@ -29,6 +31,31 @@ const lastDays = (date, days = MONTH) => Array.from({ length: days }, (_, i) => 
 
 export function healthMonth(symptoms, entries, trackingMode, date = new Date()) {
   return lastDays(date).map((d) => computeHealthScore(symptoms || [], entries || {}, getDateKey(d), trackingMode).score);
+}
+
+/**
+ * Wellbeing per day as a percent: the mean of that day's wellbeing ratings (0 absent to 5
+ * excellent) over 5. Null where nothing was rated. Separate from the health score, which is
+ * symptoms only.
+ */
+export function wellbeingMonth(symptoms, entries, trackingMode, date = new Date()) {
+  const items = (symptoms || []).filter((s) => s.active && isWellbeing(s));
+  return lastDays(date).map((d) => {
+    const key = getDateKey(d);
+    const vals = items.map((s) => getDailyValue(entries || {}, key, s.id, trackingMode)).filter((v) => v != null && v >= 0);
+    return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length / 5) * 100) : null;
+  });
+}
+
+/**
+ * The average of the last 7 days of a 30-day series (days with nothing skipped), and the
+ * average of the 23 days before them to compare against. Null where too little is there.
+ */
+export function weekAverage(series) {
+  const s = series || [];
+  const week = s.slice(-7).filter((v) => v != null);
+  const before = s.slice(0, -7).filter((v) => v != null);
+  return { avg: mean(week), days: week.length, usual: before.length >= 5 ? mean(before) : null };
 }
 
 /**

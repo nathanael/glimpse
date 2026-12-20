@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { trendPaths, sleepMonth, protocolMonth } from './homeStats';
+import { trendPaths, sleepMonth, protocolMonth, wellbeingMonth, weekAverage } from './homeStats';
 
 describe('trendPaths', () => {
   it('needs two values', () => {
@@ -34,5 +34,27 @@ describe('month series', () => {
     const s = protocolMonth(items, { '2026-12-01-a': {} }, date);
     expect(s[28]).toBe(50);
     expect(s[29]).toBeNull();
+  });
+});
+
+describe('7-day averages', () => {
+  it('averages the last 7 days and compares with the days before', () => {
+    const s = [...Array(23).fill(60), 70, null, 80, 90, null, 70, 80];
+    expect(weekAverage(s)).toEqual({ avg: 78, days: 5, usual: 60 });
+  });
+  it('has no usual with under 5 earlier days', () => {
+    expect(weekAverage([50, 60, 70]).usual).toBeNull();
+    expect(weekAverage([null, null]).avg).toBeNull();
+  });
+  it('wellbeing is the mean rating over 5, skipping N/A and symptoms', () => {
+    const items = [{ id: 'a', active: true, kind: 'wellbeing' }, { id: 'b', active: true, kind: 'wellbeing' }, { id: 's', active: true }];
+    const entries = {
+      '2026-12-02-a-morning': { severity: 4 }, '2026-12-02-a-evening': { severity: 2 },
+      '2026-12-02-b-morning': { severity: -1 }, '2026-12-02-s-morning': { severity: 5 },
+    };
+    const w = wellbeingMonth(items, entries, 'ampm', new Date('2026-12-02T09:00:00'));
+    expect(w).toHaveLength(30);
+    expect(w[29]).toBe(60);
+    expect(w[28]).toBeNull();
   });
 });

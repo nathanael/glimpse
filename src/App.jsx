@@ -54,7 +54,7 @@ import { usualDoses } from './utils/doseSlider';
 import { repeatedEntries } from './utils/dailyFactors';
 import { supplementsTaken, factorsLogged } from './utils/homeSummary';
 import { FACTOR_LABEL, FACTORS_LABEL } from './utils/labels';
-import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth, flareMonth } from './utils/homeStats';
+import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth, flareMonth, wellbeingMonth } from './utils/homeStats';
 
 // Components
 import Header from './components/Header';
@@ -447,6 +447,7 @@ function App() {
       tracking: healthMonth(liveSymptoms, deferredEntries, trackingMode, selectedDate),
       protocol: protocolMonth(liveStackItems, deferredStackEntries, selectedDate),
       sleep: sleepMonth(garminSleepDays, selectedDate),
+      wellbeing: wellbeingMonth(liveSymptoms, deferredEntries, trackingMode, selectedDate),
     },
     // Which of those 30 days were in a flare, for the red under Home's health chart.
     flares: flareMonth(flarePeriods(dailyNotes), selectedDate),
@@ -1351,6 +1352,7 @@ function App() {
             onEndFlare={endFlare}
             onStartFlare={() => setFlareStart(true)}
             onSleep={() => setShowSleepNight(true)}
+            onWellbeing={() => { setSymptomView('wellbeing'); openFromHome('symptoms'); }}
             onMore={() => setShowQuickActions(true)}
             onAdHoc={() => { setPillsAdding(true); setShowSimpleProtocol(true); }}
             onBpReadings={() => setShowBloodPressure('history')}
