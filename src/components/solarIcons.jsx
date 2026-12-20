@@ -34,6 +34,7 @@ export const solar = {
   // Home shortcut choices (utils/homeShortcuts.js), same duotone Set 1 style
   duoProgress: <g fill="currentColor"><rect x="3" y="12" width="4.6" height="9" rx="2" opacity=".5"/><rect x="9.7" y="7" width="4.6" height="14" rx="2"/><rect x="16.4" y="3" width="4.6" height="18" rx="2" opacity=".5"/></g>,
   duoSleep: <g fill="currentColor"><rect x="2" y="11.5" width="20" height="7.5" rx="3" opacity=".5"/><rect x="4" y="7" width="7" height="4.5" rx="2.2"/><rect x="2" y="17" width="2.6" height="4" rx="1.3"/><rect x="19.4" y="17" width="2.6" height="4" rx="1.3"/></g>,
+  duoFlare: <g fill="currentColor"><circle cx="12" cy="12" r="10" opacity=".4"/><path d="M13.4 4.5 7.6 13h3.7l-1 6.5L16.4 11h-3.7l.7-6.5Z"/></g>,
   duoHabits: <g fill="currentColor"><path opacity=".5" d="M12 2.5c.6 2.7 2.4 4.4 3.9 6.1 1.5 1.7 2.6 3.4 2.6 5.9A6.5 6.5 0 0 1 12 21a6.5 6.5 0 0 1-6.5-6.5c0-2.3 1-4.1 2.3-5.4.2 1.6 1 2.8 2.2 3.3C9.6 9.6 10.3 5.4 12 2.5Z"/><path d="M12 11.5c1.9 1.6 3 3 3 4.8a3 3 0 0 1-6 0c0-1.8 1.1-3.2 3-4.8Z"/></g>,
   duoTalk: <g fill="currentColor"><rect x="8.5" y="2.5" width="7" height="12.5" rx="3.5"/><path opacity=".5" d="M5 11.5a7 7 0 0 0 14 0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/><rect x="10.8" y="18" width="2.4" height="3.5" rx="1.2" opacity=".5"/></g>,
   duoAdhoc: <g fill="currentColor"><path opacity=".5" transform="rotate(-45 10 14)" d="M6 10.5h8v7H6a3.5 3.5 0 0 1 0-7Z"/><path d="M17.5 3v7M14 6.5h7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/></g>,

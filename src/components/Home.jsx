@@ -1,6 +1,6 @@
-// The easy-mode landing screen: the flare strip, a snapshot of how things are going (the 7-day
-// average health score against the usual, the last 30 days as one edge-to-edge chart with flare
-// days in red, and 7-day averages of sleep and wellbeing), and under it the grid of quick actions, all
+// The easy-mode landing screen: a snapshot of how things are going (health, sleep and wellbeing
+// for today, 7 or 30 days, the last 30 days as one edge-to-edge chart with flare
+// days in red), and under it the grid of quick actions, all
 // within reach of the thumb. Purely presentational: every button calls a handler App already
 // owns, and nothing here writes to a store.
 
@@ -9,7 +9,7 @@ import { solar } from './solarIcons';
 import { springs, reducedMotion } from './motion';
 import { primeKeyboard } from '../utils/primeKeyboard';
 import { FACTORS_LABEL } from '../utils/labels';
-import { snapshotChart, weekAverage } from '../utils/homeStats';
+import { snapshotChart, spanValue } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
 import { SHORTCUT_GROUPS, loadShortcuts, saveShortcuts, swapShortcut } from '../utils/homeShortcuts';
 import './home.css';
@@ -21,6 +21,11 @@ function sleepWhen(date) {
   const age = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - night) / 864e5);
   return { label: age <= 0 ? 'Last night' : night.toLocaleDateString([], { month: 'short', day: 'numeric' }), stale: age >= 2 };
 }
+
+// Today / 7 days / 30 days for the numbers on top, kept per device.
+const SPANS = [[1, 'Today'], [7, '7-day avg'], [30, '30-day avg']];
+const SPAN_KEY = 'homeSpan_v1';
+const loadSpan = () => { try { const n = Number(localStorage.getItem(SPAN_KEY)); return SPANS.some(([v]) => v === n) ? n : 7; } catch { return 7; } };
 
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -116,16 +121,20 @@ export default function Home({
 }) {
   const morning = useMorning();
   const rootRef = useRef(null);
+  const [ending, setEnding] = useState(false);   // the End flare sheet
+  const flareSince = flare ? new Date(`${flare.since}T12:00:00`) : null;
+  const flareDay = flareSince ? Math.max(1, Math.round((new Date().setHours(12, 0, 0, 0) - flareSince) / 864e5) + 1) : null;
 
-  // Everything on top is a 7-day average. Health is compared with the usual: the average of the
-  // 23 days before this week.
+  // The numbers on top cover the span picked top right: today, the last 7 days (default) or 30.
+  // The dashed line on the chart is the usual: the average of the 29 days before today.
   const { sleep, sleepError, trends = {}, flares = [] } = stats;
+  const [span, setSpan] = useState(loadSpan);
   const month = trends.tracking || [];
-  const hw = weekAverage(month);
-  const usual = hw.usual;
-  const diff = hw.avg != null && usual != null ? hw.avg - usual : null;
-  const sleepAvg = weekAverage(trends.sleep).avg;
-  const wellAvg = weekAverage(trends.wellbeing).avg;
+  const past = month.slice(0, -1).filter((v) => v != null);
+  const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
+  const hv = spanValue(month, span);
+  const sv = spanValue(trends.sleep, span);
+  const wv = spanValue(trends.wellbeing, span);
   const night = sleep ? sleepWhen(sleep.date) : null;
 
   // Every button that can sit on Home. The first five slots are the person's pick (hold one to
@@ -144,6 +153,11 @@ export default function Home({
     manage: { icon: 'manage', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
     calendar: { icon: 'duoCalendar', label: 'Calendar', onClick: onCalendar },
     copy: { icon: 'duoCopyAi', label: 'Copy for AI', onClick: onCopyData },
+    // Red while a flare is on. Starting explains itself first (FlareCheck manual); ending asks
+    // here, so one tap can't end a flare by accident.
+    flare: flare
+      ? { icon: 'duoFlare', label: `Flaring · d${flareDay}`, red: true, onClick: () => setEnding(true) }
+      : { icon: 'duoFlare', label: 'Flare', onClick: onStartFlare },
   };
   const [slots, setSlots] = useState(loadShortcuts);
   const tones = ['a', 'b', 'c'];
@@ -265,43 +279,30 @@ export default function Home({
 
   return (
     <div className={`hm${pick ? ' picking' : ''}`} ref={rootRef}>
-      {flare ? (
-        <div className="hm-flare" role="status">
-          <i aria-hidden="true" />
-          <span>Currently flaring</span>
-          <button type="button" className="u-btn xs" onClick={onEndFlare}>End</button>
-        </div>
-      ) : (
-        <div className="hm-flare calm" role="status">
-          <i aria-hidden="true" />
-          <span>No flare</span>
-          <button type="button" className="u-btn xs" onClick={onStartFlare}>Start flare</button>
-        </div>
-      )}
       <section className="hm-snap" aria-label="How you're doing">
         <div className="hm-snap-top">
           <div>
-            <span className="hm-lbl">Health · 7-day avg</span>
-            <b className={`hm-big${hw.avg == null ? ' none' : ''}`}>
-              {hw.avg == null ? '–' : <>{hw.avg}<i>%</i></>}
+            <span className="hm-lbl">Health</span>
+            <b className={`hm-big${hv.stale ? ' stale' : ''}${hv.value == null ? ' none' : ''}`}>
+              {hv.value == null ? '–' : <>{hv.value}<i>%</i></>}
             </b>
           </div>
-          {usual != null && (
-            <span className="hm-usual">
-              Your usual is <b>{usual}</b>
-              {diff != null && <em className={diff < 0 ? 'dn' : diff > 0 ? 'up' : ''}>{diff === 0 ? 'Right at your usual' : `${Math.abs(diff)} ${diff < 0 ? 'below' : 'above'} usual`}</em>}
-            </span>
-          )}
+          <label className="hm-span">
+            <select value={span} aria-label="Show" onChange={(e) => { const n = Number(e.target.value); setSpan(n); try { localStorage.setItem(SPAN_KEY, String(n)); } catch { /* private mode */ } }}>
+              {SPANS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <span aria-hidden="true">{SPANS.find(([v]) => v === span)[1]}<svg viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" /></svg></span>
+          </label>
         </div>
         <HealthChart values={month} flares={flares} usual={usual} onClick={onProgress} />
         <div className="hm-reads">
           <button type="button" onClick={onSleep}>
-            <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : 'Sleep · 7-day avg'}</small>
-            <b className={night?.stale ? 'stale' : ''}>{sleepAvg == null ? '–' : <>{sleepAvg}<i>%</i></>}</b>
+            <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : span === 1 ? 'Sleep · last night' : 'Sleep'}</small>
+            <b className={night?.stale ? 'stale' : ''}>{sv.value == null ? '–' : <>{sv.value}<i>%</i></>}</b>
           </button>
           <button type="button" onClick={onWellbeing}>
-            <small>Wellbeing · 7-day avg</small>
-            <b>{wellAvg == null ? '–' : <>{wellAvg}<i>%</i></>}</b>
+            <small>Wellbeing</small>
+            <b className={wv.stale ? 'stale' : ''}>{wv.value == null ? '–' : <>{wv.value}<i>%</i></>}</b>
           </button>
         </div>
       </section>
@@ -319,7 +320,7 @@ export default function Home({
             <button
               key={a.slot ?? a.id}
               type="button"
-              className={`hm-act${a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
+              className={`hm-act${show.red ? ' t-red' : a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
               onClick={onActClick(a)}
               onPointerDown={onActDown(a)}
               onPointerMove={onActMove}
@@ -333,6 +334,20 @@ export default function Home({
           );
         })}
       </div>
+
+      {ending && flare && (
+        <div className="hm-end">
+          <button type="button" className="u-scrim" aria-label="Cancel" onClick={() => setEnding(false)} />
+          <div className="u-sheet" role="dialog" aria-label="End flare">
+            <h2>Flaring since {shortDate(flareSince)}</h2>
+            <p className="hm-end-p">Day {flareDay}. Ending it adds “flare ended” to today’s note.</p>
+            <div className="hm-end-acts">
+              <button type="button" className="u-btn danger wide" onClick={() => { setEnding(false); onEndFlare(); }}>End flare</button>
+              <button type="button" className="u-btn ghost wide" onClick={() => setEnding(false)}>Still flaring</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {pick && (
         <>

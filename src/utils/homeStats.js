@@ -59,6 +59,21 @@ export function weekAverage(series) {
 }
 
 /**
+ * Home's number for a 30-day series over the chosen span: 1 = the latest day (or, if it's empty,
+ * the latest value from the past week, marked stale), 7 or 30 = the average of those days with
+ * anything in them.
+ */
+export function spanValue(series, span) {
+  const s = series || [];
+  if (span === 1) {
+    if (s.length && s[s.length - 1] != null) return { value: s[s.length - 1], stale: false };
+    const v = [...s.slice(-7)].reverse().find((x) => x != null);
+    return { value: v ?? null, stale: v != null };
+  }
+  return { value: mean(s.slice(-span).filter((v) => v != null)), stale: false };
+}
+
+/**
  * Share of each day's due supplements that were taken. A day with nothing taken reads as not
  * tracked (null) rather than 0%, so a missed log or this morning doesn't crash the line.
  * Uses today's list and schedules for every day; the line is a trend, not a ledger.

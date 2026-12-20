@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { trendPaths, sleepMonth, protocolMonth, wellbeingMonth, weekAverage } from './homeStats';
+import { trendPaths, sleepMonth, protocolMonth, wellbeingMonth, weekAverage, spanValue } from './homeStats';
 
 describe('trendPaths', () => {
   it('needs two values', () => {
@@ -56,5 +56,17 @@ describe('7-day averages', () => {
     expect(w).toHaveLength(30);
     expect(w[29]).toBe(60);
     expect(w[28]).toBeNull();
+  });
+});
+
+describe('spanValue', () => {
+  it('today, falling back to the latest of the week as stale', () => {
+    expect(spanValue([50, 60, 70], 1)).toEqual({ value: 70, stale: false });
+    expect(spanValue([50, 60, null], 1)).toEqual({ value: 60, stale: true });
+    expect(spanValue([null, null], 1)).toEqual({ value: null, stale: false });
+  });
+  it('averages 7 or 30 days, skipping gaps', () => {
+    expect(spanValue([10, 10, 10, 60, null, 80], 7).value).toBe(34);
+    expect(spanValue([...Array(29).fill(50), 80], 30).value).toBe(51);
   });
 });

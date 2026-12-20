@@ -3,7 +3,7 @@
 // Kept per device in localStorage, like the check-in blocks; not synced.
 
 export const SHORTCUT_GROUPS = [
-  { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk'] },
+  { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk', 'flare'] },
   { name: 'Look back', ids: ['progress', 'sleep', 'bpReadings'] },
   { name: 'Lists & tools', ids: ['manage', 'calendar', 'copy'] },
 ];

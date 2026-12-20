@@ -453,8 +453,16 @@ function App() {
     flares: flareMonth(flarePeriods(dailyNotes), selectedDate),
   }), [appMode, liveStackItems, deferredStackEntries, liveInputItems, inputEntries, liveSymptoms, deferredEntries, trackingMode, selectedDate, garminSleepDays, garminSleepError, firebase.user, bloodPressure, dailyNotes]);
 
-  // "Currently flaring" strip on Home: the latest flare answer in the notes. End adds a line to today's note.
-  const flare = useMemo(() => (appMode === 'home' ? currentFlare(dailyNotes) : null), [appMode, dailyNotes]);
+  // Home's Flare shortcut: on while the latest flare answer in the notes says so, with the day the
+  // flare began (the start of the ongoing period, not the latest "still in a flare" line). End
+  // adds a line to today's note.
+  const flare = useMemo(() => {
+    if (appMode !== 'home') return null;
+    const on = currentFlare(dailyNotes);
+    if (!on) return null;
+    const run = flarePeriods(dailyNotes).filter((p) => p.ongoing).pop();
+    return { since: run?.start ?? on.since };
+  }, [appMode, dailyNotes]);
   const addTodayLine = useCallback((line) => {
     const dateKey = getDateKey(new Date());
     setDailyNotes((prev) => {
@@ -464,7 +472,7 @@ function App() {
     haptic('light');
   }, [setDailyNotes]);
   const endFlare = useCallback(() => addTodayLine(FLARE_ENDED), [addTodayLine]);
-  // "Start flare" on the No flare strip: explains, asks what contributed, then writes the same line the flare question does
+  // Start on the Flare shortcut: explains, asks what contributed, then writes the same line the flare question does
   const [flareStart, setFlareStart] = useState(false);
 
   // Protocol plan → the lists. "Add to my list" creates (or re-shows) the supplement or factor and
