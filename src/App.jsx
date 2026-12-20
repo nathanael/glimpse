@@ -442,12 +442,13 @@ function App() {
     sleep: lastSleep(garminSleepDays),
     sleepError: garminSleepError ? 'couldn’t update' : !firebase.user ? 'signed out' : null,
     bp: bpTrend(bloodPressure),
-    // The last 30 days behind each tile's number.
+    // The last 60 days behind Home's numbers: the chart shows the last 30, and a 30-day average
+    // is compared with the 30 before.
     trends: {
-      tracking: healthMonth(liveSymptoms, deferredEntries, trackingMode, selectedDate),
+      tracking: healthMonth(liveSymptoms, deferredEntries, trackingMode, selectedDate, 60),
       protocol: protocolMonth(liveStackItems, deferredStackEntries, selectedDate),
-      sleep: sleepMonth(garminSleepDays, selectedDate),
-      wellbeing: wellbeingMonth(liveSymptoms, deferredEntries, trackingMode, selectedDate),
+      sleep: sleepMonth(garminSleepDays, selectedDate, 60),
+      wellbeing: wellbeingMonth(liveSymptoms, deferredEntries, trackingMode, selectedDate, 60),
     },
     // Which of those 30 days were in a flare, for the red under Home's health chart.
     flares: flareMonth(flarePeriods(dailyNotes), selectedDate),

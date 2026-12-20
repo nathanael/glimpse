@@ -29,8 +29,8 @@ export function healthTrend(symptoms, entries, trackingMode, date = new Date()) 
 const MONTH = 30;
 const lastDays = (date, days = MONTH) => Array.from({ length: days }, (_, i) => dayBefore(date, days - 1 - i));
 
-export function healthMonth(symptoms, entries, trackingMode, date = new Date()) {
-  return lastDays(date).map((d) => computeHealthScore(symptoms || [], entries || {}, getDateKey(d), trackingMode).score);
+export function healthMonth(symptoms, entries, trackingMode, date = new Date(), n = MONTH) {
+  return lastDays(date, n).map((d) => computeHealthScore(symptoms || [], entries || {}, getDateKey(d), trackingMode).score);
 }
 
 /**
@@ -38,9 +38,9 @@ export function healthMonth(symptoms, entries, trackingMode, date = new Date()) 
  * excellent) over 5. Null where nothing was rated. Separate from the health score, which is
  * symptoms only.
  */
-export function wellbeingMonth(symptoms, entries, trackingMode, date = new Date()) {
+export function wellbeingMonth(symptoms, entries, trackingMode, date = new Date(), n = MONTH) {
   const items = (symptoms || []).filter((s) => s.active && isWellbeing(s));
-  return lastDays(date).map((d) => {
+  return lastDays(date, n).map((d) => {
     const key = getDateKey(d);
     const vals = items.map((s) => getDailyValue(entries || {}, key, s.id, trackingMode)).filter((v) => v != null && v >= 0);
     return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length / 5) * 100) : null;
@@ -59,18 +59,25 @@ export function weekAverage(series) {
 }
 
 /**
- * Home's number for a 30-day series over the chosen span: 1 = the latest day (or, if it's empty,
- * the latest value from the past week, marked stale), 7 or 30 = the average of those days with
- * anything in them.
+ * Home's number for a daily series (oldest first) over the chosen span, and its change against the
+ * span before: 1 = the latest day vs the day before (if the latest is empty, the latest value from
+ * the past week, marked stale, with no change); 7 or 30 = the average of those days with anything
+ * in them vs the same-length stretch before. Change is null when either side has nothing.
  */
 export function spanValue(series, span) {
   const s = series || [];
   if (span === 1) {
-    if (s.length && s[s.length - 1] != null) return { value: s[s.length - 1], stale: false };
+    const last = s.length ? s[s.length - 1] : null;
+    if (last != null) {
+      const prev = s.length > 1 ? s[s.length - 2] : null;
+      return { value: last, stale: false, change: prev == null ? null : last - prev };
+    }
     const v = [...s.slice(-7)].reverse().find((x) => x != null);
-    return { value: v ?? null, stale: v != null };
+    return { value: v ?? null, stale: v != null, change: null };
   }
-  return { value: mean(s.slice(-span).filter((v) => v != null)), stale: false };
+  const value = mean(s.slice(-span).filter((v) => v != null));
+  const before = mean(s.slice(-2 * span, -span).filter((v) => v != null));
+  return { value, stale: false, change: value != null && before != null && s.length >= 2 * span ? value - before : null };
 }
 
 /**
@@ -89,11 +96,11 @@ export function protocolMonth(stackItems, stackEntries, date = new Date()) {
 }
 
 /** Garmin sleep score per night, ending at the latest night Garmin has (or today). */
-export function sleepMonth(days, date = new Date()) {
+export function sleepMonth(days, date = new Date(), n = MONTH) {
   const byDate = new Map((days || []).filter((d) => d?.date).map((d) => [d.date, d.sleepScore ?? null]));
   const latest = [...byDate.keys()].sort().pop();
   const end = latest && latest < getDateKey(date) ? new Date(`${latest}T12:00:00`) : date;
-  return lastDays(end).map((d) => byDate.get(getDateKey(d)) ?? null);
+  return lastDays(end, n).map((d) => byDate.get(getDateKey(d)) ?? null);
 }
 
 /**

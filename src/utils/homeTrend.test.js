@@ -60,13 +60,16 @@ describe('7-day averages', () => {
 });
 
 describe('spanValue', () => {
-  it('today, falling back to the latest of the week as stale', () => {
-    expect(spanValue([50, 60, 70], 1)).toEqual({ value: 70, stale: false });
-    expect(spanValue([50, 60, null], 1)).toEqual({ value: 60, stale: true });
-    expect(spanValue([null, null], 1)).toEqual({ value: null, stale: false });
+  it('today vs yesterday, falling back to the latest of the week as stale with no change', () => {
+    expect(spanValue([50, 60, 70], 1)).toEqual({ value: 70, stale: false, change: 10 });
+    expect(spanValue([50, null, 70], 1)).toEqual({ value: 70, stale: false, change: null });
+    expect(spanValue([50, 60, null], 1)).toEqual({ value: 60, stale: true, change: null });
+    expect(spanValue([null, null], 1)).toEqual({ value: null, stale: false, change: null });
   });
-  it('averages 7 or 30 days, skipping gaps', () => {
-    expect(spanValue([10, 10, 10, 60, null, 80], 7).value).toBe(34);
-    expect(spanValue([...Array(29).fill(50), 80], 30).value).toBe(51);
+  it('averages 7 or 30 days, skipping gaps, against the span before', () => {
+    const s = [...Array(7).fill(50), 10, 10, 10, 60, null, 80, 30];
+    expect(spanValue(s, 7)).toEqual({ value: 33, stale: false, change: -17 });
+    expect(spanValue([...Array(30).fill(40), ...Array(29).fill(50), 80], 30)).toEqual({ value: 51, stale: false, change: 11 });
+    expect(spanValue([...Array(29).fill(50), 80], 30).change).toBeNull();
   });
 });

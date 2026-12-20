@@ -27,6 +27,13 @@ const SPANS = [[1, 'Today'], [7, '7-day avg'], [30, '30-day avg']];
 const SPAN_KEY = 'homeSpan_v1';
 const loadSpan = () => { try { const n = Number(localStorage.getItem(SPAN_KEY)); return SPANS.some(([v]) => v === n) ? n : 7; } catch { return 7; } };
 
+// The change against the span before, as a small raised ▲3 / ▼5 (higher is better for all three).
+const Change = ({ v }) => (v ? (
+  <em className={`hm-chg ${v > 0 ? 'up' : 'dn'}`} aria-label={`${v > 0 ? 'up' : 'down'} ${Math.abs(v)}`}>
+    <span aria-hidden="true" />{Math.abs(v)}
+  </em>
+) : null);
+
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
 // The last 30 days of health scores, edge to edge: a violet line over a fading violet fill, the
@@ -129,10 +136,10 @@ export default function Home({
   // The dashed line on the chart is the usual: the average of the 29 days before today.
   const { sleep, sleepError, trends = {}, flares = [] } = stats;
   const [span, setSpan] = useState(loadSpan);
-  const month = trends.tracking || [];
+  const month = (trends.tracking || []).slice(-30);
   const past = month.slice(0, -1).filter((v) => v != null);
   const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
-  const hv = spanValue(month, span);
+  const hv = spanValue(trends.tracking, span);
   const sv = spanValue(trends.sleep, span);
   const wv = spanValue(trends.wellbeing, span);
   const night = sleep ? sleepWhen(sleep.date) : null;
@@ -284,7 +291,7 @@ export default function Home({
           <div>
             <span className="hm-lbl">Health</span>
             <b className={`hm-big${hv.stale ? ' stale' : ''}${hv.value == null ? ' none' : ''}`}>
-              {hv.value == null ? '–' : <>{hv.value}<i>%</i></>}
+              {hv.value == null ? '–' : <>{hv.value}<i>%</i><Change v={hv.change} /></>}
             </b>
           </div>
           <label className="hm-span">
@@ -298,11 +305,11 @@ export default function Home({
         <div className="hm-reads">
           <button type="button" onClick={onSleep}>
             <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : span === 1 ? 'Sleep · last night' : 'Sleep'}</small>
-            <b className={night?.stale ? 'stale' : ''}>{sv.value == null ? '–' : <>{sv.value}<i>%</i></>}</b>
+            <b className={night?.stale ? 'stale' : ''}>{sv.value == null ? '–' : <>{sv.value}<i>%</i><Change v={sv.change} /></>}</b>
           </button>
           <button type="button" onClick={onWellbeing}>
             <small>Wellbeing</small>
-            <b className={wv.stale ? 'stale' : ''}>{wv.value == null ? '–' : <>{wv.value}<i>%</i></>}</b>
+            <b className={wv.stale ? 'stale' : ''}>{wv.value == null ? '–' : <>{wv.value}<i>%</i><Change v={wv.change} /></>}</b>
           </button>
         </div>
       </section>
