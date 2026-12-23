@@ -304,18 +304,12 @@ export default function Home({
         <HealthChart values={month} flares={flares} usual={usual} onClick={onProgress} />
         <div className="hm-reads">
           <button type="button" onClick={onSleep}>
-            <svg className="hm-ric" viewBox="0 0 24 24" aria-hidden="true">{solar.duoZzz}</svg>
-            <span className="hm-rt">
-              <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : span === 1 ? 'Sleep · last night' : 'Sleep'}</small>
-              <b className={night?.stale ? 'stale' : ''}>{sv.value == null ? '–' : <>{sv.value}<i>%</i><Change v={sv.change} /></>}</b>
-            </span>
+            <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : span === 1 ? 'Sleep · last night' : 'Sleep'}</small>
+            <b className={night?.stale ? 'stale' : ''}>{sv.value == null ? '–' : <>{sv.value}<i>%</i><Change v={sv.change} /></>}</b>
           </button>
           <button type="button" onClick={onWellbeing}>
-            <svg className="hm-ric" viewBox="0 0 24 24" aria-hidden="true">{solar.duoSprout}</svg>
-            <span className="hm-rt">
-              <small>Wellbeing</small>
-              <b className={wv.stale ? 'stale' : ''}>{wv.value == null ? '–' : <>{wv.value}<i>%</i><Change v={wv.change} /></>}</b>
-            </span>
+            <small>Wellbeing</small>
+            <b className={wv.stale ? 'stale' : ''}>{wv.value == null ? '–' : <>{wv.value}<i>%</i><Change v={wv.change} /></>}</b>
           </button>
         </div>
       </section>
