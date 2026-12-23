@@ -26,6 +26,8 @@ export function transformRecord(record) {
     restingHr: record.restingHr ?? null,
     bodyBatteryHigh: record.bodyBatteryHigh ?? null,
     sleepNeedMinutes: record.sleepNeedMinutes ?? null,
+    awakeCount: record.awakeCount ?? null,
+    stageQualifiers: record.stageQualifiers ?? null,
     syncedAt: new Date(),
   };
 }

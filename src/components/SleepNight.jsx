@@ -36,6 +36,11 @@ function Hm({ minutes }) {
   return <>{Math.floor(minutes / 60)}h {String(minutes % 60).padStart(2, '0')}<em>m</em></>;
 }
 
+// After a stage's time: ✓ inside Garmin's range, ▲ too much, ▼ too little, coloured by how far out.
+const MARK = { in: '✓', up: '▲', down: '▼' };
+const MARK_SAY = { in: 'in range', up: 'above range', down: 'below range' };
+const Mark = ({ m }) => (m ? <em className={`sn-mark t-${m.tone}`} aria-label={MARK_SAY[m.dir]}>{MARK[m.dir]}</em> : null);
+
 export default function SleepNight({ days, backLabel = 'Home', onClose }) {
   const nights = useMemo(() => sortedNights(days), [days]);
   const [index, setIndex] = useState(() => nights.length - 1);
@@ -138,10 +143,10 @@ export default function SleepNight({ days, backLabel = 'Home', onClose }) {
                 <i className="awake" style={{ flex: st.awake }} />
               </div>
               <div className="sn-legend">
-                <button {...stat('deep')}><span>Deep</span><b>{formatMinutes(st.deep)}</b></button>
-                <button {...stat('light')}><span>Light</span><b>{formatMinutes(st.light)}</b></button>
-                <button {...stat('rem')}><span>REM</span><b>{formatMinutes(st.rem)}</b></button>
-                <button {...stat('awake')}><span>Awake</span><b>{st.awake < 60 ? `${st.awake}m` : formatMinutes(st.awake)}</b></button>
+                <button {...stat('deep')}><span>Deep</span><b>{formatMinutes(st.deep)}<Mark m={night.stageMarks.deep} /></b></button>
+                <button {...stat('light')}><span>Light</span><b>{formatMinutes(st.light)}<Mark m={night.stageMarks.light} /></b></button>
+                <button {...stat('rem')}><span>REM</span><b>{formatMinutes(st.rem)}<Mark m={night.stageMarks.rem} /></b></button>
+                <button {...stat('awake')}><span>Awake</span><b>{st.awake < 60 ? `${st.awake}m` : formatMinutes(st.awake)}<Mark m={night.stageMarks.awake} /></b></button>
               </div>
             </section>
 

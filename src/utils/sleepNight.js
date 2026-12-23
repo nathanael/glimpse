@@ -93,6 +93,36 @@ export function weekBars(summary, key) {
   };
 }
 
+// Garmin's optimal share of total sleep per stage (sleepScores.*Percentage optimalStart/End in
+// Garmin Connect; the same for every user). In range = green; Garmin calls a night a few points out
+// "Fair" (seen at 6 points), so amber up to 10 points out, red beyond.
+export const STAGE_RANGES = { deep: [16, 33], light: [30, 64], rem: [21, 31] };
+const QUALIFIER_TONE = { EXCELLENT: 'good', GOOD: 'good', FAIR: 'ok', POOR: 'bad' };
+
+/** Range mark per stage: { deep, light, rem, awake } each { tone: 'good'|'ok'|'bad', dir: 'in'|'up'|'down' }
+ *  or null when the night can't be rated. Garmin's own rating wins for the colour when the night
+ *  carries one (stageQualifiers); the direction comes from the share of sleep. Awake is rated by
+ *  wake-ups (Garmin: 0-1 good), so it stays null until a night has awakeCount. */
+export function stageMarks(row) {
+  const q = row?.stageQualifiers || {};
+  const secs = { deep: row?.deepSleepSeconds, light: row?.lightSleepSeconds, rem: row?.remSleepSeconds };
+  const total = Object.values(secs).reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);
+  const out = {};
+  for (const k of Object.keys(STAGE_RANGES)) {
+    if (!total || !Number.isFinite(secs[k])) { out[k] = null; continue; }
+    const pct = (secs[k] / total) * 100;
+    const [lo, hi] = STAGE_RANGES[k];
+    const gap = pct < lo ? lo - pct : pct > hi ? pct - hi : 0;
+    const tone = QUALIFIER_TONE[String(q[k] || '').toUpperCase()] || (gap === 0 ? 'good' : gap <= 10 ? 'ok' : 'bad');
+    out[k] = { tone, dir: gap === 0 ? 'in' : pct < lo ? 'down' : 'up' };
+  }
+  const n = row?.awakeCount;
+  out.awake = Number.isFinite(n)
+    ? { tone: QUALIFIER_TONE[String(q.awake || '').toUpperCase()] || (n <= 1 ? 'good' : n <= 3 ? 'ok' : 'bad'), dir: n <= 1 ? 'in' : 'up' }
+    : null;
+  return out;
+}
+
 /** Time asleep against Garmin's sleep need: { text, tone }, or null without a need. */
 export function needLine(asleep, need) {
   if (asleep == null || !Number.isFinite(need) || need <= 0) return null;
@@ -121,6 +151,7 @@ export function nightSummary(nights, index) {
     asleep,
     need: needLine(asleep, row.sleepNeedMinutes),
     stages: { deep: mins(row.deepSleepSeconds), light: mins(row.lightSleepSeconds), rem: mins(row.remSleepSeconds), awake: mins(row.awakeSleepSeconds) },
+    stageMarks: stageMarks(row),
     vitals: nightVitals(row, week.map((w) => have.get(w.date))),
     week,
     weekScoreAvg: scoreAvg == null ? null : Math.round(scoreAvg),

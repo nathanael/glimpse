@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortedNights, nightSummary, needLine, nightVitals, weekBars } from '../sleepNight';
+import { sortedNights, nightSummary, needLine, nightVitals, weekBars, stageMarks } from '../sleepNight';
 
 const night = (date, o = {}) => ({ date, sleepScore: 78, deepSleepSeconds: 4440, lightSleepSeconds: 14880, remSleepSeconds: 6600, awakeSleepSeconds: 1320, sleepNeedMinutes: 450, restingHr: 56, hrvOvernight: 48, hrvWeeklyAvg: 45, lowestSpo2: 91, averageSpo2: 95, bodyBatteryHigh: 82, ...o });
 
@@ -54,5 +54,33 @@ describe('sleepNight', () => {
     expect(weekBars(s, 'asleep').bars[6].text).toBe('7:12');
     expect(weekBars(s, 'spo2').bars[4].height).toBeCloseTo(0.4);
     expect(weekBars(s, 'score').bars[6]).toMatchObject({ text: '78', height: 0.78 });
+  });
+});
+
+describe('stageMarks', () => {
+  const night = (deep, light, rem, extra = {}) => ({ deepSleepSeconds: deep * 60, lightSleepSeconds: light * 60, remSleepSeconds: rem * 60, ...extra });
+
+  it('rates each stage against Garmin\'s share-of-sleep ranges', () => {
+    // Dec 23: deep 17%, light 66%, REM 17%
+    const m = stageMarks(night(71, 273, 69));
+    expect(m.deep).toEqual({ tone: 'good', dir: 'in' });
+    expect(m.light).toEqual({ tone: 'ok', dir: 'up' });
+    expect(m.rem).toEqual({ tone: 'ok', dir: 'down' });
+    expect(m.awake).toBeNull();
+  });
+
+  it('goes red more than 10 points out', () => {
+    expect(stageMarks(night(20, 360, 100)).deep).toEqual({ tone: 'bad', dir: 'down' });
+  });
+
+  it('uses Garmin\'s own rating and wake-ups when the night has them', () => {
+    const m = stageMarks(night(71, 273, 69, { stageQualifiers: { light: 'POOR' }, awakeCount: 2 }));
+    expect(m.light).toEqual({ tone: 'bad', dir: 'up' });
+    expect(m.awake).toEqual({ tone: 'ok', dir: 'up' });
+    expect(stageMarks(night(71, 273, 69, { awakeCount: 1 })).awake).toEqual({ tone: 'good', dir: 'in' });
+  });
+
+  it('is null without stage data', () => {
+    expect(stageMarks({}).deep).toBeNull();
   });
 });

@@ -37,6 +37,10 @@
 .sn-stages .awake { background: #64748b; }
 .sn-legend { margin: -6px -8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
 .sn-legend span { order: 2; font-size: 12px; color: #cbd5e1; }
+.sn-legend .sn-mark { font-style: normal; font-size: 10px; margin-left: 4px; vertical-align: 1px; color: #94a3b8; }
+.sn-legend .sn-mark.t-good { color: #4ade80; }
+.sn-legend .sn-mark.t-ok { color: #fbbf24; }
+.sn-legend .sn-mark.t-bad { color: #f87171; }
 .sn-legend b { font-size: 15px; font-weight: 700; white-space: nowrap; }
 .sn-legend button { display: flex; flex-direction: column; gap: 2px; }
 
