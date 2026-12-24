@@ -217,7 +217,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
                 </select>
               </label>
             )}
-            <button type="button" className="u-field" onClick={() => open('note')}><span>Description</span><b className={item.description ? undefined : 'unset'}>{item.description || 'Add a description'}</b><i /></button>
+            <button type="button" className="u-field" onClick={() => open('note')}><span>Subtext</span><b className={item.description ? undefined : 'unset'}>{item.description || 'Add subtext'}</b><i /></button>
             <button type="button" className="u-field" onClick={() => open('notes')}><span>Notes</span><b className={item.notes ? undefined : 'unset'}>{item.notes || 'Why, how, what to watch'}</b><i /></button>
             {isSupp && plan && (planEnded
               ? <div className="u-field"><span>Plan dates</span><b>{planDates}</b></div>
@@ -247,7 +247,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
         </Sheet>
       )}
       {sheet === 'note' && (
-        <Sheet title="Description" onClose={() => setSheet(null)} onSave={save}>
+        <Sheet title="Subtext" onClose={() => setSheet(null)} onSave={save}>
           <SheetInput className="u-input" value={draft.note} maxLength={60} placeholder="Short, e.g. HCl or Glycinate" onChange={(e) => set('note')(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
           <p className="u-hint u-center">Shows under the name in lists. Longer text goes in Notes.</p>
         </Sheet>
