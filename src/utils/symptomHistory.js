@@ -57,7 +57,7 @@ export const formatSymptomChange = (entry) => {
     Object.entries(entry.changes).forEach(([field, change]) => {
       if (field === 'active') parts.push(change.to ? 'Restored' : 'Hidden');
       else if (field === 'name' && change.from !== change.to) parts.push(`Name: ${change.from} → ${change.to}`);
-      else if (field === 'description' && change.from !== change.to) parts.push('Subtext changed');
+      else if (field === 'description' && change.from !== change.to) parts.push('Subtitle changed');
       else if (field === 'notes' && (change.from || '') !== (change.to || '')) parts.push('Notes changed');
     });
     return parts.join(', ') || null;

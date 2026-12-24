@@ -410,7 +410,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
               <button type="button" className="u-field" onClick={() => setStep(1)}><span>Dose</span><b>{parseFloat(dose) ? `${parseFloat(dose)} ${unit}` : 'No set dose'}</b><i /></button>
               <button type="button" className="u-field" onClick={() => setStep(2)}><span>When</span><b>{scheduleText(schedule)}{time ? ` · ${timeLabel(time)}` : ''}</b><i /></button>
               </div>
-              <label className="u-label" htmlFor="fl-note">Subtext (optional)</label>
+              <label className="u-label" htmlFor="fl-note">Subtitle (optional)</label>
               <input id="fl-note" className="u-input" value={note} placeholder="e.g. with dinner, for sleep" onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
               <p className="u-hint">Shows under the name in your list.</p>
             </>
@@ -431,7 +431,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
               </div>
               <label className="u-label" htmlFor="fl-unit">Counted in (optional)</label>
               <input id="fl-unit" className="u-input" value={factorUnit} maxLength={24} placeholder="e.g. drinks, minutes" onChange={(e) => setFactorUnit(e.target.value)} enterKeyHint="done" />
-              <label className="u-label" htmlFor="fl-note">Subtext (optional)</label>
+              <label className="u-label" htmlFor="fl-note">Subtitle (optional)</label>
               <input id="fl-note" className="u-input" value={note} placeholder="e.g. 10 minutes, morning" onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
             </>
           )}
@@ -461,7 +461,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
                   <p className="u-hint">{suggested && group === undefined ? 'Suggested from the name. ' : ''}{groupNames(symptoms).length ? 'Change it any time.' : 'Groups are optional.'}</p>
                 </>
               )}
-              <label className="u-label" htmlFor="fl-note">Subtext (optional)</label>
+              <label className="u-label" htmlFor="fl-note">Subtitle (optional)</label>
               <input id="fl-note" className="u-input" value={note} placeholder={wellbeing ? 'e.g. Up for normal activity' : 'e.g. Behind the eyes, throbbing'}
                 onChange={(e) => setNote(e.target.value)} enterKeyHint="done" />
               <p className="u-hint">Shows under the name in your list.</p>

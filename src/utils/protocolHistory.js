@@ -40,7 +40,7 @@ export const formatSupplementChange = (entry, unit = '') => {
     else if (field === 'defaultDose') parts.push(`Dose: ${change.from}${unit} → ${change.to}${unit}`);
     else if (field === 'name') parts.push(`Name: ${change.from} → ${change.to}`);
     else if (field === 'unit') parts.push(`Unit: ${change.from} → ${change.to}`);
-    else if (field === 'description') parts.push('Subtext changed');
+    else if (field === 'description') parts.push('Subtitle changed');
     else if (field === 'notes') parts.push('Notes changed');
     else if (field === 'schedule') {
       const from = formatSchedule(change.from) || 'Daily';
@@ -60,7 +60,7 @@ export const formatInputChange = (entry) => {
     if (field === 'active') parts.push(change.to ? 'Restored' : 'Hidden');
     else if (field === 'name' && change.from !== change.to) parts.push(`Name: ${change.from} → ${change.to}`);
     else if (field === 'category' && change.from !== change.to) parts.push(`Category: ${label(change.from)} → ${label(change.to)}`);
-    else if (field === 'description' && change.from !== change.to) parts.push('Subtext changed');
+    else if (field === 'description' && change.from !== change.to) parts.push('Subtitle changed');
     else if (field === 'notes' && (change.from || '') !== (change.to || '')) parts.push('Notes changed');
     else if (field === 'verdict' && (change.from || 'none') !== (change.to || 'none')) parts.push(`Verdict: ${change.from || 'none'} → ${change.to || 'none'}`);
     else if (field === 'unit' && (change.from || '') !== (change.to || '')) parts.push(`Unit: ${change.from || 'none'} → ${change.to || 'none'}`);

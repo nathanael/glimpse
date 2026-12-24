@@ -474,7 +474,7 @@ export default function SymptomRows({
     const fields = (
       <div className="lr-fields">
         <DraftInput className="lr-input name" value={symptom.name} placeholder="Name" onCommit={(v) => commitName(symptom, v)} />
-        <DraftInput className="lr-input desc" value={symptom.description} placeholder="Add subtext" onCommit={(v) => patchSymptom(symptom.id, { description: v.trim() })} />
+        <DraftInput className="lr-input desc" value={symptom.description} placeholder="Add subtitle" onCommit={(v) => patchSymptom(symptom.id, { description: v.trim() })} />
       </div>
     );
     const toggles = timePeriods.length > 1
@@ -548,7 +548,7 @@ export default function SymptomRows({
       <div className="lr-inline" onClick={(e) => e.stopPropagation()}>
         <div className="lr-fields">
           <DraftInput className="lr-input boxed name" value={symptom.name} placeholder="Name" autoFocus onCommit={(v) => commitName(symptom, v)} />
-          <DraftInput className="lr-input boxed desc" value={symptom.description} placeholder="Add subtext" onCommit={(v) => patchSymptom(symptom.id, { description: v.trim() })} />
+          <DraftInput className="lr-input boxed desc" value={symptom.description} placeholder="Add subtitle" onCommit={(v) => patchSymptom(symptom.id, { description: v.trim() })} />
         </div>
         <div className="lr-inline-row">
           {!wellbeing && <label>Group {renderGroupSelect(symptom)}</label>}

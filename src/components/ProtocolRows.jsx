@@ -434,7 +434,7 @@ export default function ProtocolRows({
   const renderFields = (item, kind) => (
     <div className="lr-fields">
       <DraftInput className="lr-input name" value={item.name} placeholder="Name" onCommit={(v) => v.trim() && patch(kind, item.id, { name: v.trim() })} />
-      <DraftInput className="lr-input desc" value={item.description} placeholder="Add subtext" onCommit={(v) => patch(kind, item.id, { description: v.trim() })} />
+      <DraftInput className="lr-input desc" value={item.description} placeholder="Add subtitle" onCommit={(v) => patch(kind, item.id, { description: v.trim() })} />
     </div>
   );
 
