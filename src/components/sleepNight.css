@@ -106,3 +106,12 @@
   .sn-bars b { min-height: 28px; }
   .sn-nav button { height: 48px; }
 }
+
+/* Top-right resync button: arrows spin while the Mac re-pulls the night; a word says how it went */
+.sn .sn-sync:disabled { cursor: default; }
+.sn .sn-sync.spin svg { animation: sn-spin 0.9s linear infinite; }
+@keyframes sn-spin { to { transform: rotate(360deg); } }
+.sn-sync-say { font-size: 13px; color: rgba(255,255,255,.7); white-space: nowrap; animation: sn-say-in .2s ease-out; }
+.sn-sync-say.t-updated { color: #34d399; }
+.sn-sync-say.t-failed, .sn-sync-say.t-noanswer { color: #fbbf24; }
+@keyframes sn-say-in { from { opacity: 0; } }

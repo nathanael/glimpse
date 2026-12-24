@@ -1652,6 +1652,7 @@ function App() {
       {showSleepNight && (
         <SleepNight
           days={garminSleepDays}
+          user={GARMIN_SYNC_ENABLED ? firebase.user : null}
           onClose={() => setShowSleepNight(false)}
         />
       )}

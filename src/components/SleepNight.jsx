@@ -11,6 +11,7 @@ import { formatMinutes } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
 import { useRiseIn } from './overlay';
 import NavBar from './NavBar';
+import { useSleepResync } from '../hooks/useSleepResync';
 import './sleepNight.css';
 
 const RING_R = 49, RING_C = 2 * Math.PI * RING_R;
@@ -41,7 +42,10 @@ const MARK = { in: '✓', up: '▲', down: '▼' };
 const MARK_SAY = { in: 'in range', up: 'above range', down: 'below range' };
 const Mark = ({ m }) => (m ? <em className={`sn-mark t-${m.tone}`} aria-label={MARK_SAY[m.dir]}>{MARK[m.dir]}</em> : null);
 
-export default function SleepNight({ days, backLabel = 'Home', onClose }) {
+// Top right: re-pull the night on screen from Garmin (after fixing it in Garmin Connect, say).
+const RESYNC_SAY = { updated: 'Updated', same: 'No changes', noanswer: 'No answer', failed: 'Sync failed' };
+
+export default function SleepNight({ days, user, backLabel = 'Home', onClose }) {
   const nights = useMemo(() => sortedNights(days), [days]);
   const [index, setIndex] = useState(() => nights.length - 1);
   const [metric, setMetric] = useState('score');
@@ -108,12 +112,24 @@ export default function SleepNight({ days, backLabel = 'Home', onClose }) {
 
   const st = night?.stages;
   const when = night ? nightDate(night.date) : null;
+  const resync = useSleepResync(user);
   const pct = night?.score != null ? Math.max(0, Math.min(1, night.score / 100)) : 0;
 
   return (
     <div className="sn" ref={rootRef} role="dialog" aria-label="Sleep">
       <div className="sn-in">
-        <NavBar className="clear" back={onClose} backLabel={backLabel} title="Sleep" />
+        <NavBar className="clear" back={onClose} backLabel={backLabel} title="Sleep">
+          {night && resync.available && (
+            <>
+              {RESYNC_SAY[resync.phase] && <span className={`sn-sync-say t-${resync.phase}`} role="status">{RESYNC_SAY[resync.phase]}</span>}
+              <button type="button" className={`u-icon sn-sync${resync.busy ? ' spin' : ''}`}
+                aria-label={resync.busy ? 'Resyncing' : `Resync ${when.label} from Garmin`} disabled={resync.busy}
+                onClick={() => { haptic('light'); resync.resync(night.date); }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v4.5h-4.5" /></svg>
+              </button>
+            </>
+          )}
+        </NavBar>
 
         {!night ? (
           <div className="sn-empty">No Garmin nights have synced yet.</div>
