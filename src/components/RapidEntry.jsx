@@ -31,7 +31,7 @@ const SEC_IN_MS = 280;
 const SEC_TOTAL_MS = 1600;
 
 // Full-screen, one-symptom-at-a-time logging. Rating jumps to the next unlogged symptom;
-// finishing a period offers the other one, then closes with confetti. Once a day (the last
+// finishing goes straight Home with confetti. Once a day (the last
 // period) the active Other factors follow the symptoms: No, or how many.
 export default function RapidEntry({
   symptoms, // active symptoms in list order
@@ -100,14 +100,9 @@ export default function RapidEntry({
   const dragDismiss = useDragDismiss(rootRef, onClose);
   const current = list[Math.min(index, list.length - 1)];
   const periodLabel = timePeriods.length > 1 ? timePeriods.find((p) => p.id === period)?.label : '';
-  const otherIncomplete = timePeriods
-    .filter((p) => p.id !== period)
-    .map((p) => ({ ...p, left: leftIn(p.id) }))
-    .find((p) => p.left > 0);
 
   // A new day from the week strip starts that day's queue afresh, as opening Rapid entry on it would.
   const firstDay = useRef(dateKey);
-  const quiet = useRef(false);   // an already-finished day arrives done: no confetti for it
   useEffect(() => {
     if (firstDay.current === dateKey) return;
     firstDay.current = dateKey;
@@ -115,7 +110,6 @@ export default function RapidEntry({
     const l = listFor(p);
     setPeriod(p);
     setIndex(Math.max(0, l.findIndex((s) => !loggedOn(s, p))));
-    quiet.current = true;
     setDone(l.every((s) => loggedOn(s, p)));
   }, [dateKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -132,10 +126,6 @@ export default function RapidEntry({
     </div>
   );
 
-  useEffect(() => {
-    if (done && !quiet.current) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-    quiet.current = false;
-  }, [done]);
 
   const switchPeriod = (periodId) => {
     const next = listFor(periodId);
@@ -166,19 +156,22 @@ export default function RapidEntry({
     return days;
   };
   // After the Supplements step: home, or the finish page when the other period still has items
-  const doneAfterAsk = useRef(false);
-  const wrapUp = (toDonePage = false) => {
+  // Finishing goes straight Home (Home itself: opened from Edit symptoms, closing would land back
+  // on the list), with the confetti playing over it. Nate saw no reason for a finish page.
+  const leave = () => {
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+    setCopyToastMessage('✓ All logged!');
+    setTimeout(() => setCopyToastMessage(''), 3000);
+    (onHome || onClose)();
+  };
+  const wrapUp = () => {
     const days = pillDays();
-    if (!days.length) return toDonePage ? setDone(true) : onClose();
-    doneAfterAsk.current = toDonePage;
+    if (!days.length) return leave();
     return fadeThrough('Supplements', days[0] !== dateKey ? `Yesterday · ${dayLabel(days[0])}` : null, () => setAskDays(days));
   };
   const endAsk = () => {
     if (askDays.length > 1) return setAskDays(askDays.slice(1));
-    if (!doneAfterAsk.current) return onClose();
-    doneAfterAsk.current = false;
-    setAskDays(null);
-    setDone(true);
+    leave();
   };
 
   // The flare question comes first when the last item is logged, once per check-in (AM and PM each):
@@ -223,13 +216,7 @@ export default function RapidEntry({
     if (onFlareAnswer) return setFlarePending(true);
     return finishNow();
   };
-  const finishNow = () => {
-    if (otherIncomplete) return wrapUp(true);
-    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-    setCopyToastMessage('✓ All logged!');
-    setTimeout(() => setCopyToastMessage(''), 3000);
-    wrapUp();
-  };
+  const finishNow = () => wrapUp();
 
   // Moving on to a new part of the check-in (Symptoms → Wellbeing → Habits → Supplements) fades
   // through a screen with that part's title for about a second, so the change is noticed.
