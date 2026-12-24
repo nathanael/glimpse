@@ -133,6 +133,8 @@ export default function Home({
   flare,              // { since } while the latest flare answer says "in a flare", else null
   flareModel,         // learned flare pattern (utils/flareCheck.js learnFlarePattern), for the Flare bar
   onFlareSign,        // (symptomId, 'always' | 'never' | null): override an item in the pattern
+  showPattern,        // the flare pattern sheet is open (App: also opened from the Flare pop-up)
+  setShowPattern,
   onEndFlare,
   onStartFlare,
   onSleep,            // the Sleep reading, and the Sleep shortcut
@@ -158,7 +160,6 @@ export default function Home({
   const morning = useMorning();
   const rootRef = useRef(null);
   const [ending, setEnding] = useState(false);   // the End flare sheet
-  const [showPattern, setShowPattern] = useState(false);   // the flare pattern sheet
   const flareSince = flare ? new Date(`${flare.since}T12:00:00`) : null;
   const flareDay = flareSince ? Math.max(1, Math.round((new Date().setHours(12, 0, 0, 0) - flareSince) / 864e5) + 1) : null;
 
@@ -190,6 +191,11 @@ export default function Home({
     manage: { icon: 'manage', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
     calendar: { icon: 'duoCalendar', label: 'Calendar', onClick: onCalendar },
     copy: { icon: 'duoCopyAi', label: 'Copy for AI', onClick: onCopyData },
+    // Flare: "Learning" until three flares are known, red while one is on. Tap starts one (the
+    // first time it says what it's for) or asks before ending it, so one tap can't end it.
+    flare: flare
+      ? { icon: 'duoFlare', label: `Flaring · d${flareDay}`, red: true, onClick: () => setEnding(true) }
+      : { icon: 'duoFlare', label: flareModel && !flareModel.learned ? 'Learning' : 'Flare', onClick: onStartFlare },
   };
   const learnedFlares = Math.min(flareModel?.flares ?? 0, FLARES_TO_LEARN);
   const [slots, setSlots] = useState(loadShortcuts);
@@ -342,10 +348,10 @@ export default function Home({
       </section>
       )}
 
-      {/* Flare: always here. Red while a flare is on (tap to end, asked, so one tap can't end it);
+      {/* Flare bar, only when the Flare button has been swapped off Home. Red while a flare is on (tap to end, asked, so one tap can't end it);
           otherwise tap to start one (the first time it says what it's for). Right side: the pattern
           learned from the person's answers, or how far it has got. */}
-      <div className={`hm-flare${flare ? ' on' : ''}`}>
+      {!slots.includes('flare') && <div className={`hm-flare${flare ? ' on' : ''}`}>
         <button type="button" className="hm-flare-main" onClick={flare ? () => setEnding(true) : onStartFlare}>
           <svg viewBox="0 0 24 24">{solar.duoFlare}</svg>
           <span>{flare ? `Flaring · day ${flareDay}` : 'Flare'}</span>
@@ -353,7 +359,7 @@ export default function Home({
         <button type="button" className="hm-flare-side" onClick={() => setShowPattern(true)}>
           {flareModel?.learned ? 'Pattern' : `Learning ${learnedFlares}/${FLARES_TO_LEARN}`}
         </button>
-      </div>
+      </div>}
 
       <div className="hm-grid" ref={gridRef}>
         {actions.map((a) => {

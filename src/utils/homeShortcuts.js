@@ -3,21 +3,28 @@
 // Kept per device in localStorage, like the check-in blocks; not synced.
 
 export const SHORTCUT_GROUPS = [
-  { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk'] },
+  { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk', 'flare'] },
   { name: 'Look back', ids: ['progress', 'sleep', 'bpReadings'] },
   { name: 'Lists & tools', ids: ['manage', 'calendar', 'copy'] },
 ];
 
 export const SHORTCUT_IDS = SHORTCUT_GROUPS.flatMap((g) => g.ids);
-export const DEFAULT_SHORTCUTS = ['checkin', 'pills', 'bp', 'note', 'manage'];
+export const DEFAULT_SHORTCUTS = ['checkin', 'pills', 'flare', 'note', 'manage'];
+const FLARE_MOVED = 'homeShortcuts_flare3'; // set once Flare has been put in the third slot
 const KEY = 'homeShortcuts_v1';
 
 export function loadShortcuts() {
   try {
     let saved = JSON.parse(localStorage.getItem(KEY));
-    // Flare left the shortcuts for its own bar on Home: give its slot the first default not shown
-    if (Array.isArray(saved) && saved.includes('flare')) {
-      saved = saved.map((id) => (id === 'flare' ? DEFAULT_SHORTCUTS.concat(SHORTCUT_IDS).find((d) => !saved.includes(d)) : id));
+    // Once per device: Flare becomes the third button (v7.18.0). The button it replaces stays a
+    // choice on the swap sheet. Swapped out again later, it stays out.
+    if (Array.isArray(saved) && !localStorage.getItem(FLARE_MOVED)) {
+      localStorage.setItem(FLARE_MOVED, '1');
+      if (!saved.includes('flare') && saved.length === 5) {
+        saved = [...saved];
+        saved[2] = 'flare';
+        localStorage.setItem(KEY, JSON.stringify(saved));
+      }
     }
     if (Array.isArray(saved) && saved.length === 5 && new Set(saved).size === 5 && saved.every((id) => SHORTCUT_IDS.includes(id))) return saved;
   } catch { /* private mode or bad JSON */ }

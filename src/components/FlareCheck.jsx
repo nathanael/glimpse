@@ -11,7 +11,7 @@ import './flareCheck.css';
 const INTRO_KEY = 'flareIntroSeen';
 const seenIntro = () => { try { return !!localStorage.getItem(INTRO_KEY); } catch { return true; } };
 
-export default function FlareCheck({ up = [], learned = false, isToday, onAnswer, onDismiss, manual = false, still = null }) {
+export default function FlareCheck({ up = [], learned = false, isToday, onAnswer, onDismiss, manual = false, still = null, onPattern }) {
   const [step, setStep] = useState(manual ? (seenIntro() ? 'start' : 'intro') : still ? 'still' : 'ask'); // intro | start | still | ask | why
   const [causes, setCauses] = useState('');
   const names = up.slice(0, 3).map(unusualLabel).map((n, i) => (i ? n.toLowerCase() : n.replace(/^./, (c) => c.toUpperCase())));
@@ -36,6 +36,7 @@ export default function FlareCheck({ up = [], learned = false, isToday, onAnswer
             <p>Glimpse learns your pattern, then asks when a day looks like one.</p>
             <div className="u-acts">
               <button className="u-btn sm ghost" onClick={dismiss}>Not now</button>
+              {onPattern && <button className="u-btn sm" onClick={() => { dismiss(); onPattern(); }}>Pattern</button>}
               <button className="u-btn sm primary" autoFocus onClick={startIntro}>I'm flaring</button>
             </div>
           </>
@@ -44,6 +45,7 @@ export default function FlareCheck({ up = [], learned = false, isToday, onAnswer
             <h3>Start a flare?</h3>
             <div className="u-acts">
               <button className="u-btn sm ghost" onClick={onDismiss}>Cancel</button>
+              {onPattern && <button className="u-btn sm" onClick={onPattern}>Pattern</button>}
               <button className="u-btn sm primary" autoFocus onClick={() => setStep('why')}>Start</button>
             </div>
           </>

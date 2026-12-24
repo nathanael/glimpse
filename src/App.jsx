@@ -526,6 +526,7 @@ function App() {
   }, [setSymptoms]);
   // Start on the Flare shortcut: explains, asks what contributed, then writes the same line the flare question does
   const [flareStart, setFlareStart] = useState(false);
+  const [flarePattern, setFlarePattern] = useState(false); // Home's flare pattern sheet
 
   // Protocol plan → the lists. "Add to my list" creates (or re-shows) the supplement or factor and
   // links it to the plan item; when the item ends, "hide it" hides that linked definition.
@@ -1412,6 +1413,8 @@ function App() {
             flare={flare}
             flareModel={flareModel}
             onFlareSign={setFlareSign}
+            showPattern={flarePattern}
+            setShowPattern={setFlarePattern}
             onEndFlare={endFlare}
             onStartFlare={() => setFlareStart(true)}
             onSleep={() => setShowSleepNight(true)}
@@ -1428,6 +1431,7 @@ function App() {
             <FlareCheck
               manual
               isToday
+              onPattern={() => { setFlareStart(false); setFlarePattern(true); }}
               onAnswer={({ causes }) => {
                 addTodayLine(flareNoteLine({ flare: true, up: unusualToday(liveSymptoms, entries, new Date(), dailyNotes), causes }));
                 setFlareStart(false);
