@@ -4,6 +4,7 @@
 // within reach of the thumb. Purely presentational: every button calls a handler App already
 // owns, and nothing here writes to a store.
 
+import { GuideCard } from './Guide';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { solar } from './solarIcons';
 import { springs, reducedMotion } from './motion';
@@ -130,6 +131,7 @@ export default function Home({
   onCalendar,
   onCopyData,
   onToast,            // ({ message, onUndo }) for the Undo after a swap
+  guide,              // { state, steps, onHide } during the first week: Getting started stands in for the numbers
 }) {
   const morning = useMorning();
   const rootRef = useRef(null);
@@ -291,6 +293,7 @@ export default function Home({
 
   return (
     <div className={`hm${pick ? ' picking' : ''}`} ref={rootRef}>
+{guide ? <GuideCard {...guide} /> : (
       <section className="hm-snap" aria-label="How you're doing">
         <div className="hm-snap-top">
           <div>
@@ -318,6 +321,7 @@ export default function Home({
           </button>
         </div>
       </section>
+      )}
 
       <div className="hm-grid" ref={gridRef}>
         {actions.map((a) => {

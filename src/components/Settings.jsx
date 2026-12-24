@@ -36,6 +36,7 @@ function Seg({ options, value, onChange, desktop }) {
 }
 
 export default function Settings({
+  onShowGuide,   // phone: start the first-week guide again (welcome, then Getting started on Home)
   user,
   syncing,
   lastSynced,
@@ -795,6 +796,11 @@ export default function Settings({
                   <Row title="Update app" desc={`v${APP_VERSION} · ${isStandalone() ? 'Home Screen App' : 'Browser'}`}>
                     <button className={btn('')} onClick={checkForUpdates} disabled={checkingForUpdates}>{checkingForUpdates ? 'Updating…' : 'Update'}</button>
                   </Row>
+                  {onShowGuide && (
+                    <Row title="Getting started guide" desc="The welcome and a week of tips, as a new person sees them.">
+                      <button className={btn('')} onClick={onShowGuide}>Show again</button>
+                    </Row>
+                  )}
                 </div>
               </section>
             </>

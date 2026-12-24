@@ -85,3 +85,5 @@
 .sck-oth span { font-size: 20px; font-weight: 600; color: #9ca3af; }
 .sck-units { justify-content: center; margin: 0 0 16px; }
 .sck-units .u-chip { height: 40px; border-radius: var(--u-r-sm); border: 0; font-size: 14px; }
+.sck-first { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 18px; }
+.sck-first p { margin: 0; line-height: 1.45; }

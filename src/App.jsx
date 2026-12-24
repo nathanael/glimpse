@@ -103,6 +103,9 @@ import SupplementGraph from './components/SupplementGraph';
 import AddFlow from './components/AddFlow';
 import Manage from './components/Manage';
 import ItemPage from './components/ItemPage';
+import { Welcome, useGuide } from './components/Guide';
+import { TRACKS_KEY, DEFAULT_PICKS, tracksOf, blocksForTracks, addTrack } from './utils/tracks';
+import { firstLook, hasHistory, shouldSwitchOff, saveGuide, guideActive, needsWelcome, startGuide } from './utils/guide';
 
 function App() {
   // App mode: 'home' (the easy-mode landing screen), 'symptoms' or 'stack'
@@ -286,6 +289,9 @@ function App() {
   // Phone Tracking list in AM/PM mode shows one period at a time, starting on the current time of day
   const [symptomPeriod, setSymptomPeriod] = useState(() => getCurrentTimePeriod('ampm'));
   const [checkinBlocks, setCheckinBlocks] = useLocalStorage(CHECKIN_BLOCKS_KEY, {}); // this device only
+  const [savedTracks, setSavedTracks] = useLocalStorage(TRACKS_KEY, null); // what the welcome asked them to track; none = everything
+  const tracks = tracksOf(savedTracks);
+  const startTracking = (id) => { const r = addTrack(savedTracks, id, checkinBlocks); setSavedTracks(r.tracks); setCheckinBlocks(r.blocks); };
   const [itemPage, setItemPage] = useState(null);   // { kind, id }: one item's full-screen settings
 
   // Desktop mode
@@ -453,6 +459,38 @@ function App() {
     // Which of those 30 days were in a flare, for the red under Home's health chart.
     flares: flareMonth(flarePeriods(dailyNotes), selectedDate),
   }), [appMode, liveStackItems, deferredStackEntries, liveInputItems, inputEntries, liveSymptoms, deferredEntries, trackingMode, selectedDate, garminSleepDays, garminSleepError, firebase.user, bloodPressure, dailyNotes]);
+
+  // First-week guide (utils/guide.js, phone only): a welcome on first open, then Getting started
+  // on Home for a week. Anyone with data from before today, signed in, or with lists already never sees it.
+  const guide = useGuide();
+  const guideMaps = [entries, stackEntries, inputEntries, dailyNotes];
+  useEffect(() => {
+    if (isDesktop || firebase.authLoading) return;
+    const s = firstLook({
+      signedIn: !!firebase.user,
+      history: hasHistory(guideMaps),
+      hasLists: liveStackItems.length > 0 || liveSymptoms.some((x) => !isWellbeing(x)),
+    });
+    if (shouldSwitchOff(s, guideMaps)) saveGuide({ ...s, off: true });
+  }, [isDesktop, firebase.authLoading, firebase.user, entries, stackEntries, inputEntries, dailyNotes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const homeGuide = !isDesktop && appMode === 'home' && guideActive(guide) ? {
+    state: guide,
+    onHide: () => saveGuide({ ...guide, hidden: true }),
+    steps: [
+      tracks.symptoms && { id: 'symptoms', title: 'Add your symptoms', sub: 'What you want to track, like headache or bloating.',
+        done: liveSymptoms.some((x) => !isWellbeing(x)), onClick: () => setAddFlow('symptom') },
+      tracks.supplements && { id: 'supplements', title: 'Add what you take', sub: 'Supplements or medicines. They show up in Pills.',
+        done: liveStackItems.some((x) => x.active !== false), onClick: () => setAddFlow('supplement') },
+      tracks.habits && { id: 'habits', title: 'Add a habit', sub: 'Something you do, like a walk or an early night.',
+        done: liveInputItems.some((x) => x.active !== false), onClick: () => setAddFlow('factor') },
+      (tracks.symptoms || tracks.wellbeing || tracks.habits) && { id: 'checkin', title: 'Do your first check-in', sub: 'Rate each one from 0 to 5. About a minute.',
+        done: Object.keys(entries).length > 0 || Object.keys(inputEntries).length > 0, onClick: () => setShowRapidEntry(true) },
+      tracks.supplements && { id: 'pills', title: 'Tick off today\u2019s pills', sub: 'Tap the circle when you take one.',
+        done: Object.keys(stackEntries).length > 0, onClick: () => setShowSimpleProtocol(true) },
+      { id: 'sync', title: 'Sign in to back up', sub: 'Keeps your log safe and in step on phone and computer.',
+        done: !!firebase.user, onClick: () => setShowSettings(true) },
+    ].filter(Boolean),
+  } : null;
 
   // Home's Flare shortcut: on while the latest flare answer in the notes says so, with the day the
   // flare began (the start of the ongoing period, not the latest "still in a flare" line). End
@@ -1368,6 +1406,7 @@ function App() {
             onCalendar={() => setShowCalendar(true)}
             onCopyData={quickCopyData}
             onToast={setUndoToast}
+            guide={homeGuide}
           />
           {flareStart && (
             <FlareCheck
@@ -1511,6 +1550,21 @@ function App() {
         />
       )}
 
+      {!isDesktop && needsWelcome(guide) && (
+        <Welcome
+          trackingMode={trackingMode}
+          // Shown again from Settings: start from what they track now, so Get started changes nothing unasked
+          startPicks={guide.forced ? tracks : DEFAULT_PICKS}
+          onDone={({ picks, mode }) => {
+            const same = guide.forced && Object.keys(picks).every((k) => !!picks[k] === !!tracks[k]);
+            if (!same) { setSavedTracks(picks); setCheckinBlocks(blocksForTracks(picks)); }
+            if (mode !== trackingMode) setTrackingMode(mode);
+            saveGuide({ ...guide, welcomed: true });
+          }}
+          onSignIn={() => { saveGuide({ ...guide, off: true }); setShowSettings(true); }}
+        />
+      )}
+
       {/* Simplified supplement checklist */}
       {addFlow && (
         <AddFlow
@@ -1555,6 +1609,8 @@ function App() {
           .sort((a, b) => (b.deleted - a.deleted) || a.item.name.localeCompare(b.item.name));
         return (
           <Manage
+            tracks={tracks}
+            onTrack={startTracking}
             checkin={{ blocks: checkinBlocks, setBlocks: setCheckinBlocks, periods: timePeriods }}
             counts={{
               symptoms: liveSymptoms.filter((x) => x.active && !isWellbeing(x)).length,
@@ -1625,6 +1681,7 @@ function App() {
           onSelectDate={selectDate}
           onFullDetail={() => toList('stack')}
           onMatchYesterday={protocolMatchYesterday}
+          onAdd={() => setAddFlow('supplement')}
           onHome={isDesktop ? undefined : overBack.go}
           backLabel={overBack.label}
           instant={instantOpen}
@@ -1984,6 +2041,7 @@ function App() {
       {/* Settings */}
       {showSettings && (
         <Settings
+          onShowGuide={isDesktop ? undefined : () => { startGuide(new Date(), true); setShowSettings(false); goHome(); }}
           backLabel={underLabel}
           user={firebase.user}
           onRestoreDeleted={restoreDeletedItem}

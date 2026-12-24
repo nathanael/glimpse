@@ -29,6 +29,8 @@ import DayBar from './DayBar';
 import NavBar from './NavBar';
 import { protocolDayStatus } from '../utils/dayStatus';
 import { pillsFor, askGroups } from '../utils/checkinPills';
+import { groupByTime } from '../utils/timeOfDay';
+import { GuideTip } from './Guide';
 
 const Check = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
 const Repeat = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2" /></svg>;
@@ -54,6 +56,7 @@ export default function SimpleProtocol({
   onFullDetail,   // the switch: the Advanced protocol list
   onHome,
   backLabel = 'Home',
+  onAdd,          // empty list: add the first supplement (AddFlow)
   onMatchYesterday, // the Match button beside +: check off what was taken the day before, at the same doses
   instant,        // opened by the switch: no rise-in, it just appears
   startAdding,    // open straight on the + sheet (Home's Add > Ad hoc supplement)
@@ -121,6 +124,17 @@ export default function SimpleProtocol({
     setStackEntries((prev) => {
       if (prev[key]) { const next = { ...prev }; delete next[key]; return next; }
       return { ...prev, [key]: { date: dateKey, itemId: item.id, dose: usualOf(item), taken: true, at: Date.now() } };
+    });
+    haptic('light');
+  };
+
+  // Take all in one time-of-day group: each untaken row at its usual dose, stamped as taken by hand
+  const takeAll = (rows) => {
+    const at = Date.now();
+    setStackEntries((prev) => {
+      const next = { ...prev };
+      rows.forEach((item) => { const k = keyFor(item.id); if (!next[k]) next[k] = { date: dateKey, itemId: item.id, dose: usualOf(item), taken: true, at }; });
+      return next;
     });
     haptic('light');
   };
@@ -329,11 +343,26 @@ export default function SimpleProtocol({
           </div>
         ))}
 
+        {!ask && due.length > 0 && <GuideTip id="pills">Tap the circle when you take one. Drag a row sideways to change today&apos;s dose, or tap it for a dial.</GuideTip>}
         <div className="u-list sck-list">
           {ask && due.length > 0 && <span className="u-sec">Not taken yet</span>}
           {due.length === 0 && extra.length === 0 && reviewRows.length === 0 ? (
-            <p className="u-empty">Nothing scheduled this day.</p>
-          ) : due.map(row)}
+            !items.some((i) => i.active !== false) && onAdd && !ask ? (
+              <div className="u-empty sck-first">
+                <p>Nothing on your list yet. Add what you take each day and it shows up here to tick off.</p>
+                <button type="button" className="u-btn primary" onClick={onAdd}>Add a supplement</button>
+              </div>
+            ) : <p className="u-empty">Nothing scheduled this day.</p>
+          ) : ask ? due.map(row) : groupByTime(due).map((sec) => [
+            // Grouped by time of day like Edit supplements; with no times set it stays one plain list
+            sec.label && (
+              <span key={`t-${sec.id}`} className="u-sec">
+                {sec.label}
+                {sec.items.some((i) => !entryOf(i.id)) && <button type="button" onClick={() => takeAll(sec.items)}>Take all</button>}
+              </span>
+            ),
+            ...sec.items.map(row),
+          ])}
           {reviewRows.length > 0 && <span className="u-sec">Marked as taken · review</span>}
           {reviewRows.map(row)}
           {!ask && extra.length > 0 && <span className="u-sec">Added today</span>}

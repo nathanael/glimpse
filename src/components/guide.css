@@ -1,0 +1,54 @@
+/* First-week guide (Guide.jsx). Looks come from ui.css; this file places them. */
+
+/* Welcome */
+.gd-wel { z-index: 400; }
+.gd-wel-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 16px 18px 4px; max-width: 520px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.gd-page { margin: auto 0; }
+.gd-page h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+.gd-page p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--u-dim); }
+.gd-page .gd-lead { font-size: 17px; line-height: 1.4; color: var(--u-text); }
+.gd-mark { width: 72px; height: 72px; margin-bottom: 26px; border-radius: 22px; display: grid; place-items: center; background: linear-gradient(135deg, var(--u-a1, #6d28d9), var(--u-a2, #a855f7)); }
+.gd-mark svg { width: 38px; height: 38px; color: #fff; }
+.gd-how { margin-top: 12px; }
+.gd-how-r, .gd-pick { min-height: 68px; padding: 10px 14px; align-items: center; }
+.gd-how .u-t > small, .gd-steps .u-t > small { white-space: normal; line-height: 1.35; }
+.gd-pick { width: 100%; cursor: pointer; }
+.gd-ic { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--u-surface-2); }
+.gd-ic svg { width: 24px; height: 24px; }
+.gd-ic.sun svg { color: #fbbf24; }
+.gd-ic.pill svg { color: var(--u-accent-2); }
+.gd-ic.note svg { color: #93c5fd; }
+.gd-wel-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 22px calc(18px + env(safe-area-inset-bottom)); max-width: 520px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.gd-dots { display: flex; gap: 8px; margin-bottom: 8px; }
+.gd-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--u-line-2); transition: width .2s, background .2s; }
+.gd-dots i.on { width: 22px; border-radius: 4px; background: var(--u-text); }
+
+/* Getting started card: stands in for Home's numbers and chart */
+.gd-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 6px 6px 0; overflow-y: auto; }
+.gd-card-top { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.gd-card-top > div { display: flex; flex-direction: column; gap: 6px; }
+.gd-card-t { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.gd-hide { height: 32px; }
+.gd-prog { flex: none; height: 4px; border-radius: 2px; background: var(--u-line); overflow: hidden; }
+.gd-prog > i { display: block; height: 100%; background: var(--u-ok); border-radius: 2px; transition: width .3s; }
+.gd-steps { gap: 6px; }
+.gd-step { min-height: 56px; padding: 8px 12px 8px 14px; gap: 12px; cursor: pointer; }
+.gd-step .u-t > b { font-size: 15px; }
+.gd-step .u-t > small { font-size: 12.5px; }
+.gd-step > svg:last-child { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--u-faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gd-step.on .u-t > b { color: var(--u-dim); }
+.gd-step .u-check { width: 26px; height: 26px; }
+.gd-foot { flex: none; margin: 2px 4px 8px; font-size: 13px; line-height: 1.4; color: var(--u-faint); }
+
+/* One tip, first time a screen opens */
+.gd-tip { display: flex; align-items: center; gap: 12px; margin: 8px 12px; padding: 12px 12px 12px 14px; border-radius: var(--u-r); background: color-mix(in srgb, var(--u-accent) 14%, var(--u-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--u-accent) 35%, transparent); }
+.gd-tip p { flex: 1; margin: 0; font-size: 14px; line-height: 1.4; color: var(--u-text); }
+.gd-tip-i { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--u-accent-2); color: #0b0c0e; font-size: 13px; font-weight: 800; font-style: italic; font-family: Georgia, serif; }
+.gd-tip .u-btn { flex: none; }
+.mg-body > .gd-tip { margin: 8px 0 0; }
+.re-tip { margin: 10px 14px 0; padding: 10px 10px 10px 12px; }
+.re-tip p { font-size: 13px; }
+.sck-in > .gd-tip { margin: 10px 12px 0; }
+.gd-ic.rose svg { color: #fb7185; }
+.gd-pick.on:not(.sel) { background: color-mix(in srgb, var(--u-ok) 8%, var(--u-surface)); }
+@media (max-height: 700px) { .gd-page h1 { font-size: 24px; } .gd-page .gd-lead { font-size: 16px; } .gd-mark { width: 56px; height: 56px; margin-bottom: 16px; } }

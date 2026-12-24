@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRiseIn, useDragDismiss } from './overlay';
 import NavBar from './NavBar';
+import { GuideTip } from './Guide';
 import { daysUntilPurge } from '../utils/softDelete';
 import { FACTORS_LABEL } from '../utils/labels';
 import { BLOCKS, blocksFor, toggleBlock } from '../utils/checkinBlocks';
@@ -62,11 +63,12 @@ function CheckinBlocks({ blocks, setBlocks, periods, counts }) {
   );
 }
 
-export default function Manage({ counts, today = {}, hidden, onRestore, on, onClose, checkin }) {
+export default function Manage({ counts, today = {}, hidden, onRestore, on, onClose, checkin, tracks = {}, onTrack }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   const drag = useDragDismiss(rootRef, onClose);
   const [page, setPage] = useState('main');   // 'main' | 'hidden' | 'checkin'
+  const [more, setMore] = useState(false);     // the More section at the bottom, closed each time
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') (page !== 'main' ? setPage('main') : onClose()); };
@@ -74,22 +76,23 @@ export default function Manage({ counts, today = {}, hidden, onRestore, on, onCl
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const groups = [
-    // A setting, not a list: its own quiet row with a gear, set apart above the lists
-    ...(checkin ? [{ name: null, rows: [{ n: 'Check-in settings', sub: 'What it asks, morning and evening', setting: true, open: () => setPage('checkin') }] }] : []),
-    { name: 'Track', rows: [
-      { n: 'Symptoms', ...progress(today.symptoms, 'rated', 'Lower is better'), c: '#fb7185', open: on.symptoms, add: on.addSymptom, addLabel: 'Add a symptom' },
-      { n: 'Wellbeing', ...progress(today.wellbeing, 'rated', 'Higher is better'), c: '#4ade80', open: on.wellbeing, add: on.addWellbeing, addLabel: 'Add wellbeing' },
-    ] },
-    { name: 'Take & do', rows: [
-      { n: 'Supplements', ...progress(today.supplements, 'taken', 'Daily protocol'), c: '#8b5cf6', open: on.supplements, add: on.addSupplement, addLabel: 'Add a supplement' },
-      { n: FACTORS_LABEL, ...progress(today.habits, 'done', 'Things you do'), c: '#3b82f6', open: on.habits, add: on.addHabit, addLabel: 'Add a habit' },
-    ] },
-    { name: 'Plan & records', rows: [
-      { n: 'Protocol plan', sub: counts.planSub, count: counts.plan, c: '#f59e0b', open: on.plan, add: on.addPlan, addLabel: 'Plan a change' },
-      { n: 'Blood pressure', sub: counts.bpSub, count: counts.bp, c: '#f472b6', open: on.bp, add: on.addBp, addLabel: 'Add a reading' },
-      { n: 'Hidden & deleted', sub: 'Bring things back', count: hidden.length, c: '#6b7280', open: () => setPage('hidden') },
-    ] },
+  // The lists they track lead; everything used less often waits under More at the bottom:
+  // Check-in settings, Protocol plan, Blood pressure, lists they don't track yet, then Hidden & deleted.
+  const lists = [
+    { id: 'symptoms', sec: 'Track', n: 'Symptoms', ...progress(today.symptoms, 'rated', 'Lower is better'), c: '#fb7185', open: on.symptoms, add: on.addSymptom, addLabel: 'Add a symptom' },
+    { id: 'wellbeing', sec: 'Track', n: 'Wellbeing', ...progress(today.wellbeing, 'rated', 'Higher is better'), c: '#4ade80', open: on.wellbeing, add: on.addWellbeing, addLabel: 'Add wellbeing' },
+    { id: 'supplements', sec: 'Take & do', n: 'Supplements', ...progress(today.supplements, 'taken', 'Daily protocol'), c: '#8b5cf6', open: on.supplements, add: on.addSupplement, addLabel: 'Add a supplement' },
+    { id: 'habits', sec: 'Take & do', n: FACTORS_LABEL, ...progress(today.habits, 'done', 'Things you do'), c: '#3b82f6', open: on.habits, add: on.addHabit, addLabel: 'Add a habit' },
+  ];
+  const tracked = (r) => tracks[r.id] !== false;
+  const groups = ['Track', 'Take & do']
+    .map((name) => ({ name, rows: lists.filter((r) => r.sec === name && tracked(r)) }))
+    .filter((g) => g.rows.length > 0);
+  const moreRows = [
+    ...(checkin ? [{ n: 'Check-in settings', sub: 'What it asks, morning and evening', setting: true, open: () => setPage('checkin') }] : []),
+    { n: 'Protocol plan', sub: counts.planSub, count: counts.plan, c: '#f59e0b', open: on.plan, add: on.addPlan, addLabel: 'Plan a change' },
+    { n: 'Blood pressure', sub: counts.bpSub, count: counts.bp, c: '#f472b6', open: on.bp, add: on.addBp, addLabel: 'Add a reading' },
+    ...lists.filter((r) => !tracked(r)).map((r) => ({ n: r.n, sub: 'Not tracked yet · tap to start', c: r.c, open: () => onTrack?.(r.id) })),
   ];
 
   return (
@@ -106,12 +109,23 @@ export default function Manage({ counts, today = {}, hidden, onRestore, on, onCl
         <CheckinBlocks {...checkin} counts={counts} />
       ) : page === 'main' ? (
         <div className="u-list mg-body">
+          <GuideTip id="manage" className="mg-tip">Every list lives here. Tap a row to open it, or + to add to it. In a list, swipe a row left to edit or hide it, and hold to drag it into order.</GuideTip>
           {groups.map((g) => (
-            <div key={g.name || 'settings'} className={`u-list${g.name ? '' : ' mg-settings'}`}>
-              {g.name && <span className="u-sec">{g.name}</span>}
+            <div key={g.name} className="u-list">
+              <span className="u-sec">{g.name}</span>
               {g.rows.map((r) => <Row key={r.n} row={r} />)}
             </div>
           ))}
+          <button type="button" className={`u-row tap quiet mg-more${more ? ' open' : ''}`} aria-expanded={more} onClick={() => setMore(!more)}>
+            <span className="u-t"><b>More</b><small>{more ? 'Less used lists and settings' : 'Plan, blood pressure, settings'}</small></span>
+            <svg className="u-ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          {more && (
+            <div className="u-list mg-more-list">
+              {moreRows.map((r) => <Row key={r.n} row={r} />)}
+              <button type="button" className="u-btn link mg-hidden" onClick={() => setPage('hidden')}>Hidden &amp; deleted{hidden.length ? ` · ${hidden.length}` : ''}</button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="u-list mg-body">

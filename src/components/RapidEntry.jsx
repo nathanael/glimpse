@@ -1,3 +1,4 @@
+import { GuideTip } from './Guide';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
@@ -516,6 +517,8 @@ export default function RapidEntry({
             })}
           </div>
         </div>
+
+        {onHome && <GuideTip id="checkin" className="re-tip">Tap a number for right now: 0 is none, 5 is the most. It moves on by itself.</GuideTip>}
 
         <div className="re-symptom">
           {yest && <span className="re-when"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>Yesterday · {yestLabel}</span>}
