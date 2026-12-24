@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flarePrompt, unusualToday, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED, flarePeriods, checkinFlareAsk, stillFlaringLine } from '../flareCheck';
+import { flarePrompt, unusualToday, flareAnswered, flareNoteLine, currentFlare, FLARE_ENDED, flarePeriods, checkinFlareAsk, stillFlaringLine, learnFlarePattern } from '../flareCheck';
 import { getDateKey } from '../helpers';
 
 const today = new Date(2026, 10, 22);
@@ -22,30 +22,17 @@ describe('flare check', () => {
     expect(unusualToday(symptoms, entries, yesterday)).toEqual([]);
   });
 
-  it('asks when two of irritability, low mood and brain fog show up, using the worst check-in of the day', () => {
-    const list = [
-      { id: 'irr', name: 'Irritability', active: true },
-      { id: 'mood', name: 'Mood', active: true, kind: 'wellbeing' },
-      { id: 'fog', name: 'Brain fog', active: true },
-      { id: 'pr', name: 'Penile retraction', active: true },
-      { id: 'dys', name: 'Dysphagia', active: true },
-    ];
+  it('before a pattern is learned, asks when 3+ items are well above usual (worst check-in of the day)', () => {
+    const list = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id.toUpperCase(), active: true }));
     const e = {};
     const put = (id, n, p, severity) => { e[`${day(n)}-${id}-${p}`] = { severity }; };
-    for (let n = -30; n < 0; n++) { put('irr', n, 'morning', 0); put('mood', n, 'morning', 3); put('fog', n, 'morning', 1); put('pr', n, 'morning', 3); put('dys', n, 'morning', 2); }
-    // usual-for-him ratings today: high but normal, so never listed
-    put('pr', 0, 'morning', 3); put('dys', 0, 'morning', 2); put('fog', 0, 'morning', 1);
-    put('irr', 0, 'morning', 1); put('irr', 0, 'evening', 4);
-    put('mood', 0, 'morning', 3); put('mood', 0, 'evening', 1);
+    for (let n = -30; n < 0; n++) list.forEach(({ id }) => put(id, n, 'morning', 1));
+    put('a', 0, 'morning', 1); put('a', 0, 'evening', 4); put('b', 0, 'morning', 4);
+    expect(flarePrompt(list, e, today)).toMatchObject({ due: false, learned: false });
+    put('c', 0, 'morning', 3);
     const p = flarePrompt(list, e, today);
     expect(p.due).toBe(true);
-    expect(p.signals).toEqual(['high irritability', 'low mood']);
-    expect(p.up.map((s) => s.id)).toEqual(['irr', 'mood']);
-    expect(flareNoteLine({ flare: true, up: p.up })).toBe('Flare check: in a flare (unusual for me: Irritability, low mood).');
-    put('mood', 0, 'evening', 3);
-    expect(flarePrompt(list, e, today).due).toBe(false);
-    put('fog', 0, 'evening', 3);
-    expect(flarePrompt(list, e, today).signals).toEqual(['high irritability', 'brain fog']);
+    expect(p.up.map((s) => s.id).sort()).toEqual(['a', 'b', 'c']);
   });
 
   it('writes one plain line for the day note and recognises it afterwards', () => {
@@ -122,17 +109,6 @@ describe('flare question at check-in', () => {
     for (let n = -30; n < 0; n++) { e[`${day(n)}-mood-morning`] = { severity: 3 }; e[`${day(n)}-dep-morning`] = { severity: 0 }; e[`${day(n)}-irr-morning`] = { severity: 0 }; }
     return e;
   };
-  it('asks on low mood or high depression alone', () => {
-    const e = base();
-    e[`${day(0)}-mood-morning`] = { severity: 1 };
-    expect(flarePrompt(list, e, today)).toMatchObject({ due: true, signals: ['low mood'] });
-    const d = base();
-    d[`${day(0)}-dep-morning`] = { severity: 3 };
-    expect(flarePrompt(list, d, today)).toMatchObject({ due: true, signals: ['high depression'] });
-    const i = base();
-    i[`${day(0)}-irr-morning`] = { severity: 4 };
-    expect(flarePrompt(list, i, today).due).toBe(false);
-  });
   it('asks "Still flaring?" at every check-in while a flare is on, from the day it started', () => {
     const notes = { [day(-2)]: { text: flareNoteLine({ flare: true, up: [] }) }, [day(-1)]: { text: stillFlaringLine([]) } };
     expect(checkinFlareAsk(list, base(), notes, today, today)).toMatchObject({ kind: 'still', since: day(-2) });
@@ -143,8 +119,69 @@ describe('flare question at check-in', () => {
     expect(checkinFlareAsk(list, base(), notes, yesterday, today)).toBeNull();
     // not flaring: asks only when due, even if the day already has an answer
     const e = base();
-    e[`${day(0)}-mood-evening`] = { severity: 0 };
+    e[`${day(0)}-mood-evening`] = { severity: 0 }; e[`${day(0)}-dep-evening`] = { severity: 4 }; e[`${day(0)}-irr-evening`] = { severity: 4 };
     expect(checkinFlareAsk(list, e, { [day(0)]: { text: flareNoteLine({ flare: false, up: [] }) } }, today, today)).toMatchObject({ kind: 'ask', due: true });
     expect(checkinFlareAsk(list, base(), {}, today, today)).toBeNull();
+  });
+});
+
+describe('learned flare pattern', () => {
+  // 60 days: mood and irritability rise on flare days; gut rises on days answered "not a flare"
+  const list = [
+    { id: 'mood', name: 'Mood', active: true, kind: 'wellbeing' },
+    { id: 'irr', name: 'Irritability', active: true },
+    { id: 'gut', name: 'Gut pain', active: true },
+    { id: 'skin', name: 'Itching', active: true },
+  ];
+  const build = () => {
+    const e = {};
+    const notes = {};
+    for (let n = -60; n <= 0; n++) {
+      e[`${day(n)}-mood-morning`] = { severity: 3 }; e[`${day(n)}-irr-morning`] = { severity: 1 };
+      e[`${day(n)}-gut-morning`] = { severity: 1 }; e[`${day(n)}-skin-morning`] = { severity: n % 3 === 0 ? 2 : 1 };
+    }
+    for (const n of [-40, -30, -20]) { // three separate flares
+      e[`${day(n)}-mood-morning`] = { severity: 1 }; e[`${day(n)}-irr-morning`] = { severity: 4 };
+      notes[day(n)] = flareNoteLine({ flare: true, up: [] });
+      notes[day(n + 1)] = FLARE_ENDED;
+    }
+    for (const n of [-35, -25, -15]) {
+      e[`${day(n)}-gut-morning`] = { severity: 4 };
+      notes[day(n)] = flareNoteLine({ flare: false, up: [] });
+    }
+    return { e, notes };
+  };
+  it('learns which items mark a flare from the yes and no answers', () => {
+    const { e, notes } = build();
+    const m = learnFlarePattern(list, e, notes, today);
+    expect(m.learned).toBe(true);
+    expect(m.flares).toBe(3);
+    expect(m.pattern.map((p) => p.s.id).sort()).toEqual(['irr', 'mood']);
+    expect(m.notFlare.map((p) => p.s.id)).toEqual(['gut']);
+  });
+  it('asks only when today matches the pattern', () => {
+    const { e, notes } = build();
+    e[`${day(0)}-gut-morning`] = { severity: 4 }; e[`${day(0)}-skin-morning`] = { severity: 4 }; e[`${day(0)}-mood-morning`] = { severity: 2 };
+    expect(flarePrompt(list, e, today, notes).due).toBe(false);
+    e[`${day(0)}-irr-morning`] = { severity: 4 }; e[`${day(0)}-mood-morning`] = { severity: 1 };
+    const p = flarePrompt(list, e, today, notes);
+    expect(p).toMatchObject({ due: true, learned: true });
+    expect(p.up.map((s) => s.id).sort()).toEqual(['irr', 'mood']);
+    // one pattern item alone asks only when marked Always
+    const solo = build();
+    solo.e[`${day(0)}-mood-morning`] = { severity: 0 };
+    expect(flarePrompt(list, solo.e, today, solo.notes).due).toBe(false);
+    const always = list.map((s) => (s.id === 'mood' ? { ...s, flareSign: 'always' } : s));
+    expect(flarePrompt(always, solo.e, today, solo.notes).due).toBe(true);
+  });
+  it('still learning under three flares; always / never override what was learned', () => {
+    const { e, notes } = build();
+    delete notes[day(-40)]; delete notes[day(-39)];
+    expect(learnFlarePattern(list, e, notes, today)).toMatchObject({ learned: false, flares: 2 });
+    const full = build();
+    const marked = list.map((s) => (s.id === 'irr' ? { ...s, flareSign: 'never' } : s.id === 'skin' ? { ...s, flareSign: 'always' } : s));
+    const m = learnFlarePattern(marked, full.e, full.notes, today);
+    expect(m.pattern.map((p) => p.s.id).sort()).toEqual(['mood', 'skin']);
+    expect(m.ignored.map((s) => s.id)).toEqual(['irr']);
   });
 });

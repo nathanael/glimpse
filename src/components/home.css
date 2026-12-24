@@ -73,6 +73,22 @@
 .hm-act.t-c { background: linear-gradient(135deg, #8b5cf6, #c084fc); }
 .hm-act.t-red { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.18); color: #fca5a5; }
 .hm-end { position: absolute; inset: 0; z-index: 30; }
+/* Flare bar, always above the shortcuts: tap the left to start (or end) a flare, the right for the pattern */
+.hm-flare { flex: none; display: flex; height: 48px; border: 1px solid var(--u-line-2); border-radius: 14px; background: var(--u-surface-2); overflow: hidden; }
+.hm-flare.on { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.18); color: #fca5a5; }
+.hm-flare button { border: 0; background: none; color: inherit; font: inherit; }
+.hm-flare-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 15px; font-weight: 600; color: var(--u-text); }
+.hm-flare.on .hm-flare-main { color: #fca5a5; }
+.hm-flare-main svg { width: 22px; height: 22px; fill: currentColor; }
+.hm-flare-side { flex: none; padding: 0 14px; border-left: 1px solid var(--u-line) !important; font-size: 13px !important; color: var(--u-faint) !important; }
+.hm-flare button:active { filter: brightness(1.2); }
+.hm-fp-row { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 6px; border: 0; background: none; color: var(--u-text); font: inherit; font-size: 15px; text-align: left; }
+.hm-fp-name { flex: 0 0 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-fp-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; }
+.hm-fp-bar i { display: block; height: 100%; border-radius: 4px; background: #f87171; }
+.hm-fp-row.muted .hm-fp-bar i { background: #4b5563; }
+.hm-fp-tag { flex: 0 0 48px; text-align: right; font-size: 12px; font-weight: 600; color: var(--u-accent-2); }
+.hm-fp-tip { margin: 12px 6px 0; font-size: 13px; color: var(--u-mute); }
 .hm-end-p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; color: #9ca3af; }
 .hm-end-acts { display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 359px) {
@@ -142,11 +158,6 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-trend .ln { fill: none; stroke: currentColor; stroke-opacity: .6; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 
 /* "Currently flaring" (Home.jsx): one thin line over the tiles while a flare is on, with End. */
-.hm-flare { flex: none; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 6px 0 14px; border-radius: 8px; background: rgba(245,158,11,.12); color: #fcd34d; font-size: 13.5px; font-weight: 600; }
-.hm-flare i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
-.hm-flare span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hm-flare.calm { background: rgba(74,222,128,.1); color: #86efac; }
-.hm-flare.calm i { background: #4ade80; }
 
 /* Home shortcuts: hold a grid button, the tiles sink back (as when a panel opens) and the sheet of
    every choice rises over them; drag onto one and let go to swap. utils/homeShortcuts.js. */

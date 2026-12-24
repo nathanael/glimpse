@@ -13,6 +13,7 @@ import { FACTORS_LABEL } from '../utils/labels';
 import { snapshotChart, spanValue } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
 import { SHORTCUT_GROUPS, loadShortcuts, saveShortcuts, swapShortcut } from '../utils/homeShortcuts';
+import { FLARES_TO_LEARN } from '../utils/flareCheck';
 import './home.css';
 
 // Garmin dates a night by the morning you woke up, so today's date is last night.
@@ -34,6 +35,25 @@ const Change = ({ v }) => (v ? (
     <span aria-hidden="true" />{Math.abs(v)}
   </em>
 ) : null);
+
+// One list on the flare pattern sheet. Tapping a row cycles: learned → always → never → learned.
+const NEXT_SIGN = { undefined: 'always', always: 'never', never: null };
+function PatternRows({ title, rows, muted = false, onSign }) {
+  if (!rows.length) return null;
+  const top = Math.max(...rows.map((r) => r.w), 1);
+  return (
+    <>
+      <h6 className="u-sec">{title}</h6>
+      {rows.slice(0, 8).map(({ s, w }) => (
+        <button key={s.id} type="button" className={`hm-fp-row${muted ? ' muted' : ''}`} onClick={() => { haptic('light'); onSign?.(s.id, NEXT_SIGN[s.flareSign]); }}>
+          <span className="hm-fp-name">{s.kind === 'wellbeing' ? `Low ${s.name.toLowerCase()}` : s.name}</span>
+          <span className="hm-fp-bar"><i style={{ width: `${Math.round((w / top) * 100)}%` }} /></span>
+          <span className="hm-fp-tag">{s.flareSign === 'always' ? 'Always' : s.flareSign === 'never' ? 'Never' : ''}</span>
+        </button>
+      ))}
+    </>
+  );
+}
 
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -111,6 +131,8 @@ export default function Home({
   ampm,               // trackingMode is 'ampm': Check-in shows a sun before noon, a moon after
   stats,              // { health, sleep, supplements, trends, flares } from utils/homeStats.js
   flare,              // { since } while the latest flare answer says "in a flare", else null
+  flareModel,         // learned flare pattern (utils/flareCheck.js learnFlarePattern), for the Flare bar
+  onFlareSign,        // (symptomId, 'always' | 'never' | null): override an item in the pattern
   onEndFlare,
   onStartFlare,
   onSleep,            // the Sleep reading, and the Sleep shortcut
@@ -136,6 +158,7 @@ export default function Home({
   const morning = useMorning();
   const rootRef = useRef(null);
   const [ending, setEnding] = useState(false);   // the End flare sheet
+  const [showPattern, setShowPattern] = useState(false);   // the flare pattern sheet
   const flareSince = flare ? new Date(`${flare.since}T12:00:00`) : null;
   const flareDay = flareSince ? Math.max(1, Math.round((new Date().setHours(12, 0, 0, 0) - flareSince) / 864e5) + 1) : null;
 
@@ -167,12 +190,8 @@ export default function Home({
     manage: { icon: 'manage', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
     calendar: { icon: 'duoCalendar', label: 'Calendar', onClick: onCalendar },
     copy: { icon: 'duoCopyAi', label: 'Copy for AI', onClick: onCopyData },
-    // Red while a flare is on. Starting explains itself first (FlareCheck manual); ending asks
-    // here, so one tap can't end a flare by accident.
-    flare: flare
-      ? { icon: 'duoFlare', label: `Flaring · d${flareDay}`, red: true, onClick: () => setEnding(true) }
-      : { icon: 'duoFlare', label: 'Flare', onClick: onStartFlare },
   };
+  const learnedFlares = Math.min(flareModel?.flares ?? 0, FLARES_TO_LEARN);
   const [slots, setSlots] = useState(loadShortcuts);
   const tones = ['a', 'b', 'c'];
   const actions = [
@@ -323,6 +342,19 @@ export default function Home({
       </section>
       )}
 
+      {/* Flare: always here. Red while a flare is on (tap to end, asked, so one tap can't end it);
+          otherwise tap to start one (the first time it says what it's for). Right side: the pattern
+          learned from the person's answers, or how far it has got. */}
+      <div className={`hm-flare${flare ? ' on' : ''}`}>
+        <button type="button" className="hm-flare-main" onClick={flare ? () => setEnding(true) : onStartFlare}>
+          <svg viewBox="0 0 24 24">{solar.duoFlare}</svg>
+          <span>{flare ? `Flaring · day ${flareDay}` : 'Flare'}</span>
+        </button>
+        <button type="button" className="hm-flare-side" onClick={() => setShowPattern(true)}>
+          {flareModel?.learned ? 'Pattern' : `Learning ${learnedFlares}/${FLARES_TO_LEARN}`}
+        </button>
+      </div>
+
       <div className="hm-grid" ref={gridRef}>
         {actions.map((a) => {
           const held = pick && pick.slot === a.slot;
@@ -356,11 +388,25 @@ export default function Home({
           <button type="button" className="u-scrim" aria-label="Cancel" onClick={() => setEnding(false)} />
           <div className="u-sheet" role="dialog" aria-label="End flare">
             <h2>Flaring since {shortDate(flareSince)}</h2>
-            <p className="hm-end-p">Day {flareDay}. Ending it adds “flare ended” to today’s note.</p>
+            <p className="hm-end-p">Day {flareDay}.</p>
             <div className="hm-end-acts">
               <button type="button" className="u-btn danger wide" onClick={() => { setEnding(false); onEndFlare(); }}>End flare</button>
               <button type="button" className="u-btn ghost wide" onClick={() => setEnding(false)}>Still flaring</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showPattern && flareModel && (
+        <div className="hm-end">
+          <button type="button" className="u-scrim" aria-label="Close" onClick={() => setShowPattern(false)} />
+          <div className="u-sheet hm-fp" role="dialog" aria-label="Your flare pattern">
+            <h2>Your flare pattern</h2>
+            {!flareModel.learned && <p className="hm-end-p">Learning · {learnedFlares} of {FLARES_TO_LEARN} flares</p>}
+            <PatternRows title="Flare signs" rows={flareModel.pattern} onSign={onFlareSign} />
+            <PatternRows title="Not a flare for you" rows={flareModel.notFlare} muted onSign={onFlareSign} />
+            <PatternRows title="Never counted" rows={flareModel.ignored.map((s) => ({ s, w: 0 }))} muted onSign={onFlareSign} />
+            <p className="hm-fp-tip">Tap: Always (asks on its own) · Never.</p>
           </div>
         </div>
       )}

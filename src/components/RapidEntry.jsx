@@ -206,7 +206,7 @@ export default function RapidEntry({
       key={`${dateKey}-${period}`}
       still={flareAsk.kind === 'still' ? flareAsk.since : null}
       up={flareAsk.up}
-      signals={flareAsk.signals || []}
+      learned={!!flareAsk.learned}
       isToday={dateKey === getDateKey(new Date())}
       onAnswer={answerFlare}
       onDismiss={() => answerFlare(null)}

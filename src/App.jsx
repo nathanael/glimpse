@@ -59,7 +59,7 @@ import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth
 // Components
 import Header from './components/Header';
 import Home from './components/Home';
-import { currentFlare, FLARE_ENDED, unusualToday, flareNoteLine, flarePeriods } from './utils/flareCheck';
+import { currentFlare, FLARE_ENDED, unusualToday, flareNoteLine, flarePeriods, learnFlarePattern } from './utils/flareCheck';
 import FlareCheck from './components/FlareCheck';
 import BottomNav from './components/BottomNav';
 import DesktopToolbar from './components/DesktopToolbar';
@@ -511,6 +511,19 @@ function App() {
     haptic('light');
   }, [setDailyNotes]);
   const endFlare = useCallback(() => addTodayLine(FLARE_ENDED), [addTodayLine]);
+  // The flare pattern learned from the person's own answers, for Home's Flare bar and pattern sheet
+  const flareModel = useMemo(
+    () => (appMode === 'home' ? learnFlarePattern(liveSymptoms, entries, dailyNotes, new Date()) : null),
+    [appMode, liveSymptoms, entries, dailyNotes],
+  );
+  // Always / never count an item in the pattern (null = let it learn); stored on the item, so it syncs
+  const setFlareSign = useCallback((id, sign) => {
+    setSymptoms((prev) => prev.map((s) => {
+      if (s.id !== id) return s;
+      const { flareSign: _old, ...rest } = s; // eslint-disable-line no-unused-vars
+      return sign ? { ...rest, flareSign: sign } : rest;
+    }));
+  }, [setSymptoms]);
   // Start on the Flare shortcut: explains, asks what contributed, then writes the same line the flare question does
   const [flareStart, setFlareStart] = useState(false);
 
@@ -1364,6 +1377,7 @@ function App() {
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
                 onEditItem={(symptom) => setItemPage({ kind: 'symptom', id: symptom.id })}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
+                dailyNotes={dailyNotes}
                 onFlareAnswer={addDayNote}
                 view={symptomView}
                 period={symptomPeriod}
@@ -1396,6 +1410,8 @@ function App() {
             onBloodPressure={() => setShowBloodPressure('entry')}
             stats={homeStats}
             flare={flare}
+            flareModel={flareModel}
+            onFlareSign={setFlareSign}
             onEndFlare={endFlare}
             onStartFlare={() => setFlareStart(true)}
             onSleep={() => setShowSleepNight(true)}
@@ -1413,7 +1429,7 @@ function App() {
               manual
               isToday
               onAnswer={({ causes }) => {
-                addTodayLine(flareNoteLine({ flare: true, up: unusualToday(liveSymptoms, entries, new Date()), causes }));
+                addTodayLine(flareNoteLine({ flare: true, up: unusualToday(liveSymptoms, entries, new Date(), dailyNotes), causes }));
                 setFlareStart(false);
               }}
               onDismiss={() => setFlareStart(false)}
@@ -1473,6 +1489,7 @@ function App() {
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
                 onEditItem={(symptom) => setItemPage({ kind: 'symptom', id: symptom.id })}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
+                dailyNotes={dailyNotes}
                 onFlareAnswer={addDayNote}
                 view={symptomView}
                 period={symptomPeriod}

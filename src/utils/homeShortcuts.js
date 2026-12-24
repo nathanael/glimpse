@@ -3,7 +3,7 @@
 // Kept per device in localStorage, like the check-in blocks; not synced.
 
 export const SHORTCUT_GROUPS = [
-  { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk', 'flare'] },
+  { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk'] },
   { name: 'Look back', ids: ['progress', 'sleep', 'bpReadings'] },
   { name: 'Lists & tools', ids: ['manage', 'calendar', 'copy'] },
 ];
@@ -14,7 +14,11 @@ const KEY = 'homeShortcuts_v1';
 
 export function loadShortcuts() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    let saved = JSON.parse(localStorage.getItem(KEY));
+    // Flare left the shortcuts for its own bar on Home: give its slot the first default not shown
+    if (Array.isArray(saved) && saved.includes('flare')) {
+      saved = saved.map((id) => (id === 'flare' ? DEFAULT_SHORTCUTS.concat(SHORTCUT_IDS).find((d) => !saved.includes(d)) : id));
+    }
     if (Array.isArray(saved) && saved.length === 5 && new Set(saved).size === 5 && saved.every((id) => SHORTCUT_IDS.includes(id))) return saved;
   } catch { /* private mode or bad JSON */ }
   return DEFAULT_SHORTCUTS;

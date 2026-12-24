@@ -60,6 +60,7 @@ export default function SymptomRows({
   barSlot,
   onEditItem,         // mobile: a row's swipe Edit opens the item's full-screen page
   dayNote,            // the viewed day's note text: the flare question is asked once per day
+  dailyNotes,         // every day's note: the flare answers the pattern is learned from
   onFlareAnswer,      // (line) => void: the answer, added to that day's note
   view = 'all',       // 'symptoms' | 'wellbeing' | 'all': which list this screen shows
   onView,             // mobile: (view) => void, the Symptoms | Wellbeing tabs
@@ -570,11 +571,11 @@ export default function SymptomRows({
     );
   };
 
-  // The flare question: two of irritability / low mood / brain fog (or 3+ other symptoms clearly
-  // above normal) on the day being viewed, not answered yet
+  // The flare question: the viewed day matches the learned flare pattern (or, before one is learned,
+  // several items are clearly above normal), not answered yet
   const flare = useMemo(
-    () => (onFlareAnswer && !flareAnswered(dayNote) ? flarePrompt(symptoms, entries, selectedDate) : null),
-    [onFlareAnswer, dayNote, symptoms, entries, dateKey], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (onFlareAnswer && !flareAnswered(dayNote) ? flarePrompt(symptoms, entries, selectedDate, dailyNotes) : null),
+    [onFlareAnswer, dayNote, symptoms, entries, dateKey, dailyNotes], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const flareDue = !editing && !!flare?.due && !flareSkipped.has(dateKey);
   // Wait for a pause in logging before the pop-up opens, so it doesn't interrupt mid-entry
@@ -588,7 +589,7 @@ export default function SymptomRows({
     <FlareCheck
       key={dateKey}
       up={flare.up}
-      signals={flare.signals}
+      learned={flare.learned}
       isToday={selectedDate.toDateString() === new Date().toDateString()}
       onAnswer={({ flare: yes, causes }) => { onFlareAnswer(flareNoteLine({ flare: yes, up: flare.up, causes })); setLastAction("Saved to the day's note"); }}
       onDismiss={() => setFlareSkipped((prev) => new Set(prev).add(dateKey))}
