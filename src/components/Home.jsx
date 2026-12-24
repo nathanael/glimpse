@@ -54,8 +54,8 @@ function HealthChart({ values, flares, usual, onClick }) {
               <stop offset="1" stopColor="#a78bfa" stopOpacity=".04" />
             </linearGradient>
             <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-              <stop offset="0" stopColor="#ef4444" stopOpacity=".9" />
-              <stop offset=".25" stopColor="#ef4444" stopOpacity=".9" />
+              <stop offset="0" stopColor="#ef4444" stopOpacity=".63" />
+              <stop offset=".25" stopColor="#ef4444" stopOpacity=".63" />
               <stop offset=".62" stopColor="#ef4444" stopOpacity="0" />
             </linearGradient>
             <clipPath id={`${id}u`}><path d={c.area} /></clipPath>
