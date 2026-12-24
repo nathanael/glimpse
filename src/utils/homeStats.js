@@ -215,10 +215,7 @@ export function snapshotChart(values, flares = [], usual = null) {
     if (!on) return;
     const x0 = Math.max(0, pts[i][0] - step / 2), x1 = Math.min(100, pts[i][0] + step / 2);
     const last = runs[runs.length - 1];
-    // top = the run's highest point of the line (the curve never overshoots a day's value, but a
-    // half-day edge can reach toward a neighbor, so its neighbors count too).
-    const top = Math.min(pts[i][1], pts[Math.max(0, i - 1)][1], pts[Math.min(n - 1, i + 1)][1]);
-    if (last && Math.abs(last.x1 - x0) < 0.01) { last.x1 = x1; last.top = Math.min(last.top, top); } else runs.push({ x0, x1, top });
+    if (last && Math.abs(last.x1 - x0) < 0.01) last.x1 = x1; else runs.push({ x0, x1 });
   });
   return { line, area, flares: runs, usualY: usual == null ? null : y(usual) };
 }
