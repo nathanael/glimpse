@@ -36,9 +36,8 @@ const Change = ({ v }) => (v ? (
 
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-// The last 30 days of health scores, edge to edge: a violet line over a fading violet fill, the
-// usual as a dashed line, and flare days in red that is strongest just under the line and fades
-// into the violet further down.
+// The last 30 days of health scores, edge to edge: a violet line over a fading violet fill and the
+// usual as a dashed line. On flare days the line itself turns red (no fill, no end dot).
 function HealthChart({ values, flares, usual, onClick }) {
   const id = `hc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const c = snapshotChart(values, flares, usual);
@@ -52,24 +51,18 @@ function HealthChart({ values, flares, usual, onClick }) {
               <stop offset="0" stopColor="#a78bfa" stopOpacity=".38" />
               <stop offset="1" stopColor="#a78bfa" stopOpacity=".04" />
             </linearGradient>
-            <linearGradient id={`${id}r`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-              <stop offset="0" stopColor="#ef4444" stopOpacity=".9" />
-              <stop offset=".25" stopColor="#ef4444" stopOpacity=".9" />
-              <stop offset=".62" stopColor="#ef4444" stopOpacity="0" />
-            </linearGradient>
-            <clipPath id={`${id}u`}><path d={c.area} /></clipPath>
+            {c.flares.length > 0 && (
+              <clipPath id={`${id}r`}>
+                {c.flares.map((r) => <rect key={r.x0} x={r.x0} y="-10" width={r.x1 - r.x0} height="120" />)}
+              </clipPath>
+            )}
           </defs>
           {c.usualY != null && <line className="usual" x1="0" x2="100" y1={c.usualY} y2={c.usualY} />}
           <path d={c.area} fill={`url(#${id}f)`} />
-          {c.flares.length > 0 && (
-            <g clipPath={`url(#${id}u)`} fill={`url(#${id}r)`}>
-              {c.flares.map((r) => <rect key={r.x0} x={r.x0} y="0" width={r.x1 - r.x0} height="100" />)}
-            </g>
-          )}
           <path d={c.line} className="ln" />
+          {c.flares.length > 0 && <path d={c.line} className="ln fl" clipPath={`url(#${id}r)`} />}
         </svg>
       )}
-      {c && <i className="hm-chart-dot" style={{ top: `${c.lastY}%` }} />}
       <span className="hm-chart-ax">
         <span>{shortDate(first)}</span>
         {c?.flares.length > 0 && <span className="fl">Flares</span>}

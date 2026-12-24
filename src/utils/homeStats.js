@@ -217,5 +217,5 @@ export function snapshotChart(values, flares = [], usual = null) {
     const last = runs[runs.length - 1];
     if (last && Math.abs(last.x1 - x0) < 0.01) last.x1 = x1; else runs.push({ x0, x1 });
   });
-  return { line, area, flares: runs, usualY: usual == null ? null : y(usual), lastY: pts[n - 1][1] };
+  return { line, area, flares: runs, usualY: usual == null ? null : y(usual) };
 }
