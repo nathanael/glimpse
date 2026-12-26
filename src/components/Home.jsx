@@ -60,7 +60,7 @@ const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeri
 
 // The Health card, at the top of Home: the Health number (children, with a › to say it opens
 // Progress) and the span dropdown (control) over the health scores of that span (14 days for Today): a violet line over a fading violet fill, the usual as a dashed line,
-// and flare days in red that fades into the violet further down. A tap anywhere but the dropdown
+// and flare days in the same violet made darker (black over it) that fades back further down. A tap anywhere but the dropdown
 // opens Progress (one full-card button under the header, so the select isn't inside a button).
 function HealthChart({ values, flares, usual, onClick, label, control, children }) {
   const id = `hc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -82,9 +82,9 @@ function HealthChart({ values, flares, usual, onClick, label, control, children 
                 <stop offset="1" stopColor="#a78bfa" stopOpacity=".04" />
               </linearGradient>
               <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-                <stop offset="0" stopColor="#ef4444" stopOpacity=".63" />
-                <stop offset=".25" stopColor="#ef4444" stopOpacity=".63" />
-                <stop offset=".62" stopColor="#ef4444" stopOpacity="0" />
+                <stop offset="0" stopColor="#000" stopOpacity=".45" />
+                <stop offset=".25" stopColor="#000" stopOpacity=".45" />
+                <stop offset=".62" stopColor="#000" stopOpacity="0" />
               </linearGradient>
               <clipPath id={`${id}u`}><path d={c.area} /></clipPath>
             </defs>
