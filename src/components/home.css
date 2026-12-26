@@ -187,7 +187,6 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 /* The snapshot: how things are going, edge to edge between the flare strip and the grid. The
    chart reaches the screen's sides (the section cancels .hm's side padding); the words keep it. */
 .hm-snap { position: relative; z-index: 0; isolation: isolate; contain: paint; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.hm-snap-top { flex: none; display: flex; justify-content: flex-end; padding: 6px 0 0; }
 .hm-lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8b93a1; }
 .hm-big { font-size: 60px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: #f3f4f6; }
 .hm-big i, .hm-reads b i { font-style: normal; font-size: .36em; font-weight: 600; opacity: .5; margin-left: 2px; }
@@ -212,9 +211,13 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-usual em { display: block; font-style: normal; color: #c4b5fd; }
 .hm-usual em.dn { color: #fca5a5; }
 .hm-usual em.up { color: #86efac; }
-/* The Health card: as wide as the shortcut grid; the number and its › on top, the graph below. */
-.hm-chart { position: relative; flex: 1; min-height: 150px; margin-top: 10px; padding: 0; border: 1px solid var(--u-line); border-radius: 14px; background: var(--u-surface); color: #f3f4f6; overflow: hidden; display: flex; flex-direction: column; width: 100%; text-align: left; }
-.hm-chart-hd { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 0; }
+/* The Health card, top of Home: as wide as the shortcut grid; the number, its › and the span
+   dropdown on top, the graph below. .hm-chart-hit (under the header) makes the rest one tap target. */
+.hm-chart { position: relative; flex: 1; min-height: 150px; padding: 0; border: 1px solid var(--u-line); border-radius: 14px; background: var(--u-surface); color: #f3f4f6; overflow: hidden; display: flex; flex-direction: column; width: 100%; text-align: left; }
+.hm-chart-hit { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; border-radius: inherit; }
+.hm-chart-hd { position: relative; z-index: 2; flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 12px 0 14px; pointer-events: none; }
+.hm-chart-hd .hm-span { pointer-events: auto; }
+.hm-chart-num { display: flex; flex-direction: column; gap: 6px; }
 .hm-chart-hd .hm-lbl { display: inline-flex; align-items: center; gap: 4px; color: #c9ced6; }
 .hm-chart-hd .hm-lbl svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hm-plot { position: relative; flex: 1; min-height: 70px; margin-top: 6px; display: block; }
@@ -223,7 +226,7 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-chart .usual { stroke: rgba(255,255,255,.25); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
 .hm-chart-ax { position: absolute; z-index: 0; left: 12px; right: 12px; bottom: 8px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: #9ca3af; pointer-events: none; }
 .hm-chart-ax .fl { color: #f87171; }
-.hm-chart:active { opacity: .85; }
+.hm-chart:has(.hm-chart-hit:active) { opacity: .85; }
 .hm-reads { flex: none; display: flex; margin: 0 6px; padding-top: 4px; }
 .hm-reads button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 0 2px; border: 0; background: none; color: #f3f4f6; text-align: left; }
 .hm-reads button + button { border-left: 1px solid rgba(255,255,255,.08); padding-left: 16px; }

@@ -25,9 +25,10 @@ function sleepWhen(date) {
 }
 
 // Today / 7 days / 30 days for the numbers on top, kept per device.
-const SPANS = [[1, 'Today'], [7, '7-day avg'], [30, '30-day avg']];
-const SPAN_KEY = 'homeSpan_v1';
-const loadSpan = () => { try { const n = Number(localStorage.getItem(SPAN_KEY)); return SPANS.some(([v]) => v === n) ? n : 7; } catch { return 7; } };
+const SPANS = [[1, 'Today'], [7, '7-day avg'], [14, '14-day avg'], [30, '30-day avg']];
+// v2: the default became 14 days (Dec 2026), so a choice saved under v1 doesn't keep phones on 7.
+const SPAN_KEY = 'homeSpan_v2';
+const loadSpan = () => { try { const n = Number(localStorage.getItem(SPAN_KEY)); return SPANS.some(([v]) => v === n) ? n : 14; } catch { return 14; } };
 
 // The change against the span before, as a small raised ▲3 / ▼5 (higher is better for all three).
 const Change = ({ v }) => (v ? (
@@ -57,16 +58,21 @@ function PatternRows({ title, rows, muted = false, onSign }) {
 
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-// The Health card: the Health number (children, with a › to say it opens Progress) over the last
-// 30 days of health scores: a violet line over a fading violet fill, the usual as a dashed line,
-// and flare days in red that fades into the violet further down. The whole card opens Progress.
-function HealthChart({ values, flares, usual, onClick, label, children }) {
+// The Health card, at the top of Home: the Health number (children, with a › to say it opens
+// Progress) and the span dropdown (control) over the health scores of that span (14 days for Today): a violet line over a fading violet fill, the usual as a dashed line,
+// and flare days in red that fades into the violet further down. A tap anywhere but the dropdown
+// opens Progress (one full-card button under the header, so the select isn't inside a button).
+function HealthChart({ values, flares, usual, onClick, label, control, children }) {
   const id = `hc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const c = snapshotChart(values, flares, usual);
   const first = new Date(); first.setDate(first.getDate() - (values.length - 1));
   return (
-    <button type="button" className="hm-chart" onClick={onClick} aria-label={`${label}. Health score, last 30 days. Open Progress`}>
-      <span className="hm-chart-hd" aria-hidden="true">{children}</span>
+    <div className="hm-chart">
+      <button type="button" className="hm-chart-hit" onClick={onClick} aria-label={`${label}. Health score, last ${values.length} days. Open Progress`} />
+      <div className="hm-chart-hd">
+        <span className="hm-chart-num" aria-hidden="true">{children}</span>
+        {control}
+      </div>
       <span className="hm-plot">
         {c && (
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -98,7 +104,7 @@ function HealthChart({ values, flares, usual, onClick, label, children }) {
           <span>Today</span>
         </span>
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -164,8 +170,11 @@ export default function Home({
   // The dashed line on the chart is the usual: the average of the 29 days before today.
   const { sleep, sleepError, trends = {}, flares = [] } = stats;
   const [span, setSpan] = useState(loadSpan);
-  const month = (trends.tracking || []).slice(-30);
-  const past = month.slice(0, -1).filter((v) => v != null);
+  // The chart covers the span picked (Today shows 14 days, since one day makes no line).
+  const chartDays = span === 1 ? 14 : span;
+  const month = (trends.tracking || []).slice(-chartDays);
+  const chartFlares = flares.slice(-chartDays);
+  const past = (trends.tracking || []).slice(-30, -1).filter((v) => v != null);
   const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
   const hv = spanValue(trends.tracking, span);
   const sv = spanValue(trends.sleep, span);
@@ -317,15 +326,21 @@ export default function Home({
     <div className={`hm${pick ? ' picking' : ''}`} ref={rootRef}>
 {guide ? <GuideCard {...guide} /> : (
       <section className="hm-snap" aria-label="How you're doing">
-        <div className="hm-snap-top">
-          <label className="hm-span">
-            <select value={span} aria-label="Show" onChange={(e) => { const n = Number(e.target.value); setSpan(n); try { localStorage.setItem(SPAN_KEY, String(n)); } catch { /* private mode */ } }}>
-              {SPANS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-            <span aria-hidden="true">{SPANS.find(([v]) => v === span)[1]}<svg viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" /></svg></span>
-          </label>
-        </div>
-        <HealthChart values={month} flares={flares} usual={usual} onClick={onProgress} label={hv.value == null ? 'Health, no score yet' : `Health ${hv.value}%`}>
+        <HealthChart
+          values={month}
+          flares={chartFlares}
+          usual={usual}
+          onClick={onProgress}
+          label={hv.value == null ? 'Health, no score yet' : `Health ${hv.value}%`}
+          control={(
+            <label className="hm-span">
+              <select value={span} aria-label="Show" onChange={(e) => { const n = Number(e.target.value); setSpan(n); try { localStorage.setItem(SPAN_KEY, String(n)); } catch { /* private mode */ } }}>
+                {SPANS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+              <span aria-hidden="true">{SPANS.find(([v]) => v === span)[1]}<svg viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" /></svg></span>
+            </label>
+          )}
+        >
           <span className="hm-lbl">Health<svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></span>
           <b className={`hm-big${hv.stale ? ' stale' : ''}${hv.value == null ? ' none' : ''}`}>
             {hv.value == null ? '–' : <>{hv.value}<i>%</i><Change v={hv.change} /></>}
