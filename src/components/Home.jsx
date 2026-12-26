@@ -57,49 +57,46 @@ function PatternRows({ title, rows, muted = false, onSign }) {
 
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-// The last 30 days of health scores, edge to edge: a violet line over a fading violet fill and the
-// usual as a dashed line. On flare days the line turns red, over red fill that is strongest near the
-// top of the chart and fades into the violet further down. No end dot.
-function HealthChart({ values, flares, usual, onClick }) {
+// The Health card: the Health number (children, with a › to say it opens Progress) over the last
+// 30 days of health scores: a violet line over a fading violet fill, the usual as a dashed line,
+// and flare days in red that fades into the violet further down. The whole card opens Progress.
+function HealthChart({ values, flares, usual, onClick, label, children }) {
   const id = `hc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const c = snapshotChart(values, flares, usual);
   const first = new Date(); first.setDate(first.getDate() - (values.length - 1));
   return (
-    <button type="button" className="hm-chart" onClick={onClick} aria-label="Health score, last 30 days. Open Progress">
-      {c && (
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a78bfa" stopOpacity=".38" />
-              <stop offset="1" stopColor="#a78bfa" stopOpacity=".04" />
-            </linearGradient>
-            <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-              <stop offset="0" stopColor="#ef4444" stopOpacity=".63" />
-              <stop offset=".25" stopColor="#ef4444" stopOpacity=".63" />
-              <stop offset=".62" stopColor="#ef4444" stopOpacity="0" />
-            </linearGradient>
-            <clipPath id={`${id}u`}><path d={c.area} /></clipPath>
+    <button type="button" className="hm-chart" onClick={onClick} aria-label={`${label}. Health score, last 30 days. Open Progress`}>
+      <span className="hm-chart-hd" aria-hidden="true">{children}</span>
+      <span className="hm-plot">
+        {c && (
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#a78bfa" stopOpacity=".38" />
+                <stop offset="1" stopColor="#a78bfa" stopOpacity=".04" />
+              </linearGradient>
+              <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+                <stop offset="0" stopColor="#ef4444" stopOpacity=".63" />
+                <stop offset=".25" stopColor="#ef4444" stopOpacity=".63" />
+                <stop offset=".62" stopColor="#ef4444" stopOpacity="0" />
+              </linearGradient>
+              <clipPath id={`${id}u`}><path d={c.area} /></clipPath>
+            </defs>
+            {c.usualY != null && <line className="usual" x1="0" x2="100" y1={c.usualY} y2={c.usualY} />}
+            <path d={c.area} fill={`url(#${id}f)`} />
             {c.flares.length > 0 && (
-              <clipPath id={`${id}r`}>
-                {c.flares.map((r) => <rect key={r.x0} x={r.x0} y="-10" width={r.x1 - r.x0} height="120" />)}
-              </clipPath>
+              <g clipPath={`url(#${id}u)`} fill={`url(#${id}g)`}>
+                {c.flares.map((r) => <rect key={r.x0} x={r.x0} y="0" width={r.x1 - r.x0} height="100" />)}
+              </g>
             )}
-          </defs>
-          {c.usualY != null && <line className="usual" x1="0" x2="100" y1={c.usualY} y2={c.usualY} />}
-          <path d={c.area} fill={`url(#${id}f)`} />
-          {c.flares.length > 0 && (
-            <g clipPath={`url(#${id}u)`} fill={`url(#${id}g)`}>
-              {c.flares.map((r) => <rect key={r.x0} x={r.x0} y="0" width={r.x1 - r.x0} height="100" />)}
-            </g>
-          )}
-          <path d={c.line} className="ln" />
-          {c.flares.length > 0 && <path d={c.line} className="ln fl" clipPath={`url(#${id}r)`} />}
-        </svg>
-      )}
-      <span className="hm-chart-ax">
-        <span>{shortDate(first)}</span>
-        {c?.flares.length > 0 && <span className="fl">Flares</span>}
-        <span>Today</span>
+            <path d={c.line} className="ln" />
+          </svg>
+        )}
+        <span className="hm-chart-ax">
+          <span>{shortDate(first)}</span>
+          {c?.flares.length > 0 && <span className="fl">Flares</span>}
+          <span>Today</span>
+        </span>
       </span>
     </button>
   );
@@ -321,12 +318,6 @@ export default function Home({
 {guide ? <GuideCard {...guide} /> : (
       <section className="hm-snap" aria-label="How you're doing">
         <div className="hm-snap-top">
-          <div>
-            <span className="hm-lbl">Health</span>
-            <b className={`hm-big${hv.stale ? ' stale' : ''}${hv.value == null ? ' none' : ''}`}>
-              {hv.value == null ? '–' : <>{hv.value}<i>%</i><Change v={hv.change} /></>}
-            </b>
-          </div>
           <label className="hm-span">
             <select value={span} aria-label="Show" onChange={(e) => { const n = Number(e.target.value); setSpan(n); try { localStorage.setItem(SPAN_KEY, String(n)); } catch { /* private mode */ } }}>
               {SPANS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -334,7 +325,12 @@ export default function Home({
             <span aria-hidden="true">{SPANS.find(([v]) => v === span)[1]}<svg viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" /></svg></span>
           </label>
         </div>
-        <HealthChart values={month} flares={flares} usual={usual} onClick={onProgress} />
+        <HealthChart values={month} flares={flares} usual={usual} onClick={onProgress} label={hv.value == null ? 'Health, no score yet' : `Health ${hv.value}%`}>
+          <span className="hm-lbl">Health<svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></span>
+          <b className={`hm-big${hv.stale ? ' stale' : ''}${hv.value == null ? ' none' : ''}`}>
+            {hv.value == null ? '–' : <>{hv.value}<i>%</i><Change v={hv.change} /></>}
+          </b>
+        </HealthChart>
         <div className="hm-reads">
           <button type="button" onClick={onSleep}>
             <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : span === 1 ? 'Sleep · last night' : 'Sleep'}</small>
