@@ -100,7 +100,6 @@ function HealthChart({ values, flares, usual, onClick, label, control, children 
         )}
         <span className="hm-chart-ax">
           <span>{shortDate(first)}</span>
-          {c?.flares.length > 0 && <span className="fl">Flares</span>}
           <span>Today</span>
         </span>
       </span>
