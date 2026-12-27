@@ -64,8 +64,10 @@ export default function SymptomRows({
   onFlareAnswer,      // (line) => void: the answer, added to that day's note
   view = 'all',       // 'symptoms' | 'wellbeing' | 'all': which list this screen shows
   onView,             // mobile: (view) => void, the Symptoms | Wellbeing tabs
-  period,             // mobile, AM/PM mode: the one period shown (the AM | PM switch beside +)
+  period,             // mobile, AM/PM mode: 'all' (names only, the default) or the one period shown (All | AM | PM beside +)
 }) {
+  // Phone "All": every symptom as a plain list to manage, no scores; a tap opens its Edit page
+  const showAll = !isDesktop && !editing && period === 'all' && allPeriods.length > 1;
   // Phone list outside Edit shows only the chosen period: one column, and only the rows tracked in it
   const timePeriods = useMemo(() => {
     if (isDesktop || editing || !period || allPeriods.length < 2) return allPeriods;
@@ -454,6 +456,13 @@ export default function SymptomRows({
     </span>
   ));
 
+  // The rows on screen, top to bottom: the Edit page's previous / next walk them in this order
+  const shownIds = () => sections.flatMap((sec) => sec.rows).map((r) => r.id);
+  // "AM" / "PM" for a symptom tracked in one period only; nothing when it's in both
+  const periodOnly = (symptom) => {
+    const on = allPeriods.filter((p) => isApplicable(symptom, p.id));
+    return on.length === 1 && allPeriods.length > 1 ? on[0].label : '';
+  };
   const periodSummary = (symptom) => {
     if (timePeriods.length === 1) return '';
     const on = timePeriods.filter((p) => isApplicable(symptom, p.id));
@@ -462,7 +471,7 @@ export default function SymptomRows({
 
   // Mobile: swipe a row left for Edit (the symptom's own page) and Hide
   const swipeActions = (symptom) => (isDesktop ? null : [
-    ...(onEditItem ? [{ label: 'Edit', icon: swipeIcons.edit, onClick: () => onEditItem(symptom) }] : []),
+    ...(onEditItem ? [{ label: 'Edit', icon: swipeIcons.edit, onClick: () => onEditItem(symptom, shownIds()) }] : []),
     { label: 'Hide', icon: swipeIcons.hide, tone: 'warn', onClick: () => { patchSymptom(symptom.id, { active: false }); setLastAction(`${symptom.name} hidden (history kept)`); } },
   ]);
 
@@ -597,7 +606,7 @@ export default function SymptomRows({
   );
 
   // ---- Render ----
-  const rootClass = `lr sym ${isDesktop ? 'desktop' : 'mobile'} ${editing ? 'edit' : ''}`;
+  const rootClass = `lr sym ${isDesktop ? 'desktop' : 'mobile'} ${editing ? 'edit' : ''}${showAll ? ' all' : ''}`;
   const rootStyle = { '--lr-periods': timePeriods.length };
 
   // Scope + actions live in the nav's context bar (desktop) or the second row of the mobile top bar
@@ -762,7 +771,7 @@ export default function SymptomRows({
     </>
   );
 
-  const progressSlots = isDesktop ? [] : [...symptomList, ...wellbeingList].filter((x) => isApplicable(x, focus.period));
+  const progressSlots = isDesktop || showAll ? [] : [...symptomList, ...wellbeingList].filter((x) => isApplicable(x, focus.period));
   return (
     <div ref={rootRef} className={rootClass} style={rootStyle}>
       {bar}
@@ -782,7 +791,7 @@ export default function SymptomRows({
       ) : (
         <>
           {/* Phone with the AM | PM switch: the switch already says which, so no AM / PM heading */}
-          {(isDesktop || !onlyPeriod) && <div className="lr-head lr-cols">
+          {(isDesktop || (!onlyPeriod && !showAll)) && <div className="lr-head lr-cols">
             <div />
             {isDesktop && <div className="strip-h">LAST 14 DAYS</div>}
             {timePeriods.map((p) => <div className="c" key={p.id}>{allPeriods.length > 1 ? p.label : 'TODAY'}</div>)}
@@ -812,7 +821,7 @@ export default function SymptomRows({
               : <Fragment key={`h-${key}`}>{headRow}</Fragment>);
             return [header, ...(folded ? [] : sec.rows.map((symptom, rowIndex) => {
             const open = focus.id === symptom.id;
-            const done = timePeriods.every((p) => !isApplicable(symptom, p.id) || entryFor(symptom, p.id));
+            const done = !showAll && timePeriods.every((p) => !isApplicable(symptom, p.id) || entryFor(symptom, p.id));
             const currentPeriod = timePeriods.find((p) => p.id === focus.period);
             const current = entryFor(symptom, focus.period);
             // Until this slot is rated, outline the value picked last time
@@ -830,6 +839,7 @@ export default function SymptomRows({
                   setFocus({ id: symptom.id, period });
                 } : undefined}
                 onClick={() => {
+                  if (showAll) { onEditItem?.(symptom, shownIds()); return; }
                   if (open && !isDesktop) { setFocus((f) => ({ ...f, id: null })); return; }
                   const period = isApplicable(symptom, focus.period) ? focus.period : timePeriods.find((p) => isApplicable(symptom, p.id)).id;
                   setFocus({ id: symptom.id, period });
@@ -868,7 +878,8 @@ export default function SymptomRows({
                     ))}
                   </div>
                 )}
-                {timePeriods.map((p) => {
+                {showAll && <span className="lr-ptag">{periodOnly(symptom)}</span>}
+                {!showAll && timePeriods.map((p) => {
                   if (!isApplicable(symptom, p.id)) return <span key={p.id} className="lr-pill none">–</span>;
                   const entry = entryFor(symptom, p.id);
                   const cur = open && focus.period === p.id ? ' cur' : '';
@@ -881,7 +892,7 @@ export default function SymptomRows({
                     </button>
                   );
                 })}
-                {!isDesktop && open && currentPeriod && isApplicable(symptom, focus.period) && (
+                {!isDesktop && !showAll && open && currentPeriod && isApplicable(symptom, focus.period) && (
                   <div className="lr-keys" onClick={(e) => e.stopPropagation()}>
                     {SEVERITIES.map((n) => (
                       <button

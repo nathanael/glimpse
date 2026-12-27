@@ -287,7 +287,7 @@ function App() {
   const [protocolTab, setProtocolTab] = useState('s'); // Supplements list: 's' supplements | 'f' habits
   const [symptomView, setSymptomView] = useState('symptoms'); // Tracking list: 'symptoms' | 'wellbeing'
   // Phone Tracking list in AM/PM mode shows one period at a time, starting on the current time of day
-  const [symptomPeriod, setSymptomPeriod] = useState(() => getCurrentTimePeriod('ampm'));
+  const [symptomPeriod, setSymptomPeriod] = useState('all'); // phone Edit symptoms: All (default) | AM | PM
   const [checkinBlocks, setCheckinBlocks] = useLocalStorage(CHECKIN_BLOCKS_KEY, {}); // this device only
   const [savedTracks, setSavedTracks] = useLocalStorage(TRACKS_KEY, null); // what the welcome asked them to track; none = everything
   const tracks = tracksOf(savedTracks);
@@ -433,7 +433,7 @@ function App() {
   // Derived values
   const timePeriods = trackingModes[trackingMode].periods;
   // Opening the Tracking list starts it on the current time of day again
-  useEffect(() => { if (appMode === 'symptoms') setSymptomPeriod(getCurrentTimePeriod('ampm')); }, [appMode]);
+  useEffect(() => { if (appMode === 'symptoms') setSymptomPeriod('all'); }, [appMode]);
 
   // Soft-deleted items stay in state (and sync) until purged, but nothing renders them
   const liveSymptoms = useMemo(() => liveItems(symptoms), [symptoms]);
@@ -1168,7 +1168,7 @@ function App() {
       buttons: [],
       onAdd: () => setAddFlow(symptomView === 'wellbeing' ? 'wellbeing' : 'symptom'),
       addLabel: symptomView === 'wellbeing' ? 'Add wellbeing' : 'Add symptom',
-      segment: timePeriods.length > 1 ? { options: timePeriods, value: symptomPeriod, onChange: setSymptomPeriod, label: 'Show AM or PM' } : null,
+      segment: timePeriods.length > 1 ? { options: [{ id: 'all', label: 'All' }, ...timePeriods], value: symptomPeriod, onChange: setSymptomPeriod, label: 'Show all, AM or PM' } : null,
     }
     : null;
 
@@ -1376,7 +1376,7 @@ function App() {
                 onEditNote={() => setShowNoteModal(true)}
                 onClearDay={clearSymptomDay}
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
-                onEditItem={(symptom) => setItemPage({ kind: 'symptom', id: symptom.id })}
+                onEditItem={(symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order })}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 dailyNotes={dailyNotes}
                 onFlareAnswer={addDayNote}
@@ -1491,7 +1491,7 @@ function App() {
                 onEditNote={() => setShowNoteModal(true)}
                 onClearDay={clearSymptomDay}
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
-                onEditItem={(symptom) => setItemPage({ kind: 'symptom', id: symptom.id })}
+                onEditItem={(symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order })}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 dailyNotes={dailyNotes}
                 onFlareAnswer={addDayNote}
@@ -1686,6 +1686,8 @@ function App() {
           onHide={(item) => askPlanHide(item, itemPage.kind)}
           onDelete={(item) => softDeleteItem(itemPage.kind, item)}
           setLastAction={setLastAction}
+          order={itemPage.order}
+          onStep={(next) => setItemPage((p) => ({ ...p, id: next }))}
           backLabel={isDesktop ? undefined : itemPage.kind === 'supplement' ? 'Supplements' : itemPage.kind === 'factor' ? FACTORS_LABEL : symptomView === 'wellbeing' ? 'Wellbeing' : 'Symptoms'}
           onClose={() => setItemPage(null)}
         />

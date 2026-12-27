@@ -58,6 +58,13 @@
 
 .fl-fields { margin-top: 14px; }
 .fl-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+/* Edit page opened from a list: round previous · Done · next, arrows like the check-in's */
+.fl-steps { display: flex; align-items: center; gap: 12px; }
+.fl-steps > .u-btn { flex: 1; }
+.fl-step { flex: none; width: 56px; height: 56px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: #e5e7eb; display: grid; place-items: center; padding: 0; }
+.fl-step:active { background: rgba(255,255,255,.16); transform: scale(.94); }
+.fl-step:disabled { opacity: .3; }
+.fl-step svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fl-pair { display: flex; gap: 10px; }
 .fl-pair > .u-btn { flex: 1; }
 

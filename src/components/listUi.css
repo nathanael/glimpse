@@ -115,6 +115,9 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr.mobile { max-width: none; padding: 8px 8px 0; }
 .lr.mobile .lr-strip, .lr.mobile .lr-hint, .lr.mobile .lr-hintbar, .lr.mobile .lr-head .strip-h { display: none; }
 .lr.mobile .lr-cols { grid-template-columns: minmax(0,1fr) repeat(var(--lr-periods, 2), 48px); gap: 8px; }
+/* Phone 'All' view: names only, an AM / PM tag on one-period rows */
+.lr.mobile.all .lr-cols { grid-template-columns: minmax(0,1fr) auto; }
+.lr-ptag { color: var(--u-mute); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
 .lr.mobile.edit .lr-cols { grid-template-columns: 22px minmax(0,1fr) auto 30px; }
 .lr.mobile .lr-head { padding: 0 10px 4px; }
 .lr.mobile .lr-row { padding: 8px 10px; min-height: 58px; border-radius: 12px; }

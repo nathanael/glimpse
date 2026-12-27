@@ -58,7 +58,7 @@ function Sheet({ title, onClose, onSave, children }) {
   );
 }
 
-export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onHide, onDelete, setLastAction, backLabel, onClose }) {
+export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onHide, onDelete, setLastAction, backLabel, order, onStep, onClose }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   useFlowViewport(rootRef);
@@ -78,6 +78,15 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
   const keys = useMemo(() => getStripDateKeys(today, 14), [today]);
   useEffect(() => { if (!item || item.deletedAt) onClose(); }, [item, onClose]);
   if (!item) return null;
+  // Previous / next through the list this page was opened from (order = its ids, top to bottom)
+  const at = order && onStep ? order.indexOf(id) : -1;
+  const step = (dir) => {
+    const next = order[at + dir];
+    if (!next) return;
+    setSheet(null);
+    onStep(next);
+    rootRef.current?.querySelector('.fl-body')?.scrollTo?.({ top: 0 });
+  };
 
   const patch = (p) => (isSupp
     ? setStackItems((prev) => prev.map((i) => (i.id === id ? applySupplementPatch(i, p) : i)))
@@ -232,8 +241,16 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
           )}
         </div>
         <div className="fl-foot">
-          {/* Changes are already saved as they're made; Save says so and closes, rather than only the X */}
-          <button type="button" className="u-btn primary wide big" onClick={onClose}>Save</button>
+          {/* Changes save as they're made. Opened from a list: previous · Done · next in one row */}
+          {at >= 0 && order.length > 1 ? (
+            <div className="fl-steps">
+              <button type="button" className="fl-step" aria-label="Previous" disabled={at === 0} onClick={() => step(-1)}><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg></button>
+              <button type="button" className="u-btn primary big" onClick={onClose}>Done</button>
+              <button type="button" className="fl-step" aria-label="Next" disabled={at === order.length - 1} onClick={() => step(1)}><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg></button>
+            </div>
+          ) : (
+            <button type="button" className="u-btn primary wide big" onClick={onClose}>Save</button>
+          )}
           <div className="fl-pair">
             <button type="button" className="u-btn" onClick={toggleHidden}>{hidden ? 'Restore' : 'Hide'}</button>
             {onDelete && <button type="button" className="u-btn danger" onClick={() => { onDelete(item); onClose(); }}>Delete</button>}
