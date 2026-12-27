@@ -391,7 +391,7 @@ export default function ComparisonStudio({
     [sleepDailySeries, dates, windowSize]
   );
 
-  // Phone: health score, sleep and steps are drawn as a rolling average that widens as you zoom out (raw at W,
+  // Phone: health score and sleep are drawn as a rolling average that widens as you zoom out (raw at W,
   // 3 days at M, 7 at 3M, 21 at 6M), so 6 months shows the trend rather than day-to-day noise. The average reaches
   // past the window's edges for its days, so the ends don't flatten. Scrub readouts still show the day's own value.
   const trendWin = isDesktop ? 1 : ({ 7: 1, 30: 3, 90: 7, 180: 21 }[timeframe] || 1);
@@ -443,14 +443,9 @@ export default function ComparisonStudio({
     () => (sleepOverlayOn ? trendOf(getSleepDailySeries(sleepDays, 'sleepScore', trendDates)) : null),
     [sleepOverlayOn, sleepDays, trendDates, trendOf]
   );
-  // Steps bars follow the same rolling average (a plain day's steps at W)
-  const overlayStepsTrend = useMemo(() => {
-    if (!stepsOverlayOn) return null;
-    const byDate = new Map(stepsDays.map((d) => [d.date, d.steps]));
-    const raw = trendDates.map((d) => (byDate.has(d) && byDate.get(d) > 0 ? byDate.get(d) : null));
-    if (trendHalf === 0) return raw;
-    return smooth(raw, trendWin).slice(trendHalf, trendHalf + dates.length);
-  }, [stepsOverlayOn, stepsDays, trendDates, trendHalf, trendWin, dates.length]);
+  // Steps bars show each day's own steps on every view, so a bar's height always matches the scrubbed number
+  // (bars don't need the line's rolling average to read cleanly)
+  const overlayStepsTrend = stepsOverlayOn ? overlayStepsRaw : null;
 
   // Dynamic Y-axis range for health score (rounded to nearest 10)
   const hsYRange = useMemo(() => {
@@ -705,7 +700,7 @@ export default function ComparisonStudio({
   }, [overlaySleepLine, padLeft, chartW, chartH, padTop, dates.length]);
 
   // Steps overlay: each bar fills its slot with the same small gap on every view (W bars are wide, 3M thin). 6M groups
-  // two days a bar, so it shows about as many bars as 3M. Tallest bar in the window = the full band.
+  // two days a bar (their mean), so it shows about as many bars as 3M. Tallest bar in the window = the full band.
   const overlayStepBars = useMemo(() => {
     if (!overlayStepsTrend) return null;
     const per = timeframe >= 180 ? 2 : 1;
