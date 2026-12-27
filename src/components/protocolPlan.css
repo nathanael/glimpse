@@ -141,7 +141,7 @@
 /* Timeline as a view of the Protocol tab */
 .pp-foot { display: flex; align-items: center; gap: 14px; padding: 10px 4px 0; font-size: 12px; }
 .pp-foot .pp-muted { margin-left: auto; }
-.pp-addrow { padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: #60a5fa; font-size: 13px; }
+.pp-addrow { padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--u-accent-2); font-size: 13px; }
 .pp-addrow:hover { background: rgba(255,255,255,.05); }
 .pp-side { max-height: calc(100vh - 110px); overflow-y: auto; }
 
@@ -156,7 +156,7 @@
 .ip input, .ip select, .ip textarea, .ip-chip, .ip-static { font: inherit; font-size: 13.5px; color: #f3f4f6; background: rgba(255,255,255,.04); border: 1px solid transparent; border-radius: 8px; padding: 7px 10px; color-scheme: dark; min-width: 0; width: 100%; }
 .ip textarea { resize: none; overflow: hidden; line-height: 1.5; display: block; }
 .ip input:hover, .ip select:hover, .ip textarea:hover, .ip-chip:hover { border-color: rgba(255,255,255,.14); }
-.ip input:focus, .ip select:focus, .ip textarea:focus { outline: none; border-color: #3b82f6; background: rgba(255,255,255,.02); }
+.ip input:focus, .ip select:focus, .ip textarea:focus { outline: none; border-color: var(--u-accent); background: rgba(255,255,255,.02); }
 .ip input:disabled { color: #6b7280; }
 .ip input::placeholder, .ip textarea::placeholder { color: #4b5563; }
 .ip .ip-name { font-size: 19px; font-weight: 600; letter-spacing: -.01em; padding: 4px 8px; margin: 6px -8px 2px; width: calc(100% + 16px); background: none; }

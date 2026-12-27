@@ -126,8 +126,9 @@ export default function SleepAnalyzer({ user, isDesktop }) {
           onClick={() => setCompareMode(m => !m)}
           style={{
             padding: '6px 12px', borderRadius: 6, fontSize: 13, border: 'none',
-            cursor: 'pointer', color: compareMode ? '#fff' : '#9ca3af',
-            background: compareMode ? '#3b82f6' : 'rgba(255,255,255,0.06)',
+            cursor: 'pointer', color: compareMode ? 'var(--u-btn-ink)' : '#9ca3af',
+            boxShadow: compareMode ? 'inset 0 0 0 1px var(--u-btn-edge)' : 'none',
+            background: compareMode ? 'var(--u-btn-on)' : 'rgba(255,255,255,0.06)',
             fontWeight: 500,
           }}
         >

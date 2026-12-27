@@ -294,8 +294,8 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr-hm-kind { font-size: 11px; color: #6b7280; }
 .lr-hm-tag { font-size: 11px; font-weight: 500; color: #d1d5db; background: #374151; padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
 .lr-hm-tag.deleted { color: #fca5a5; background: rgba(239,68,68,.12); }
-.lr-hm-restore { margin-left: auto; color: #93c5fd; }
-.lr-hm-restore:hover { color: #fff; background: #2563eb; }
+.lr-hm-restore { margin-left: auto; color: var(--u-accent-2); }
+.lr-hm-restore:hover { background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1px var(--u-btn-edge); }
 .lr-dayacts button { font-family: inherit; cursor: pointer; white-space: nowrap; }
 .lr-dayacts button + button { border-left: 1px solid rgba(255,255,255,.1); }
 
@@ -338,14 +338,14 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr-protocol.desktop:not(.edit) .lr-row { position: relative; }
 .lr-gutter { position: absolute; left: 1px; top: 50%; transform: translateY(-50%); width: 12px; text-align: center; font-size: 12px; opacity: 0; }
 .lr-protocol.desktop:not(.edit) .lr-row:hover .lr-gutter { opacity: 1; }
-.lr-protocol.desktop:not(.edit) .lr-row.over { box-shadow: inset 0 2px 0 #60a5fa; border-radius: 0; }
-.lr-protocol.desktop:not(.edit) .lr-sec.over { box-shadow: inset 0 -2px 0 #60a5fa; }
+.lr-protocol.desktop:not(.edit) .lr-row.over { box-shadow: inset 0 2px 0 var(--u-accent-2); border-radius: 0; }
+.lr-protocol.desktop:not(.edit) .lr-sec.over { box-shadow: inset 0 -2px 0 var(--u-accent-2); }
 .lr-row.sel { background: rgba(59,130,246,.12); }
 /* Checked rows keep their colour: the tick says it, the name stays readable */
 .lr-protocol .lr-row.done .lr-name { color: inherit; }
 .lr-plandot { display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; background: #8b5cf6; vertical-align: 2px; }
-.lr-secact { margin-left: auto; padding: 0; border: 0; background: none; color: #60a5fa; font: inherit; font-size: 12px; letter-spacing: 0; cursor: pointer; }
-.lr-secact:hover { color: #93c5fd; }
+.lr-secact { margin-left: auto; padding: 0; border: 0; background: none; color: var(--u-accent-2); font: inherit; font-size: 12px; letter-spacing: 0; cursor: pointer; }
+.lr-secact:hover { color: var(--u-accent-l); }
 .lr-fold { padding: 9px 14px; color: #6b7280; font-size: 13px; cursor: pointer; border-radius: 10px; }
 .lr-fold:hover { color: #d1d5db; background: rgba(255,255,255,.03); }
 .lr-hintline { cursor: default; }
@@ -353,8 +353,8 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr-foldsec { margin-top: 18px; }
 .lr-hiddenrow .lr-name { color: #6b7280; }
 .lr-hiddenrow .lr-link { justify-self: end; }
-.lr-protocol.desktop:not(.edit) .lr-add { display: flex; gap: 8px; margin-top: 2px; border: 0 !important; color: #60a5fa; font-size: 13px; }
-.lr-protocol.desktop:not(.edit) .lr-add .lr-grip { color: #60a5fa; font-size: 14px; }
+.lr-protocol.desktop:not(.edit) .lr-add { display: flex; gap: 8px; margin-top: 2px; border: 0 !important; color: var(--u-accent-2); font-size: 13px; }
+.lr-protocol.desktop:not(.edit) .lr-add .lr-grip { color: var(--u-accent-2); font-size: 14px; }
 .lr-protocol.desktop:not(.edit) .lr-add .lr-fields { flex: 1; }
 /* The list and its side panel */
 .pt-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
@@ -369,8 +369,8 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr-inline-row label { display: flex; align-items: center; gap: 6px; }
 .lr-inline-row .lr-toggle.kind { width: auto; padding: 0 10px; }
 .lr.sym.desktop .lr-row.open:has(.lr-inline) { padding-top: 6px; row-gap: 8px; }
-.lr-addline { display: flex; align-items: center; min-height: 38px; border: 0 !important; color: #60a5fa; font-size: 13px; }
-.lr-sym-add { color: #60a5fa; }
+.lr-addline { display: flex; align-items: center; min-height: 38px; border: 0 !important; color: var(--u-accent-2); font-size: 13px; }
+.lr-sym-add { color: var(--u-accent-2); }
 .lr-hiddenline { display: flex; align-items: center; gap: 4px; cursor: default; }
 .lr-hiddenline .lr-name { flex: 1; color: #6b7280; }
 .lr.sym .lr-fold { padding-left: 14px; }
