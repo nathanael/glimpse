@@ -4,7 +4,7 @@
 .lr-spacer { margin-left: auto; }
 .lr-btn { border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); color: #d1d5db; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; white-space: nowrap; font-family: inherit; }
 .lr-btn:hover { border-color: rgba(255,255,255,.2); color: #fff; }
-.lr-btn.primary { background: rgba(99,102,241,.3); border-color: transparent; color: #e0e7ff; }
+.lr-btn.primary { background: var(--u-btn-on); border-color: var(--u-btn-edge); color: var(--u-btn-ink); }
 
 .lr-cols { display: grid; grid-template-columns: minmax(0,1fr) 170px repeat(var(--lr-periods, 2), 56px); gap: 16px; align-items: center; }
 .lr-head { padding: 0 14px 8px; font-size: 11px; color: #6b7280; letter-spacing: .4px; }
@@ -309,7 +309,7 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .sw-acts { position: absolute; top: 0; right: 0; bottom: 0; display: flex; visibility: hidden; }
 .sw[data-show] .sw-acts { visibility: visible; }
 .sw-act { flex: 1; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #3b4150; color: #fff; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.sw-act.warn { background: #b45309; }
+.sw-act.warn { background: #4a505e; }
 .sw-act svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Protocol on a phone: the name on one line and its description under it (one line each, cut with

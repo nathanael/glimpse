@@ -48,11 +48,11 @@
 .mn-acts { margin-bottom: 10px; }
 .mn-dock:has(.mn-acts) { background: linear-gradient(to top, #08090a 78%, transparent); }
 .mn-acts-in { flex: 1; min-width: 0; display: flex; gap: 6px; padding: 4px; border-radius: 20px; background: rgba(23,25,28,.94); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-.mn-acts-in button { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 16px; background: rgba(255,255,255,.08); color: #f3f4f6; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
-.mn-acts-in button.primary { background: #2563eb; color: #fff; }
+.mn-acts-in button { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 16px; background: var(--u-btn); color: var(--u-text); font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+.mn-acts-in button.primary { background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
 .mn-acts-in button:active { filter: brightness(1.15); }
 .mn-acts .mn-seg { flex: none; align-self: center; margin-right: 10px; border-radius: 20px; }
-.mn-acts .mn-seg button { flex: none; width: 52px; color: #9ca3af; }
+.mn-acts .mn-seg button { flex: none; width: 52px; background: none; color: #9ca3af; }
 .mn-acts .mn-seg button.on { background: var(--u-text); color: #0b0c0e; }
 .mn-add { width: 54px; height: 54px; }
 .mn-dock .mn-add svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; }
@@ -76,21 +76,20 @@
 /* Top bar: the day as plain text (tap for the calendar) and the ⋯ menu at the right. */
 .mn-date { height: 36px; padding: 0 4px; border: 0; background: none; color: #f3f4f6; font-size: 17px; font-weight: 700; display: flex; align-items: baseline; gap: 7px; }
 .mn-date small { font-size: 13px; font-weight: 500; color: #9ca3af; }
-.mn-hmore { width: 38px; height: 36px; flex: none; border: 0; border-radius: 11px; background: rgba(255,255,255,.06); color: #cbd5e1; display: grid; place-items: center; padding: 0; }
+.mn-hmore { width: 38px; height: 36px; flex: none; border: 0; border-radius: 11px; background: var(--u-btn); color: #cbd5e1; display: grid; place-items: center; padding: 0; }
 .mn-top .mn-hmore svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
 .mn-hmore.on { background: rgba(139,92,246,.25); color: #f3f4f6; }
 
-/* The list pages are where the list is edited: a violet bar with a pencil and "Edit supplements" etc.
-   (the same tint as the + and the Done button), instead of the day, which is in the bottom bar */
-.mn-top.edit { background: var(--u-tint); border-bottom-color: rgba(167,139,250,.3); padding-left: 18px; }
+/* The list pages are where the list is edited: "Edit supplements" etc. in the normal dark bar
+   (v7.23.0: no violet bar, buttons are the only place the main colour shows) */
+.mn-top.edit { padding-left: 18px; }
 .mn-top.edit .mn-r1 { gap: 10px; }
 .mn-top .mn-pen { width: 18px; height: 18px; stroke: var(--u-accent-2); stroke-width: 2.2; }
-.mn-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 600; color: var(--u-accent-l); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mn-top.edit .mn-hmore:not(.on) { background: rgba(255,255,255,.08); }
+.mn-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 600; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-top.edit .mn-hmore:not(.on) { background: var(--u-btn); }
 
 /* v6.93.0: the lists and Progress use the shared nav bar (ui.css .u-nav) inside the top strip */
 .mn-top.nav, .mn-top.nav.edit { padding: 0; }
 .mn-top.nav .u-nav { background: none; border-bottom: 0; }
 .mn-top.nav .mn-r2 { margin: 0 12px 8px; }
 .mn-top .u-back svg { width: 28px; height: 28px; stroke-width: 2.6; }
-.mn-top.nav.edit h2 { color: var(--u-accent-l); }

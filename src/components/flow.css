@@ -1,8 +1,7 @@
 /* Full-screen add flow and item page (AddFlow.jsx, ItemPage.jsx): one question per screen, the main
    button at the thumb. Rows, chips, fields, steppers, buttons and sheets come from ui.css; this file
    places them and sets the flow's accent (violet, or rose for symptoms). */
-.fl { z-index: 270; --u-a1: #4f46e5; --u-a2: #7c3aed; --u-ac: #8b5cf6; --u-al: #c4b5fd; }
-.fl.sym { --u-a1: #e11d48; --u-a2: #fb7185; --u-ac: #fb7185; --u-al: #fda4af; }
+.fl { z-index: 270; --u-ac: #8b5cf6; --u-al: #c4b5fd; }
 .fl-in { flex: 1; min-height: 0; width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; padding: 12px 20px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 
 .fl-in > .u-nav { margin: -12px -20px 8px; }
@@ -61,8 +60,8 @@
 /* Edit page opened from a list: round previous · Done · next, arrows like the check-in's */
 .fl-steps { display: flex; align-items: center; gap: 12px; }
 .fl-steps > .u-btn { flex: 1; }
-.fl-step { flex: none; width: 56px; height: 56px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: #e5e7eb; display: grid; place-items: center; padding: 0; }
-.fl-step:active { background: rgba(255,255,255,.16); transform: scale(.94); }
+.fl-step { flex: none; width: 60px; height: 60px; border: 0; border-radius: 14px; background: var(--u-btn); color: var(--u-text); display: grid; place-items: center; padding: 0; }
+.fl-step:active { filter: brightness(1.15); transform: scale(.94); }
 .fl-step:disabled { opacity: .3; }
 .fl-step svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fl-pair { display: flex; gap: 10px; }

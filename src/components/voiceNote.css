@@ -41,7 +41,7 @@
 .vn-dest b { color: #9ca3af; font-weight: 500; }
 .vn-acts { flex: none; display: flex; gap: 10px; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
 .vn-btn { flex: 1; height: 54px; border: 0; border-radius: 18px; background: rgba(255,255,255,.06); color: #d1d5db; font-size: 16px; font-weight: 600; }
-.vn-btn.primary { background: #8b5cf6; color: #fff; }
+.vn-btn.primary { background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
 .vn-btn.primary:disabled { opacity: .4; cursor: default; }
 .vn-btn.danger { background: rgba(239,68,68,.16); color: #fca5a5; }
 .vn-confirm { flex: none; }

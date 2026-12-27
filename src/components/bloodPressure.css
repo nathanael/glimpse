@@ -1,6 +1,6 @@
 /* Blood pressure entry (BloodPressure.jsx). Home's open-panel look, full screen: dark with a rose
    glow at the top, the title top left and the round X top right, the controls at the thumb. */
-.bp { z-index: 260; --u-a1: #e11d48; --u-a2: #fb7185; background: radial-gradient(120% 55% at 85% 0%, #4c1d3a 0%, #1d1220 50%, #0b0b0e 100%) #0b0b0e; }
+.bp { z-index: 260; background: radial-gradient(120% 55% at 85% 0%, #4c1d3a 0%, #1d1220 50%, #0b0b0e 100%) #0b0b0e; }
 .bp-in { flex: 1; min-height: 0; width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 
 .bp-in > .u-nav { margin: 0 -14px; }
