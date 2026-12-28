@@ -9,9 +9,10 @@ import './seriesAdd.css';
 // Phone Progress "Add to chart" (option C, v7.25.0): one page for supplements, symptoms and wellbeing.
 // Tabs switch type; each list puts what you take (or feel) most on top and folds the rest; every row
 // carries its own 30-day trend; search and Done sit at the bottom by the thumb. Desktop keeps SeriesPicker.
+// Symptoms first and the default tab (v7.25.1)
 const TABS = [
-  { key: 'supp', label: 'Supplements' },
   { key: 'sym', label: 'Symptoms' },
+  { key: 'supp', label: 'Supplements' },
   { key: 'wb', label: 'Wellbeing' },
 ];
 const W = 64, H = 26;
@@ -52,7 +53,7 @@ export default function SeriesAdd({
 }) {
   const rootRef = useRef(null);
   useFlowViewport(rootRef);
-  const [tab, setTab] = useState(() => (selectedSupplements.length >= max && selectedSymptoms.length < max ? 'sym' : 'supp'));
+  const [tab, setTab] = useState(() => (selectedSymptoms.length >= max && selectedSupplements.length < max ? 'supp' : 'sym'));
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState({}); // folded sections opened by "Show N"
 
