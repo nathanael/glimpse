@@ -1507,13 +1507,8 @@ export default function ComparisonStudio({
   const fmtSteps = (v) => (v === null || v === undefined ? '--' : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
   const overlayTile = (key, name, color, on, toggle, vals, fmt) => {
     const avg = windowAvg(vals);
-    // Scrubbed value = the bar's own value: that day on W/M, the mean of its 3 or 6 days on 3M/6M
-    let day = null;
-    if (scrubDate) {
-      const a = Math.floor(touchX / barPer) * barPer;
-      const vs = vals.slice(a, a + barPer).filter(x => x !== null && x !== undefined);
-      day = vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : null;
-    }
+    // Scrubbed value = the selected day's own value (on 3M/6M the bar under it is that stretch's average)
+    const day = scrubDate ? vals[touchX] : null;
     return (
       <button key={key} className={`is-tile toggle${on ? ' on' : ''}`} style={{ '--c': color }}
         aria-pressed={on} onClick={() => { toggle(v => !v); haptic('light'); }}>
