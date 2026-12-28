@@ -199,7 +199,11 @@ export function snapshotChart(values, flares = [], usual = null) {
     if (!b) return a[1];
     return a[1] + ((b[1] - a[1]) * (i - a[0])) / (b[0] - a[0]);
   });
-  const lo = Math.min(40, Math.floor(Math.min(...filled) / 10) * 10), hi = 100;
+  // Each graph fits its own range (plus a 10-point margin, usual line included), so a low
+  // Wellbeing line uses the whole card and its flare shading stays visible.
+  const span = usual == null ? filled : [...filled, usual];
+  const lo = Math.max(0, Math.floor(Math.min(...span) / 10) * 10 - 10);
+  const hi = Math.min(100, Math.ceil(Math.max(...span) / 10) * 10 + 10);
   const y = (v) => ((hi - v) / (hi - lo)) * 100;
   const pts = filled.map((v, i) => [(i / (n - 1)) * 100, y(v)]);
   const f = (x) => x.toFixed(2);
@@ -215,7 +219,10 @@ export function snapshotChart(values, flares = [], usual = null) {
     if (!on) return;
     const x0 = Math.max(0, pts[i][0] - step / 2), x1 = Math.min(100, pts[i][0] + step / 2);
     const last = runs[runs.length - 1];
-    if (last && Math.abs(last.x1 - x0) < 0.01) last.x1 = x1; else runs.push({ x0, x1 });
+    // top = highest point of the line over the run (its neighbours too, since the curve
+    // eases into them), where the flare shading starts
+    const top = Math.min(pts[i][1], pts[Math.max(0, i - 1)][1], pts[Math.min(n - 1, i + 1)][1]);
+    if (last && Math.abs(last.x1 - x0) < 0.01) { last.x1 = x1; last.top = Math.min(last.top, top); } else runs.push({ x0, x1, top });
   });
   return { line, area, flares: runs, usualY: usual == null ? null : y(usual) };
 }

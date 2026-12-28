@@ -82,10 +82,11 @@ function HealthChart({ values, flares, usual, onClick, label, control, footer, c
                 <stop offset="0" stopColor="#a78bfa" stopOpacity=".38" />
                 <stop offset="1" stopColor="#a78bfa" stopOpacity=".04" />
               </linearGradient>
-              <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-                <stop offset="0" stopColor="#000" stopOpacity=".45" />
-                <stop offset=".25" stopColor="#000" stopOpacity=".45" />
-                <stop offset=".62" stopColor="#000" stopOpacity="0" />
+              {/* Flare shading runs from the line down, so it shows however low the line sits */}
+              <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#000" stopOpacity=".5" />
+                <stop offset=".35" stopColor="#000" stopOpacity=".45" />
+                <stop offset="1" stopColor="#000" stopOpacity=".08" />
               </linearGradient>
               <clipPath id={`${id}u`}><path d={c.area} /></clipPath>
             </defs>
@@ -93,7 +94,7 @@ function HealthChart({ values, flares, usual, onClick, label, control, footer, c
             <path d={c.area} fill={`url(#${id}f)`} />
             {c.flares.length > 0 && (
               <g clipPath={`url(#${id}u)`} fill={`url(#${id}g)`}>
-                {c.flares.map((r) => <rect key={r.x0} x={r.x0} y="0" width={r.x1 - r.x0} height="100" />)}
+                {c.flares.map((r) => <rect key={r.x0} x={r.x0} y={r.top} width={r.x1 - r.x0} height={100 - r.top} />)}
               </g>
             )}
             <path d={c.line} className="ln" />
