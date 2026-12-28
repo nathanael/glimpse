@@ -434,7 +434,9 @@ function App() {
   // Derived values
   const timePeriods = trackingModes[trackingMode].periods;
   // Opening the Tracking list starts it on the current time of day again
-  useEffect(() => { if (appMode === 'symptoms') setSymptomPeriod('all'); }, [appMode]);
+  // (a Home AM/PM symptoms button asks for its period instead).
+  const periodOnOpen = useRef(null);
+  useEffect(() => { if (appMode === 'symptoms') { setSymptomPeriod(periodOnOpen.current || 'all'); periodOnOpen.current = null; } }, [appMode]);
 
   // Soft-deleted items stay in state (and sync) until purged, but nothing renders them
   const liveSymptoms = useMemo(() => liveItems(symptoms), [symptoms]);
@@ -1439,6 +1441,7 @@ function App() {
             onBpReadings={() => setShowBloodPressure('history')}
             onCalendar={() => setShowCalendar(true)}
             onCopyData={quickCopyData}
+            onSymptomsPeriod={(p) => { periodOnOpen.current = trackingMode === 'ampm' ? p : null; setSymptomPeriod(periodOnOpen.current || 'all'); setSymptomView('symptoms'); openFromHome('symptoms'); }}
             onToast={setUndoToast}
             guide={homeGuide}
           />

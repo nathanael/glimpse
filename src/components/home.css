@@ -68,7 +68,8 @@
 .hm-act span { max-width: 100%; padding: 0 4px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-act svg { width: 32px; height: 32px; fill: currentColor; }
 /* The top row is the main look (ui.css --u-btn-on), all three the same */
-.hm-act.t-a, .hm-act.t-b, .hm-act.t-c { border-color: transparent; background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
+.hm-act.t-violet { border-color: transparent; background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
+.hm-act.t-light { border-color: transparent; background: #e9e4fb; color: #2a2150; }
 .hm-act.t-red { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.18); color: #fca5a5; }
 .hm-end { position: absolute; inset: 0; z-index: 30; }
 /* Flare bar, always above the shortcuts: tap the left to start (or end) a flare, the right for the pattern */
@@ -180,6 +181,11 @@ html.fx-reveal .hm, html.fx-reveal .mn-main, html.fx-reveal .mn-top { transition
 .hm-sc span { max-width: 100%; padding: 0 3px; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-sc.on::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #a78bfa; }
 .hm-sc.self { opacity: .35; }
+.hm-pick-tone { margin: 0 0 2px; }
+.hm-pick-tone > button { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.hm-tone-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-sizing: border-box; border: 1px solid rgba(255,255,255,.25); background: var(--u-surface-2); }
+.hm-tone-dot.t-violet { background: var(--u-btn-on); border-color: var(--u-btn-edge); }
+.hm-tone-dot.t-light { background: #e9e4fb; border-color: #e9e4fb; }
 .hm-sc.sel { z-index: 1; transform: scale(1.1); background: #241d42; border-color: #8b5cf6; box-shadow: 0 0 0 2px #8b5cf6, 0 10px 24px rgba(124,58,237,.45); }
 @media (prefers-reduced-motion: reduce) { .hm-pick { animation: none; } }
 

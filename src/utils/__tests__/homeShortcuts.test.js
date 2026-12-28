@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { loadShortcuts, saveShortcuts, DEFAULT_SHORTCUTS } from '../homeShortcuts';
+import { loadShortcuts, saveShortcuts, DEFAULT_SHORTCUTS, loadTones, saveTones } from '../homeShortcuts';
 
 let store = {};
 beforeEach(() => {
@@ -21,5 +21,14 @@ describe('home shortcuts', () => {
   it('leaves Flare where it is if already on Home', () => {
     saveShortcuts(['flare', 'pills', 'bp', 'note', 'manage']);
     expect(loadShortcuts()).toEqual(['flare', 'pills', 'bp', 'note', 'manage']);
+  });
+  it('keeps AM and PM symptoms buttons', () => {
+    saveShortcuts(['checkin', 'symAm', 'flare', 'symPm', 'manage']);
+    expect(loadShortcuts()).toEqual(['checkin', 'symAm', 'flare', 'symPm', 'manage']);
+  });
+  it('colors default to violet top row, dark bottom row, and remember a change', () => {
+    expect(loadTones()).toEqual(['violet', 'violet', 'violet', 'dark', 'dark']);
+    saveTones(['light', 'violet', 'dark', 'dark', 'bogus']);
+    expect(loadTones()).toEqual(['light', 'violet', 'dark', 'dark', 'dark']);
   });
 });

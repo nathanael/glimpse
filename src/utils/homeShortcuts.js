@@ -5,10 +5,12 @@
 export const SHORTCUT_GROUPS = [
   { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk', 'flare'] },
   { name: 'Look back', ids: ['progress', 'sleep', 'bpReadings'] },
-  { name: 'Lists & tools', ids: ['manage', 'calendar', 'copy'] },
+  { name: 'Lists & tools', ids: ['manage', 'symAm', 'symPm', 'calendar', 'copy'] },
 ];
 
 export const SHORTCUT_IDS = SHORTCUT_GROUPS.flatMap((g) => g.ids);
+// Only in AM/PM tracking: Edit symptoms opened straight on its AM or PM view.
+export const AMPM_ONLY = ['symAm', 'symPm'];
 export const DEFAULT_SHORTCUTS = ['checkin', 'pills', 'flare', 'note', 'manage'];
 const FLARE_MOVED = 'homeShortcuts_flare3'; // set once Flare has been put in the third slot
 const KEY = 'homeShortcuts_v1';
@@ -43,4 +45,27 @@ export function swapShortcut(slots, i, id) {
   if (j >= 0) next[j] = next[i];
   next[i] = id;
   return next;
+}
+
+// Button colors. Each of the five slots starts on its usual look (top row violet, bottom row
+// dark) and can be set to Dark, Violet or Light from the swap sheet. Kept per device.
+export const TONES = [
+  { id: 'dark', label: 'Dark' },
+  { id: 'violet', label: 'Violet' },
+  { id: 'light', label: 'Light' },
+];
+const TONE_KEY = 'homeShortcutTones_v1';
+export const defaultTone = (slot) => (slot < 3 ? 'violet' : 'dark');
+
+export function loadTones() {
+  const out = [0, 1, 2, 3, 4].map(defaultTone);
+  try {
+    const saved = JSON.parse(localStorage.getItem(TONE_KEY));
+    if (Array.isArray(saved)) saved.forEach((t, i) => { if (i < 5 && TONES.some((x) => x.id === t)) out[i] = t; });
+  } catch { /* private mode or bad JSON */ }
+  return out;
+}
+
+export function saveTones(tones) {
+  try { localStorage.setItem(TONE_KEY, JSON.stringify(tones)); } catch { /* private mode */ }
 }
