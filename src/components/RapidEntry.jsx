@@ -114,14 +114,16 @@ export default function RapidEntry({
     setDone(l.every((s) => loggedOn(s, p)));
   }, [dateKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The pencil opens the list of whatever is on screen: Habits, Wellbeing or Symptoms
+  const editList = !current ? 'symptoms' : current._factor ? 'habits' : isWellbeing(current) ? 'wellbeing' : 'symptoms';
   const foot = onHome && (
     <div className="re-foot">
       <DayBar
         selectedDate={selectedDate}
         onSelect={onSelectDate}
         status={(d) => trackingDayStatus(symptoms, entries, timePeriods, d)}
-        onSwitch={onAdvanced}
-        switchLabel="Edit symptoms"
+        onSwitch={() => onAdvanced(editList)}
+        switchLabel={editList === 'habits' ? 'Edit habits' : editList === 'wellbeing' ? 'Edit wellbeing' : 'Edit symptoms'}
         switchKind="edit"
       />
     </div>

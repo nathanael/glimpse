@@ -1576,7 +1576,7 @@ function App() {
           stackEntries={stackEntries}
           setStackEntries={setStackEntries}
           onSelectDate={selectDate}
-          onAdvanced={() => toList('symptoms')}
+          onAdvanced={(list) => { if (list === 'habits') { setProtocolTab('f'); toList('stack'); } else { setSymptomView(list === 'wellbeing' ? 'wellbeing' : 'symptoms'); toList('symptoms'); } }}
           onHome={isDesktop ? undefined : goHome}
           instant={instantOpen}
           dailyNotes={dailyNotes}
