@@ -1563,6 +1563,7 @@ export default function ComparisonStudio({
   const tileCount = tilesBeforeAdd + (addTile ? 1 : 0);
   const readoutTiles = tileCount > 0 && (
     <div className={`is-tiles${tileCount >= 4 ? ' dense' : ''}`}>
+      {hsTile /* Health always holds the first spot, on or off */}
       {seriesTileItems.map((it) => {
         const fixed = it.unit === '/5';
         const avgVal = averageItems.items.find(a => a.id === it.id)?.val ?? null;
@@ -1582,7 +1583,6 @@ export default function ComparisonStudio({
           </button>
         );
       })}
-      {hsTile}
       {sleepTile}
       {stepsTile}
       {flareTile}
