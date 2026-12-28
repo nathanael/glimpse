@@ -98,6 +98,7 @@ import VoiceNote from './components/VoiceNote';
 import { appendToNote } from './utils/voiceNote';
 import SymptomGraph from './components/SymptomGraph';
 import { isWellbeing, missingStarters, WELLBEING_LABELS } from './utils/wellbeing';
+import { lostSymptomsToRestore } from './utils/lostSymptoms';
 import { CHECKIN_BLOCKS_KEY } from './utils/checkinBlocks';
 import SupplementGraph from './components/SupplementGraph';
 import AddFlow from './components/AddFlow';
@@ -883,6 +884,20 @@ function App() {
       const add = missingStarters(prev);
       return add.length ? [...prev, ...add] : prev;
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebase.authLoading, firebase.user, sync.isReady]);
+
+  // Lost symptoms (entries kept, definition gone) come back hidden, once state has settled (same gate as the purge)
+  const lostRestoreRef = useRef(false);
+  useEffect(() => {
+    if (lostRestoreRef.current || firebase.authLoading) return;
+    if (firebase.user && !sync.isReady) return;
+    lostRestoreRef.current = true;
+    const add = lostSymptomsToRestore(symptoms, entries);
+    if (!add.length) return;
+    const next = [...symptoms, ...add];
+    setSymptoms(next);
+    syncNotifyRef.current?.('symptoms', next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebase.authLoading, firebase.user, sync.isReady]);
 
