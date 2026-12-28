@@ -24,7 +24,7 @@ import { useGarminSleep } from '../hooks/useGarminSleep';
 import { METRICS as SLEEP_METRICS } from '../utils/sleepMetrics';
 import { SLEEP_ENABLED } from '../utils/constants';
 import { flarePeriods } from '../utils/flareCheck';
-import { getGarminStepsCached } from '../utils/garminSteps';
+import { readStepsCache, refreshGarminSteps } from '../utils/garminSteps';
 import './desktopNav.css';
 import './insights.css';
 
@@ -134,12 +134,17 @@ export default function ComparisonStudio({
       localStorage.setItem('comparisonStudioSteps', showStepsOverlay ? 'on' : 'off');
     } catch { /* private mode */ }
   }, [showSleepOverlay, showStepsOverlay]);
-  const [stepsDays, setStepsDays] = useState([]);
+  // Steps draw at once from the stored copy, then refresh from the cloud now and each time the
+  // app comes back to the front.
+  const [stepsDays, setStepsDays] = useState(() => (isDesktop ? [] : readStepsCache()));
   useEffect(() => {
     if (isDesktop || !user) return undefined;
     let live = true;
-    getGarminStepsCached().then((rows) => { if (live) setStepsDays(rows); });
-    return () => { live = false; };
+    const load = () => refreshGarminSteps().then((rows) => { if (live && rows.length) setStepsDays(rows); });
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    load();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { live = false; document.removeEventListener('visibilitychange', onVisible); };
   }, [isDesktop, user]);
   const svgRef = useRef(null);
   // Health score shows when user toggles it on, or when no other series are selected
