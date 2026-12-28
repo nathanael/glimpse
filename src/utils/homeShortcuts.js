@@ -5,12 +5,13 @@
 export const SHORTCUT_GROUPS = [
   { name: 'Log', ids: ['checkin', 'pills', 'bp', 'note', 'habits', 'adhoc', 'talk', 'flare'] },
   { name: 'Look back', ids: ['progress', 'sleep', 'bpReadings'] },
-  { name: 'Lists & tools', ids: ['manage', 'symAm', 'symPm', 'calendar', 'copy'] },
+  { name: 'Lists & tools', ids: ['manage', 'symptoms', 'calendar', 'copy'] },
 ];
 
 export const SHORTCUT_IDS = SHORTCUT_GROUPS.flatMap((g) => g.ids);
-// Only in AM/PM tracking: Edit symptoms opened straight on its AM or PM view.
-export const AMPM_ONLY = ['symAm', 'symPm'];
+// Symptoms: Edit symptoms opened straight on AM before noon, PM after (All in Simple mode).
+// v7.37.0 had separate Edit AM / Edit PM buttons; a saved one becomes Symptoms.
+const RENAMED = { symAm: 'symptoms', symPm: 'symptoms' };
 export const DEFAULT_SHORTCUTS = ['checkin', 'pills', 'flare', 'note', 'manage'];
 const FLARE_MOVED = 'homeShortcuts_flare3'; // set once Flare has been put in the third slot
 const KEY = 'homeShortcuts_v1';
@@ -27,6 +28,18 @@ export function loadShortcuts() {
         saved[2] = 'flare';
         localStorage.setItem(KEY, JSON.stringify(saved));
       }
+    }
+    if (Array.isArray(saved) && saved.some((id) => RENAMED[id])) {
+      saved = saved.map((id) => RENAMED[id] || id);
+      // Both were on Home: the second spot gets the first default button not already there.
+      const seen = new Set();
+      saved = saved.map((id) => {
+        if (!seen.has(id)) { seen.add(id); return id; }
+        const spare = [...DEFAULT_SHORTCUTS, ...SHORTCUT_IDS].find((x) => !saved.includes(x) && !seen.has(x));
+        seen.add(spare);
+        return spare;
+      });
+      localStorage.setItem(KEY, JSON.stringify(saved));
     }
     if (Array.isArray(saved) && saved.length === 5 && new Set(saved).size === 5 && saved.every((id) => SHORTCUT_IDS.includes(id))) return saved;
   } catch { /* private mode or bad JSON */ }

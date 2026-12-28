@@ -22,9 +22,11 @@ describe('home shortcuts', () => {
     saveShortcuts(['flare', 'pills', 'bp', 'note', 'manage']);
     expect(loadShortcuts()).toEqual(['flare', 'pills', 'bp', 'note', 'manage']);
   });
-  it('keeps AM and PM symptoms buttons', () => {
+  it('turns a saved Edit AM / Edit PM button into Symptoms', () => {
+    saveShortcuts(['checkin', 'symPm', 'flare', 'note', 'manage']);
+    expect(loadShortcuts()).toEqual(['checkin', 'symptoms', 'flare', 'note', 'manage']);
     saveShortcuts(['checkin', 'symAm', 'flare', 'symPm', 'manage']);
-    expect(loadShortcuts()).toEqual(['checkin', 'symAm', 'flare', 'symPm', 'manage']);
+    expect(loadShortcuts()).toEqual(['checkin', 'symptoms', 'flare', 'pills', 'manage']);
   });
   it('colors default to violet top row, dark bottom row, and remember a change', () => {
     expect(loadTones()).toEqual(['violet', 'violet', 'violet', 'dark', 'dark']);

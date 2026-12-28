@@ -434,7 +434,7 @@ function App() {
   // Derived values
   const timePeriods = trackingModes[trackingMode].periods;
   // Opening the Tracking list starts it on the current time of day again
-  // (a Home AM/PM symptoms button asks for its period instead).
+  // (the Home Symptoms button asks for AM or PM by time of day instead).
   const periodOnOpen = useRef(null);
   useEffect(() => { if (appMode === 'symptoms') { setSymptomPeriod(periodOnOpen.current || 'all'); periodOnOpen.current = null; } }, [appMode]);
 
@@ -1441,7 +1441,7 @@ function App() {
             onBpReadings={() => setShowBloodPressure('history')}
             onCalendar={() => setShowCalendar(true)}
             onCopyData={quickCopyData}
-            onSymptomsPeriod={(p) => { periodOnOpen.current = trackingMode === 'ampm' ? p : null; setSymptomPeriod(periodOnOpen.current || 'all'); setSymptomView('symptoms'); openFromHome('symptoms'); }}
+            onSymptoms={(p) => { periodOnOpen.current = trackingMode === 'ampm' ? p : null; setSymptomPeriod(periodOnOpen.current || 'all'); setSymptomView('symptoms'); openFromHome('symptoms'); }}
             onToast={setUndoToast}
             guide={homeGuide}
           />

@@ -12,7 +12,7 @@ import { primeKeyboard } from '../utils/primeKeyboard';
 import { FACTORS_LABEL } from '../utils/labels';
 import { snapshotChart, spanValue } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
-import { SHORTCUT_GROUPS, AMPM_ONLY, TONES, loadShortcuts, saveShortcuts, swapShortcut, loadTones, saveTones } from '../utils/homeShortcuts';
+import { SHORTCUT_GROUPS, TONES, loadShortcuts, saveShortcuts, swapShortcut, loadTones, saveTones } from '../utils/homeShortcuts';
 import { FLARES_TO_LEARN } from '../utils/flareCheck';
 import './home.css';
 
@@ -155,7 +155,7 @@ export default function Home({
   onBpReadings,
   onCalendar,
   onCopyData,
-  onSymptomsPeriod,   // ('morning' | 'evening'): Edit symptoms opened on its AM or PM view
+  onSymptoms,         // Edit symptoms, opened on AM before noon and PM after (in AM/PM mode)
   onToast,            // ({ message, onUndo }) for the Undo after a swap
   guide,              // { state, steps, onHide } during the first week: Getting started stands in for the numbers
 }) {
@@ -204,8 +204,7 @@ export default function Home({
     sleep: { icon: 'duoSleep', label: 'Sleep', onClick: onSleep },
     bpReadings: { icon: 'duoBpList', label: 'BP readings', onClick: onBpReadings },
     manage: { icon: 'manage', label: 'Manage', onClick: onManage },   // every list: open it, or + to add
-    symAm: { icon: 'duoSun', label: 'Edit AM', onClick: () => onSymptomsPeriod?.('morning') },
-    symPm: { icon: 'duoMoon', label: 'Edit PM', onClick: () => onSymptomsPeriod?.('evening') },
+    symptoms: { icon: 'symptoms', label: 'Symptoms', onClick: () => onSymptoms?.(morning ? 'morning' : 'evening') },
     calendar: { icon: 'duoCalendar', label: 'Calendar', onClick: onCalendar },
     copy: { icon: 'duoCopyAi', label: 'Copy for AI', onClick: onCopyData },
     // Flare: "Learning" until three flares are known, red while one is on. Tap starts one (the
@@ -219,7 +218,6 @@ export default function Home({
   // Each slot's color: Dark, Violet or Light, picked on the swap sheet (top row starts violet).
   const [tones, setTones] = useState(loadTones);
   const setTone = (slot, t) => { const next = tones.map((x, i) => (i === slot ? t : x)); setTones(next); saveTones(next); haptic('light'); };
-  const groups = SHORTCUT_GROUPS.map((g) => ({ ...g, ids: g.ids.filter((id) => ampm || slots.includes(id) || !AMPM_ONLY.includes(id)) }));
   const actions = [
     ...slots.map((id, i) => ({ id, slot: i, tone: tones[i], ...catalog[id] })),
     { id: 'more', icon: 'duoMore', label: 'More', onClick: onMore },
@@ -455,7 +453,7 @@ export default function Home({
                 </button>
               ))}
             </div>
-            {groups.map((g) => (
+            {SHORTCUT_GROUPS.map((g) => (
               <div key={g.name}>
                 <h6 className="u-sec">{g.name}</h6>
                 <div className="hm-pick-grid">
