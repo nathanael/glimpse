@@ -19,6 +19,9 @@ const slug = (s) => (s || 'item').toLowerCase().replace(/[^a-z0-9]+/g, '-').repl
 export function useProtocolPlan(user) {
   const [raw, setItems] = useState(readCache);
   const [error, setError] = useState(null);
+  // True once the cloud plan has arrived this session; until then `items` is only the cached copy,
+  // which can be days old on a device that hasn't been opened in a while
+  const [loaded, setLoaded] = useState(false);
   const itemsRef = useRef(raw);
   itemsRef.current = raw;
   const items = useMemo(() => raw.map(applyEdits), [raw]);
@@ -38,6 +41,7 @@ export function useProtocolPlan(user) {
         setItems(next);
         writeCache(next);
         setError(null);
+        setLoaded(true);
       },
       (e) => { console.warn('[useProtocolPlan] listen failed:', e); setError('couldn’t load the plan'); },
     );
@@ -120,5 +124,5 @@ export function useProtocolPlan(user) {
     patch(itemId, { status: 'ended', endedOn, endReason, outcome, updatedAt: new Date().toISOString() });
   }, [patch]);
 
-  return { items, error, ack, unack, link, saveOwnItem, editItem, endItem, removeItem, restoreItem };
+  return { items, loaded, error, ack, unack, link, saveOwnItem, editItem, endItem, removeItem, restoreItem };
 }

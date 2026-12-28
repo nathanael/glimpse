@@ -51,14 +51,22 @@ export const scheduleFixes = (stackItems, planItems, todayKey) => {
   return out;
 };
 
-// A plan item linked to a supplement that is hidden or deleted, while another live, shown supplement
+// A plan item with no link, or linked to a supplement that is hidden or deleted, while another live, shown supplement
 // carries this plan item (planItemId): link the plan to the one actually on the list. Old flows could
 // leave copies behind, and then the plan said "hidden" for something on Pills.
 export const relinks = (stackItems, planItems) => {
   const out = [];
   const defs = new Map((stackItems || []).map((d) => [d.id, d]));
   for (const p of planItems || []) {
-    if (!p || p.deleted || p.linked?.kind !== 'supplement') continue;
+    if (!p || p.deleted) continue;
+    // Never linked (the link write was lost, e.g. PHGG pinch step-up), but a live supplement was made
+    // for it: link that one, so its plan dates drive its schedule
+    if (!p.linked && p.kind === 'supplement') {
+      const made = (stackItems || []).find((d) => d.planItemId === p.itemId && !d.deletedAt && d.active !== false);
+      if (made) out.push({ itemId: p.itemId, linked: { kind: 'supplement', id: made.id } });
+      continue;
+    }
+    if (p.linked?.kind !== 'supplement') continue;
     const cur = defs.get(p.linked.id);
     if (cur && !cur.deletedAt && cur.active !== false) continue;
     const live = (stackItems || []).find((d) => d.planItemId === p.itemId && !d.deletedAt && d.active !== false && d.id !== p.linked.id);

@@ -13,17 +13,24 @@ import { SOURCE_LABELS, doseText, pendingAlerts, findByName, addDaysKey, isPhase
 const fmtShort = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const fmt = (key) => (key ? new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '');
 
-export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onAddToList, onHideLinked, onOpenPlan }) {
+export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onAddToList, onHideLinked, onOpenPlan, ready = true }) {
   const [later, setLater] = useState(() => new Set());
   const alerts = useMemo(
-    () => pendingAlerts(plan.items, todayKey).filter((a) => !later.has(`${a.type}:${a.item.itemId}`)),
-    [plan.items, todayKey, later],
+    // Nothing until the plan and the lists are the cloud's: on a device opened after days away, the
+    // cached copies are old, so a start already delayed (or an item already on the list) looked new
+    // and was added a second time (Saccharomyces boulardii, Dec 27)
+    () => (ready ? pendingAlerts(plan.items, todayKey).filter((a) => !later.has(`${a.type}:${a.item.itemId}`)) : []),
+    [plan.items, todayKey, later, ready],
   );
   const isF = (item) => item.kind === 'food' || item.kind === 'intervention';
   const defFor = (item) => {
     const list = isF(item) ? inputItems : stackItems;
-    if (item.linked?.id) return (list || []).find((d) => d.id === item.linked.id) || null;
-    return findByName(list, item.name);
+    if (item.linked?.id) {
+      const linked = (list || []).find((d) => d.id === item.linked.id);
+      if (linked) return linked;
+    }
+    // Already made for this plan item (planItemId), or one by the same name
+    return (list || []).find((d) => d.planItemId === item.itemId && !d.deletedAt) || findByName(list, item.name);
   };
   // Starts Claude has added to the list this session: their card stays up to confirm it
   const autoAdded = useRef(new Set());

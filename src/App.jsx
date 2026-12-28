@@ -2160,6 +2160,7 @@ function App() {
         inputItems={inputItems}
         onAddToList={addPlanToList}
         onHideLinked={hidePlanLinked}
+        ready={!firebase.authLoading && (!firebase.user || (sync.isReady && protocolPlan.loaded))}
         onOpenPlan={() => { setShowPlan(true); setShowInsights(false); if (isDesktop) { setAppMode('stack'); setShowSleep(false); setShowSettings(false); } }}
       />
 

@@ -108,4 +108,10 @@ describe('plan link repair', () => {
     expect(relinks([def('a', TODAY, { active: false, planItemId: 'p' })], [plan('p', 'a', TODAY)])).toEqual([]);
     expect(relinks([def('a', TODAY, { active: false }), def('b', TODAY)], [plan('p', 'a', TODAY)])).toEqual([]);
   });
+  it('plan item never linked, but a live supplement was made for it: link that one', () => {
+    const p = { itemId: 'p', kind: 'supplement', startDate: TODAY, status: 'active' };
+    expect(relinks([def('pinch', TODAY, { planItemId: 'p' })], [p])).toEqual([{ itemId: 'p', linked: { kind: 'supplement', id: 'pinch' } }]);
+    expect(relinks([def('pinch', TODAY, { planItemId: 'p', active: false })], [p])).toEqual([]);
+    expect(relinks([def('x', TODAY)], [p])).toEqual([]);
+  });
 });
