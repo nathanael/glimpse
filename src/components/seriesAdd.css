@@ -17,3 +17,9 @@
 .sa-search { flex: 1; min-width: 0; height: 52px; }
 .sa-clear { flex: none; width: 32px; height: 32px; margin-right: -8px; border: 0; border-radius: 50%; background: none; color: var(--u-faint); font-size: 22px; line-height: 1; }
 .sa-done { flex: none; padding: 0 24px; }
+.sa-on { margin-bottom: 14px; }
+.sa-on .u-sec { margin-top: 2px; }
+.sa-onrow { min-height: 52px; padding-right: 6px; }
+.sa-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.sa-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--u-dim); font-size: 24px; line-height: 1; }
+.sa-x:active { background: rgba(255,255,255,.06); }

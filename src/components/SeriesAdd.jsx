@@ -49,7 +49,7 @@ function Bars({ values, color }) {
 export default function SeriesAdd({
   supplements, symptoms, entries, stackEntries, trackingMode, todayStr,
   selectedSupplements, selectedSymptoms, suppColors, symColors,
-  onToggleSupplement, onToggleSymptom, onClose, max = 3,
+  onToggleSupplement, onToggleSymptom, onClearAll, onClose, max = 3,
 }) {
   const rootRef = useRef(null);
   useFlowViewport(rootRef);
@@ -118,6 +118,12 @@ export default function SeriesAdd({
   const hiddenRows = isSupp(tab) ? [] : list.hidden || [];
   const hiddenOpen = open[`${tab}:hidden`] || hiddenRows.some((r) => selectedOf(tab).includes(r.item.id));
   const count = selectedOf(tab).length;
+  // What's on the chart now, in chart order, each with its line colour and a ×
+  const nameOf = (list, id) => list?.find((i) => i.id === id)?.name;
+  const onChart = [
+    ...selectedSupplements.map((id, i) => ({ id: `s:${id}`, name: nameOf(supplements, id), color: suppColors[i], remove: () => onToggleSupplement(id) })),
+    ...selectedSymptoms.map((id, i) => ({ id: `y:${id}`, name: nameOf(symptoms, id), color: symColors[i], remove: () => onToggleSymptom(id) })),
+  ].filter((o) => o.name);
 
   return createPortal(
     <div className="u-screen sa" ref={rootRef} role="dialog" aria-label="Add to chart">
@@ -125,6 +131,18 @@ export default function SeriesAdd({
         {!q && <span className="sa-count">{count} of {max}</span>}
       </NavBar>
       <div className="sa-scroll">
+        {!q && onChart.length > 0 && (
+          <div className="u-list sa-on">
+            <div className="u-sec">On chart<button type="button" onClick={onClearAll}>Clear all</button></div>
+            {onChart.map((o) => (
+              <div key={o.id} className="u-row sa-onrow">
+                <span className="sa-dot" style={{ background: o.color }} />
+                <span className="u-t"><b>{o.name}</b></span>
+                <button type="button" className="sa-x" aria-label={`Remove ${o.name}`} onClick={o.remove}>×</button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="u-seg sa-tabs">
           {TABS.map((t) => (
             <button key={t.key} type="button" className={!q && tab === t.key ? 'on' : ''} onClick={() => { setTab(t.key); setSearch(''); }}>{t.label}</button>

@@ -977,6 +977,7 @@ export default function ComparisonStudio({
       symColors={SYMPTOM_STYLES.map(st => st.color)}
       onToggleSupplement={toggleSupplement}
       onToggleSymptom={toggleSymptom}
+      onClearAll={() => { setSelectedSupplements([]); setSelectedSymptoms([]); haptic('light'); }}
       onClose={() => setShowAdd(false)}
     />
   );
@@ -1515,7 +1516,7 @@ export default function ComparisonStudio({
   // Phone: the Health tile is drawn on its own (a show/hide tile), not as a series tile
   const seriesTileItems = isDesktop ? legendItems.items : legendItems.items.filter(it => it.id !== '__healthScore__');
   const tileCountGuess = seriesTileItems.length + (hsInspectValues && !isDesktop ? 1 : 0) + (hasSleepData ? 1 : 0) + (hasStepsData ? 1 : 0)
-    + (windowFlares.length > 0 ? 1 : 0) + (!isDesktop && (selectedSupplements.length < 3 || selectedSymptoms.length < 3) ? 1 : 0);
+    + (windowFlares.length > 0 ? 1 : 0) + (!isDesktop ? 1 : 0);
   const fmtSteps = (v) => (v === null || v === undefined ? '--' : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
   const overlayTile = (key, name, color, on, toggle, vals, fmt) => {
     const avg = windowAvg(vals);
@@ -1569,10 +1570,14 @@ export default function ComparisonStudio({
   // When the tiles already fill their last row, the Add tile would sit alone on a new row: there it is a slim full-width strip
   const tilesBeforeAdd = seriesTileItems.length + (hsTile ? 1 : 0) + (sleepTile ? 1 : 0) + (stepsTile ? 1 : 0) + (flareTile ? 1 : 0);
   const addSlim = tilesBeforeAdd >= 4 && tilesBeforeAdd % 4 === 0;
-  const addTile = !isDesktop && (selectedSupplements.length < 3 || selectedSymptoms.length < 3) && (
-    <button className={`is-tile is-add-tile${addSlim ? ' slim' : ''}`} aria-label="Add to chart" onClick={() => { setShowAdd(true); haptic('light'); }}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      <span>Add</span>
+  // Always there on the phone: the Add page is also where items come off the chart (v7.33.0, no pills row)
+  const addFull = selectedSupplements.length >= 3 && selectedSymptoms.length >= 3;
+  const addTile = !isDesktop && (
+    <button className={`is-tile is-add-tile${addSlim ? ' slim' : ''}`} aria-label={addFull ? 'Edit chart' : 'Add to chart'} onClick={() => { setShowAdd(true); haptic('light'); }}>
+      {addFull
+        ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+        : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}
+      <span>{addFull ? 'Edit' : 'Add'}</span>
     </button>
   );
   const tileCount = tilesBeforeAdd + (addTile ? 1 : 0);
@@ -1664,7 +1669,6 @@ export default function ComparisonStudio({
               {chartSVGContent}
             </svg>
           </div>
-          {seriesChips}
           {/* Pinned above the dock, out of the scrolling page (a transformed ancestor would unpin a fixed child) */}
           {createPortal(mobileRange, document.body)}
         </div>
