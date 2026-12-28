@@ -375,9 +375,10 @@ export default function ComparisonStudio({
   // Symptom data with transforms
   const symptomTransformed = useMemo(() =>
     selectedSymptoms.map(symId => {
-      const filled = interpolateSmallGaps(getSymptomDailySeries(entries, symId, dates, trackingMode));
+      const daily = getSymptomDailySeries(entries, symId, dates, trackingMode);
+      const filled = interpolateSmallGaps(daily);
       const smoothed = smooth(filled, windowSize);
-      return { raw: filled, smoothed, transformed: { values: smoothed, dates, labels: dates } };
+      return { daily, raw: filled, smoothed, transformed: { values: smoothed, dates, labels: dates } };
     }),
     [selectedSymptoms, entries, dates, trackingMode, windowSize]
   );
@@ -392,7 +393,7 @@ export default function ComparisonStudio({
     sleepDailySeries.map(daily => {
       const filled = interpolateSmallGaps(daily);
       const smoothed = smooth(filled, windowSize);
-      return { raw: filled, smoothed, transformed: { values: smoothed, dates, labels: dates } };
+      return { daily, raw: filled, smoothed, transformed: { values: smoothed, dates, labels: dates } };
     }),
     [sleepDailySeries, dates, windowSize]
   );
@@ -774,7 +775,8 @@ export default function ComparisonStudio({
 
     const dateLabel = formatXLabel(dates[touchX], timeframe);
     const symptomVals = symptomTransformed.map((sd, idx) => ({
-      val: sd.smoothed[touchX],
+      // Scrub shows the day's own value (AM/PM mean), not the smoothed line; an unrated day reads '--'
+      val: sd.daily[touchX] ?? null,
       color: SYMPTOM_STYLES[idx].color,
       name: (() => { const s = symptoms.find(s => s.id === selectedSymptoms[idx]); return s ? s.name + (s.description ? ` (${s.description})` : '') : undefined; })(),
     }));
@@ -808,7 +810,7 @@ export default function ComparisonStudio({
     selectedSleepMetrics.forEach((key, idx) => {
       const m = SLEEP_METRICS.find(mm => mm.key === key);
       const sd = sleepTransformed[idx];
-      const val = sd?.transformed.values[touchX];
+      const val = sd?.daily[touchX];
       items.push({
         id: key,
         name: m?.label,
