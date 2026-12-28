@@ -684,15 +684,17 @@ export default function ComparisonStudio({
 
   // Sleep and steps overlays (phone): soft bars along the bottom, each the day's own value so a bar matches the
   // scrubbed number. Each fills its slot with the same small gap on every view; with both on, every slot splits in
-  // two (sleep left, steps right), and either one alone takes the full width again. 6M groups two days a bar (their
+  // two (sleep left, steps right), and either one alone takes the full width again. 3M and 6M group 3 and 6 days a bar (their
   // mean). Each is on its own scale: steps from zero (tallest = full band), sleep from a little under the window's
   // worst night so a bad night reads as a short bar.
+  // Bars on 3M and 6M group 3 and 6 days (their mean), so they're about as wide as the month view's daily bars
+  const barPer = timeframe >= 180 ? 6 : timeframe >= 90 ? 3 : 1;
   const overlayBars = useMemo(() => {
     const series = [];
     if (sleepOverlayOn) series.push({ key: 'sleep', vals: overlaySleepRaw, fill: 'url(#is-sleep-bar)', fromZero: false });
     if (overlayStepsTrend) series.push({ key: 'steps', vals: overlayStepsTrend, fill: OVERLAY_STEPS_COLOR, fromZero: true });
     if (!series.length) return null;
-    const per = timeframe >= 180 ? 2 : 1;
+    const per = barPer;
     const step = chartW / Math.max(1, dates.length - 1);
     const gap = 2.5 * s, inner = 1 * s;
     const left = padLeft, right = padLeft + chartW;
@@ -721,7 +723,7 @@ export default function ComparisonStudio({
       });
     });
     return out;
-  }, [sleepOverlayOn, overlaySleepRaw, overlayStepsTrend, timeframe, chartW, chartH, padLeft, padTop, dates.length, s]);
+  }, [sleepOverlayOn, overlaySleepRaw, overlayStepsTrend, barPer, chartW, chartH, padLeft, padTop, dates.length, s]);
 
   // Phone 3M: same ~5 dates as the month view (every 10 days crowded the axis).
   const interval = (!isDesktop && timeframe > 30 && timeframe <= 90)
@@ -1505,7 +1507,13 @@ export default function ComparisonStudio({
   const fmtSteps = (v) => (v === null || v === undefined ? '--' : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
   const overlayTile = (key, name, color, on, toggle, vals, fmt) => {
     const avg = windowAvg(vals);
-    const day = scrubDate ? vals[touchX] : null;
+    // Scrubbed value = the bar's own value: that day on W/M, the mean of its 3 or 6 days on 3M/6M
+    let day = null;
+    if (scrubDate) {
+      const a = Math.floor(touchX / barPer) * barPer;
+      const vs = vals.slice(a, a + barPer).filter(x => x !== null && x !== undefined);
+      day = vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : null;
+    }
     return (
       <button key={key} className={`is-tile toggle${on ? ' on' : ''}`} style={{ '--c': color }}
         aria-pressed={on} onClick={() => { toggle(v => !v); haptic('light'); }}>
