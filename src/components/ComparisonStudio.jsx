@@ -415,10 +415,11 @@ export default function ComparisonStudio({
   }, [healthScoreVisible, symptoms, entries, dates, trendDates, trendOf, trackingMode]);
 
   // Raw (unsmoothed) health score values for touch-inspect — actual day's score
+  // Phone keeps a Health tile even while the line is off (dashed, like Sleep and Steps), so it needs the numbers either way
   const hsInspectValues = useMemo(() => {
-    if (!healthScoreVisible) return null;
+    if (!healthScoreVisible && isDesktop) return null;
     return getHealthScoreSeries(symptoms, entries, dates, trackingMode);
-  }, [healthScoreVisible, symptoms, entries, dates, trackingMode]);
+  }, [healthScoreVisible, isDesktop, symptoms, entries, dates, trackingMode]);
 
   const hsInspectValue = useMemo(() => {
     if (touchX === null || !hsInspectValues) return null;
@@ -1210,7 +1211,7 @@ export default function ComparisonStudio({
           stroke={HEALTH_SCORE_COLOR}
           strokeLinecap="round"
           strokeLinejoin="round"
-          {...lineProps(primarySeriesId === '__healthScore__' || !hasAnySeries)}
+          {...lineProps(!isDesktop || primarySeriesId === '__healthScore__' || !hasAnySeries)}
         />
       )}
 
@@ -1497,6 +1498,10 @@ export default function ComparisonStudio({
     const v = (vals || []).filter(x => x !== null && x !== undefined);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   };
+  // Phone: the Health tile is drawn on its own (a show/hide tile), not as a series tile
+  const seriesTileItems = isDesktop ? legendItems.items : legendItems.items.filter(it => it.id !== '__healthScore__');
+  const tileCountGuess = seriesTileItems.length + (hsInspectValues && !isDesktop ? 1 : 0) + (hasSleepData ? 1 : 0) + (hasStepsData ? 1 : 0)
+    + (windowFlares.length > 0 ? 1 : 0) + (!isDesktop && (selectedSupplements.length < 3 || selectedSymptoms.length < 3) ? 1 : 0);
   const fmtSteps = (v) => (v === null || v === undefined ? '--' : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
   const overlayTile = (key, name, color, on, toggle, vals, fmt) => {
     const avg = windowAvg(vals);
@@ -1510,13 +1515,44 @@ export default function ComparisonStudio({
       </button>
     );
   };
+  // Phone: Health is a show/hide tile like Sleep and Steps. On = tinted tile and a solid line; off = dashed tile, no line.
+  // With nothing else on the chart it stays on (an empty chart says nothing).
+  const hsTile = (() => {
+    if (isDesktop || !hsInspectValues) return null;
+    const vals = interpolateSmallGaps(hsInspectValues).filter(v => v !== null && v !== undefined);
+    const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+    const day = scrubDate ? hsInspectValues[touchX] : null;
+    const shown = scrubDate ? (day !== null && day !== undefined ? Math.round(day) : null) : avg;
+    const on = healthScoreVisible;
+    const fmt = (v) => (v === null || v === undefined ? '--' : String(v));
+    let sub;
+    if (scrubDate) sub = <>avg {fmt(avg)}%</>;
+    else if (!on) sub = 'tap to show';
+    else if (healthScoreDelta !== null) sub = <>{scoreTag(healthScoreDelta)} vs prev</>;
+    else sub = 'average';
+    return (
+      <button key="health" className={`is-tile toggle${on ? ' on' : ''}`} style={{ '--c': HEALTH_SCORE_COLOR }}
+        aria-pressed={on} onClick={() => {
+          haptic('light');
+          if (!hasAnySeries) return;
+          if (on && primarySeriesId === '__healthScore__') {
+            setPrimarySeriesId([...selectedSupplements, ...selectedSymptoms, ...selectedSleepMetrics][0] || '');
+          }
+          setShowHealthScore(!on);
+        }}>
+        <span className="name">{tileCountGuess >= 4 ? 'Health' : 'Health Score'}</span>
+        <b>{fmt(shown)}{shown !== null && <small>%</small>}</b>
+        <span className="sub">{sub}</span>
+      </button>
+    );
+  })();
   const sleepTile = hasSleepData && overlayTile('sleep', 'Sleep', OVERLAY_SLEEP_COLOR, sleepOverlayOn, setShowSleepOverlay,
     overlaySleepRaw, (v) => (v === null || v === undefined ? '--' : String(Math.round(v))));
   const stepsTile = hasStepsData && overlayTile('steps', 'Steps', OVERLAY_STEPS_COLOR, stepsOverlayOn, setShowStepsOverlay,
     overlayStepsRaw, fmtSteps);
   // Phone: a dashed + Add tile at the end of the numbers opens "Add to chart" (v7.26.0, replaced the + Add pill)
   // When the tiles already fill their last row, the Add tile would sit alone on a new row: there it is a slim full-width strip
-  const tilesBeforeAdd = legendItems.items.length + (sleepTile ? 1 : 0) + (stepsTile ? 1 : 0) + (flareTile ? 1 : 0);
+  const tilesBeforeAdd = seriesTileItems.length + (hsTile ? 1 : 0) + (sleepTile ? 1 : 0) + (stepsTile ? 1 : 0) + (flareTile ? 1 : 0);
   const addSlim = tilesBeforeAdd >= 4 && tilesBeforeAdd % 4 === 0;
   const addTile = !isDesktop && (selectedSupplements.length < 3 || selectedSymptoms.length < 3) && (
     <button className={`is-tile is-add-tile${addSlim ? ' slim' : ''}`} aria-label="Add to chart" onClick={() => { setShowAdd(true); haptic('light'); }}>
@@ -1527,7 +1563,7 @@ export default function ComparisonStudio({
   const tileCount = tilesBeforeAdd + (addTile ? 1 : 0);
   const readoutTiles = tileCount > 0 && (
     <div className={`is-tiles${tileCount >= 4 ? ' dense' : ''}`}>
-      {legendItems.items.map((it) => {
+      {seriesTileItems.map((it) => {
         const fixed = it.unit === '/5';
         const avgVal = averageItems.items.find(a => a.id === it.id)?.val ?? null;
         const sym = selectedSymptoms.includes(it.id) ? activeSymptoms.find(x => x.id === it.id) : null;
@@ -1546,6 +1582,7 @@ export default function ComparisonStudio({
           </button>
         );
       })}
+      {hsTile}
       {sleepTile}
       {stepsTile}
       {flareTile}
