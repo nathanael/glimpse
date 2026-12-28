@@ -22,9 +22,6 @@
 .mg-num { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 15px; font-weight: 700; background: rgba(255,255,255,.06); color: var(--u-mute); }
 .mg-blk.sel .mg-num { background: var(--c); color: #0b0c0e; }
 
-/* More: less used lists and settings, closed each time Manage opens */
-.mg-more { margin-top: 14px; min-height: 60px; }
-.mg-more .chev { transition: transform .2s; }
-.mg-more.open .chev { transform: rotate(180deg); }
-.mg-more-list { margin-top: 2px; }
+/* Settings: always last on the page */
+.mg-set { margin-top: 14px; }
 .mg-body .mg-hidden { align-self: center; margin-top: 10px; font-size: 13px; font-weight: 500; color: var(--u-faint); }
