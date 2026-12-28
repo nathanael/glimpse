@@ -1360,9 +1360,6 @@ export default function ComparisonStudio({
           {isDesktop && addSleep}
         </>
       )}
-      {!isDesktop && (selectedSupplements.length < 3 || selectedSymptoms.length < 3) && (
-        <button className="dn-btn is-add" onClick={() => { setShowAdd(true); haptic('light'); }}>+ Add</button>
-      )}
     </div>
   );
 
@@ -1517,7 +1514,17 @@ export default function ComparisonStudio({
     overlaySleepRaw, (v) => (v === null || v === undefined ? '--' : String(Math.round(v))));
   const stepsTile = hasStepsData && overlayTile('steps', 'Steps', OVERLAY_STEPS_COLOR, stepsOverlayOn, setShowStepsOverlay,
     overlayStepsRaw, fmtSteps);
-  const tileCount = legendItems.items.length + (sleepTile ? 1 : 0) + (stepsTile ? 1 : 0) + (flareTile ? 1 : 0);
+  // Phone: a dashed + Add tile at the end of the numbers opens "Add to chart" (v7.26.0, replaced the + Add pill)
+  // When the tiles already fill their last row, the Add tile would sit alone on a new row: there it is a slim full-width strip
+  const tilesBeforeAdd = legendItems.items.length + (sleepTile ? 1 : 0) + (stepsTile ? 1 : 0) + (flareTile ? 1 : 0);
+  const addSlim = tilesBeforeAdd >= 4 && tilesBeforeAdd % 4 === 0;
+  const addTile = !isDesktop && (selectedSupplements.length < 3 || selectedSymptoms.length < 3) && (
+    <button className={`is-tile is-add-tile${addSlim ? ' slim' : ''}`} aria-label="Add to chart" onClick={() => { setShowAdd(true); haptic('light'); }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      <span>Add</span>
+    </button>
+  );
+  const tileCount = tilesBeforeAdd + (addTile ? 1 : 0);
   const readoutTiles = tileCount > 0 && (
     <div className={`is-tiles${tileCount >= 4 ? ' dense' : ''}`}>
       {legendItems.items.map((it) => {
@@ -1542,6 +1549,7 @@ export default function ComparisonStudio({
       {sleepTile}
       {stepsTile}
       {flareTile}
+      {addTile}
     </div>
   );
   const chevron = (d) => <svg viewBox="0 0 24 24"><path d={d} /></svg>;

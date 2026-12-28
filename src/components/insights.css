@@ -127,6 +127,11 @@
 .is-tile.toggle:not(.on) b { color: #9ca3af; }
 .is-tile.toggle:not(.on) { border-style: dashed; }
 /* Four or more tiles sit in one row of four */
+.is-tile.is-add-tile { align-items: center; justify-content: center; gap: 4px; min-height: 76px; border: 1.5px dashed rgba(255,255,255,.18); background: none; color: var(--u-accent-l, #c4b5fd); font-size: 13px; font-weight: 600; }
+.is-tile.is-add-tile svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.is-tile.is-add-tile.slim { grid-column: 1 / -1; flex-direction: row; min-height: 0; height: 40px; padding: 0 12px; }
+.is-tile.is-add-tile.slim svg { width: 18px; height: 18px; }
+.is-tile.is-add-tile:active { transform: scale(.96); }
 .is-tiles.dense { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .is-tiles.dense .is-tile { padding: 9px 9px; }
 .is-tiles.dense .is-tile b { font-size: 21px; }
