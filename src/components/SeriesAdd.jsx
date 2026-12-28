@@ -98,7 +98,11 @@ export default function SeriesAdd({
         style={on ? { '--c': color } : undefined}
         aria-pressed={on}
         disabled={full}
-        onClick={() => toggleOf(k)(r.item.id)}
+        onClick={() => {
+          toggleOf(k)(r.item.id);
+          // A pick from a search clears it and lands on that item's tab, ready for the next one
+          if (q) { setSearch(''); setTab(k); }
+        }}
       >
         <span className="u-t"><b>{r.item.name}</b>{sub && <small>{sub}</small>}</span>
         {isSupp(k) ? <Bars values={r.values} color={color} /> : <Line values={r.values} color={color} />}
@@ -119,13 +123,11 @@ export default function SeriesAdd({
         {!q && <span className="sa-count">{count} of {max}</span>}
       </NavBar>
       <div className="sa-scroll">
-        {!q && (
-          <div className="u-seg sa-tabs">
-            {TABS.map((t) => (
-              <button key={t.key} type="button" className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)}>{t.label}</button>
-            ))}
-          </div>
-        )}
+        <div className="u-seg sa-tabs">
+          {TABS.map((t) => (
+            <button key={t.key} type="button" className={!q && tab === t.key ? 'on' : ''} onClick={() => { setTab(t.key); setSearch(''); }}>{t.label}</button>
+          ))}
+        </div>
         {q ? (
           found.length ? found.map((t) => (
             <div key={t.key} className="u-list">
