@@ -73,7 +73,7 @@ export default function SeriesAdd({
   // While searching: every type at once, everything unfolded
   const found = q ? TABS.map((t) => ({
     ...t,
-    rows: [...lists[t.key].top, ...lists[t.key].rest].filter((r) => matches(r.item, q)),
+    rows: [...lists[t.key].top, ...lists[t.key].rest, ...(lists[t.key].hidden || [])].filter((r) => matches(r.item, q)),
   })).filter((t) => t.rows.length) : [];
   const allFound = found.flatMap((t) => t.rows.map((r) => ({ k: t.key, r })));
   const sole = allFound.length === 1 ? allFound[0] : null;
@@ -115,6 +115,8 @@ export default function SeriesAdd({
   const REST = { supp: 'Hidden', sym: 'Barely there' };
   const list = lists[tab];
   const restOpen = open[tab] || list.rest.some((r) => selectedOf(tab).includes(r.item.id));
+  const hiddenRows = isSupp(tab) ? [] : list.hidden || [];
+  const hiddenOpen = open[`${tab}:hidden`] || hiddenRows.some((r) => selectedOf(tab).includes(r.item.id));
   const count = selectedOf(tab).length;
 
   return createPortal(
@@ -152,7 +154,16 @@ export default function SeriesAdd({
                 {restOpen && list.rest.map((r) => row(tab, r))}
               </div>
             )}
-            {!list.top.length && !list.rest.length && <div className="sa-empty">Nothing here yet.</div>}
+            {hiddenRows.length > 0 && (
+              <div className="u-list">
+                <div className="u-sec">
+                  Hidden
+                  {!hiddenOpen && <button type="button" onClick={() => setOpen((o) => ({ ...o, [`${tab}:hidden`]: true }))}>Show {hiddenRows.length} ›</button>}
+                </div>
+                {hiddenOpen && hiddenRows.map((r) => row(tab, r))}
+              </div>
+            )}
+            {!list.top.length && !list.rest.length && !hiddenRows.length && <div className="sa-empty">Nothing here yet.</div>}
           </>
         )}
       </div>

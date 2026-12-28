@@ -74,6 +74,11 @@ export default function ComparisonStudio({
     () => (symptoms || []).filter(s => s.active).sort((a, b) => a.name.localeCompare(b.name)),
     [symptoms]
   );
+  // What the chart can show: hidden symptoms too, since their history is still there (deleted ones never reach here)
+  const chartSymptoms = useMemo(
+    () => [...(symptoms || [])].sort((a, b) => a.name.localeCompare(b.name)),
+    [symptoms]
+  );
 
   const initialSelections = useMemo(() => {
     try {
@@ -87,7 +92,7 @@ export default function ComparisonStudio({
           supplements = [saved.supplement];
         }
         const validSymptoms = (saved.symptoms || []).filter(
-          id => (symptoms || []).some(s => s.id === id && s.active)
+          id => (symptoms || []).some(s => s.id === id)
         );
         const validSleep = SLEEP_ENABLED ? (saved.sleepMetrics || []).filter(k => SLEEP_METRICS.some(m => m.key === k)) : [];
         return {
@@ -224,7 +229,7 @@ export default function ComparisonStudio({
 
   // Opened from a symptom's History button: select that symptom and make it primary
   useEffect(() => {
-    if (!focusSymptomId || !activeSymptoms.some(s => s.id === focusSymptomId)) return;
+    if (!focusSymptomId || !chartSymptoms.some(s => s.id === focusSymptomId)) return;
     setSelectedSymptoms(prev => {
       if (prev.includes(focusSymptomId)) return prev;
       return prev.length >= 3 ? [...prev.slice(0, 2), focusSymptomId] : [...prev, focusSymptomId];
@@ -961,7 +966,7 @@ export default function ComparisonStudio({
   const addPanel = !isDesktop && showAdd && (
     <SeriesAdd
       supplements={allSupplements}
-      symptoms={activeSymptoms}
+      symptoms={chartSymptoms}
       entries={entries}
       stackEntries={stackEntries}
       trackingMode={trackingMode}
@@ -988,7 +993,7 @@ export default function ComparisonStudio({
   const symptomPickerPanel = showSymptomPicker && (
     <SeriesPicker
       title="Symptoms & wellbeing" noun="items" isDesktop={isDesktop}
-      items={activeSymptoms}
+      items={chartSymptoms}
       selectedIds={selectedSymptoms}
       colors={SYMPTOM_STYLES.map(st => st.color)}
       onToggle={toggleSymptom}
@@ -1341,7 +1346,7 @@ export default function ComparisonStudio({
       {isDesktop && addSupplement}
 
       {selectedSymptoms.map((symId, idx) => {
-        const sym = activeSymptoms.find(s => s.id === symId);
+        const sym = chartSymptoms.find(s => s.id === symId);
         return seriesRow({
           id: symId,
           color: SYMPTOM_STYLES[idx].color,
@@ -1577,7 +1582,7 @@ export default function ComparisonStudio({
       {seriesTileItems.map((it) => {
         const fixed = it.unit === '/5';
         const avgVal = averageItems.items.find(a => a.id === it.id)?.val ?? null;
-        const sym = selectedSymptoms.includes(it.id) ? activeSymptoms.find(x => x.id === it.id) : null;
+        const sym = selectedSymptoms.includes(it.id) ? chartSymptoms.find(x => x.id === it.id) : null;
         const isHs = it.id === '__healthScore__';
         const val = fmtVal(it.val, fixed);
         let sub;

@@ -45,7 +45,7 @@ export function rankSupplements(items, stackEntries, dates) {
 
 // Symptoms (and wellbeing): `values` = that day's level (null when not rated).
 // Symptoms: highest 30-day average first; ones averaging under QUIET_BELOW, or rated on under MIN_DAYS days, fold away.
-// Wellbeing: most often rated first, nothing folded (there are only a few).
+// Wellbeing: most often rated first, nothing folded but hidden ones (there are only a few).
 export function rankSymptoms(symptoms, entries, dates, trackingMode, wellbeing = false) {
   const rows = (symptoms || [])
     .filter((s) => isWellbeing(s) === wellbeing)
@@ -58,13 +58,17 @@ export function rankSymptoms(symptoms, entries, dates, trackingMode, wellbeing =
       const avg = got.length ? got.reduce((a, b) => a + b, 0) / got.length : null;
       return { item, values, days: got.length, avg };
     });
+  // Hidden ones (off the list, history kept) fold away on their own, by name
+  const hidden = rows.filter((r) => r.item.active === false).sort((a, b) => byName(a.item, b.item));
+  const shown = rows.filter((r) => r.item.active !== false);
   if (wellbeing) {
-    return { top: rows.sort((a, b) => b.days - a.days || byName(a.item, b.item)), rest: [] };
+    return { top: shown.sort((a, b) => b.days - a.days || byName(a.item, b.item)), rest: [], hidden };
   }
   const loud = (r) => r.avg !== null && r.days >= MIN_DAYS && r.avg >= QUIET_BELOW;
   return {
-    top: rows.filter(loud).sort((a, b) => b.avg - a.avg || byName(a.item, b.item)),
-    rest: rows.filter((r) => !loud(r)).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || byName(a.item, b.item)),
+    top: shown.filter(loud).sort((a, b) => b.avg - a.avg || byName(a.item, b.item)),
+    rest: shown.filter((r) => !loud(r)).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || byName(a.item, b.item)),
+    hidden,
   };
 }
 

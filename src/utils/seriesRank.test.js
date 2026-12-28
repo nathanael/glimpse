@@ -57,6 +57,14 @@ describe('rankSymptoms', () => {
     expect(r.top.map((x) => x.item.id)).toEqual(['w']);
     expect(r.rest).toEqual([]);
   });
+  it('hidden symptoms fold into their own Hidden group, history intact', () => {
+    const withHidden = [...syms, { id: 'f', name: 'Fascial tightness', active: false }];
+    const he = { ...e, '2026-12-27-f-morning': { severity: 4 } };
+    const r = rankSymptoms(withHidden, he, dates, 'ampm');
+    expect(r.hidden.map((x) => x.item.id)).toEqual(['f']);
+    expect([...r.top, ...r.rest].some((x) => x.item.id === 'f')).toBe(false);
+    expect(r.hidden[0].values[dates.indexOf('2026-12-27')]).toBe(4);
+  });
 });
 
 describe('matches', () => {
