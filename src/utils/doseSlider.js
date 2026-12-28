@@ -1,28 +1,40 @@
-// Dose math for the drag-to-dose rows on Pills: a range from 10% to 200% of the usual dose, in
-// steps that suit its size (about 5% of it, rounded to 1, 2, 2.5 or 5 × a power of ten), sticky at
-// the usual dose and at one or two round doses (snapPoints). Past either end of the range is the "other dose" zone, where letting go asks for
-// a typed amount.
+// Dose math for the drag-to-dose rows on Pills: a range from one step to double the usual dose, in
+// even steps of about 10% of it (a round 1, 2, 2.5 or 5 × a power of ten that lands on the usual
+// dose where one does), with pills, capsules and drops in halves or whole ones. Past either end of
+// the range is the "other dose" zone, where letting go asks for a typed amount.
 
 import { nameScore } from './fuzzyMatch';
 import { FIRST_DOSE, isSpoon, spoonStep, fmtSpoon } from './units';
 
-export const niceStep = (usual) => {
+// Units counted one by one (any spelling people use), so their doses move in halves or wholes
+const COUNT_UNITS = new Set(['cap', 'caps', 'capsule', 'capsules', 'tab', 'tabs', 'tablet', 'tablets', 'softgel', 'softgels', 'pill', 'pills', 'drop', 'drops']);
+export const isCount = (unit) => COUNT_UNITS.has(String(unit || '').toLowerCase());
+
+// At most this many stops between one step and double the usual dose
+const MAX_STOPS = 24;
+const ROUND = [];
+for (let e = -4; e <= 6; e++) for (const c of [1, 2, 2.5, 5]) ROUND.push(Number((c * 10 ** e).toPrecision(6)));
+
+/** The step for a dose: about 10% of it, preferring one the usual dose is a whole number of. */
+export const niceStep = (usual, unit) => {
   if (!(usual > 0)) return 1;
-  const x = usual * 0.05;
-  const p = 10 ** Math.floor(Math.log10(x));
-  let best = 1, bd = Infinity;
-  for (const c of [1, 2, 2.5, 5, 10]) {
-    const d = Math.abs(Math.log(x / p / c));
-    if (d < bd) { bd = d; best = c; }
-  }
-  return Number((best * p).toPrecision(6));
+  if (isCount(unit)) return usual % 1 || usual < 2 ? 0.5 : 1;
+  const x = usual * 0.1;
+  const by = (a, b) => Math.abs(Math.log(a / x)) - Math.abs(Math.log(b / x));
+  const ok = ROUND.filter((s) => (usual * 2) / s <= MAX_STOPS + 1e-9);
+  const lands = ok.filter((s) => s >= x / 2 && s <= x * 2 && Math.abs(usual / s - Math.round(usual / s)) < 1e-6);
+  return (lands.length ? lands : ok).sort(by)[0];
 };
 
-// Teaspoons move in measuring-spoon steps (⅛, ¼ or ½ tsp) instead of 5% of the usual dose
+// Teaspoons move in measuring-spoon steps (⅛, ¼ or ½ tsp) instead
 export const doseRange = (usual, unit) => {
-  const step = isSpoon(unit) ? spoonStep(usual) : niceStep(usual);
-  const min = Math.max(step, Math.round((usual * 0.1) / step) * step);
-  return { step, min: Number(min.toPrecision(6)), max: usual * 2 };
+  if (isSpoon(unit)) {
+    const step = spoonStep(usual);
+    const min = Math.max(step, Math.round((usual * 0.1) / step) * step);
+    return { step, min: Number(min.toPrecision(6)), max: usual * 2 };
+  }
+  const step = niceStep(usual, unit);
+  return { step, min: Math.min(step, usual), max: usual * 2 };
 };
 
 // How far past an end the finger must go (as a share of the range) before it means "other dose"
@@ -35,13 +47,12 @@ export const OVER_ZONE = 0.15;
  * next to the usual dose don't count, since they add a click without adding a choice. So 100 mg
  * clicks at 50 and 150, 5,000 IU at 2,500 and 7,500, 2 caps at 1 and 3.
  */
-const WHOLE_UNITS = new Set(['caps', 'drops']);
 const MAX_SNAPS = 2;
 
 export const snapPoints = (usual, unit) => {
   const { step, min, max } = doseRange(usual, unit);
   const spoon = isSpoon(unit);
-  const whole = WHOLE_UNITS.has(unit);
+  const whole = isCount(unit);
   const near = step * (spoon ? 1 : SNAP * 2);
   const spacings = [];
   if (spoon) spacings.push(0.25, 0.5, 1, 2, 5, 10);
@@ -64,25 +75,26 @@ export const snapPoints = (usual, unit) => {
   return [];
 };
 
-// How close (in steps) the finger must come to the usual dose or a snap point to click into it
+// How close (in steps) a round dose may sit to the usual one and still be marked
 export const SNAP = 1.4;
 
-/** The dose a drag lands on: { dose, over, snap } where over is 'hi' | 'lo' | null and snap says it clicked into a round dose. */
+/** The dose a drag lands on: { dose, over, snap } where over is 'hi' | 'lo' | null and snap says it landed on the usual dose or a round one. */
 export const doseAt = (usual, raw, unit) => {
   const { step, min, max } = doseRange(usual, unit);
   const span = max - min;
   const over = raw > max + span * OVER_ZONE ? 'hi' : raw < min - span * OVER_ZONE ? 'lo' : null;
-  // The nearest of the usual dose and the round doses, if the finger is within its zone
-  let near = null, nd = Infinity;
-  for (const p of [usual, ...snapPoints(usual, unit)]) {
-    const d = Math.abs(raw - p);
-    if (d < nd) { nd = d; near = p; }
+  const marks = [usual, ...snapPoints(usual, unit)];
+  // Teaspoons: the round spoons click (a half-step zone) and never swallow the quarter beside them
+  if (isSpoon(unit)) {
+    let near = null, nd = Infinity;
+    for (const p of marks) { const d = Math.abs(raw - p); if (d < nd) { nd = d; near = p; } }
+    if (near != null && nd < step * 0.5) return { dose: near, over, snap: true };
   }
-  // Every spoon step is a real measure, so for teaspoons the round doses only click (a half-step
-  // zone) and never swallow the quarter beside them
-  if (near != null && nd < step * (isSpoon(unit) ? 0.5 : SNAP)) return { dose: near, over, snap: true };
-  const v = Math.min(max, Math.max(min, Math.round(raw / step) * step));
-  return { dose: Number(v.toPrecision(6)), over, snap: false };
+  // Otherwise every stop is an even step, plus the usual dose when it falls between two
+  let v = Math.min(max, Math.max(min, Math.round(raw / step) * step));
+  if (Math.abs(raw - usual) < Math.abs(raw - v)) v = usual;
+  const dose = Number(v.toPrecision(6));
+  return { dose, over, snap: marks.some((p) => Math.abs(p - dose) < 1e-9) };
 };
 
 /** Where a dose sits on the range, 0 to 1. */
@@ -91,7 +103,7 @@ export const dosePos = (usual, dose, unit) => {
   return Math.min(1, Math.max(0, (dose - min) / (max - min)));
 };
 
-export const fmtDose = (v, unit) => (isSpoon(unit) ? fmtSpoon(v) : v >= 1000 ? Math.round(v).toLocaleString('en-US') : String(Number(Number(v).toFixed(2))));
+export const fmtDose = (v, unit) => (isSpoon(unit) || (isCount(unit) && Number(v) % 0.5 === 0) ? fmtSpoon(v) : v >= 1000 ? Math.round(v).toLocaleString('en-US') : String(Number(Number(v).toFixed(2))));
 
 const median = (xs) => {
   if (!xs.length) return null;

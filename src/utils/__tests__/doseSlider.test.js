@@ -2,31 +2,41 @@ import { describe, it, expect } from 'vitest';
 import { niceStep, doseRange, doseAt, snapPoints, usualDoses, adHocChoices, fmtDose } from '../doseSlider';
 
 describe('doseSlider', () => {
-  it('picks steps that suit the dose', () => {
-    expect(niceStep(200)).toBe(10);
-    expect(niceStep(5000)).toBe(250);
-    expect(niceStep(600)).toBe(25);
-    expect(niceStep(3)).toBe(0.2);
-    expect(niceStep(1)).toBe(0.05);
+  it('moves in even steps of about 10% that land on the usual dose', () => {
+    expect(niceStep(2000, 'IU')).toBe(200);
+    expect(niceStep(400, 'mg')).toBe(50);
+    expect(niceStep(15, 'mg')).toBe(2.5);
+    expect(niceStep(1, 'mg')).toBe(0.1);
+    expect(niceStep(0.25, 'mg')).toBe(0.025);
+    // No round step lands on 78, so it's the nearest round one and 78 sits between two stops
+    expect(niceStep(78, 'mg')).toBe(10);
   });
-  it('ranges 10% to 200%', () => {
-    expect(doseRange(200)).toEqual({ step: 10, min: 20, max: 400 });
+  it('counts pills in halves or whole ones, whatever the unit is spelled', () => {
+    expect(niceStep(6, 'caps')).toBe(1);
+    expect(niceStep(3, 'cap')).toBe(1);
+    expect(niceStep(0.5, 'cap')).toBe(0.5);
+    expect(niceStep(1, 'tab')).toBe(0.5);
+    expect(doseRange(0.5, 'cap')).toEqual({ step: 0.5, min: 0.5, max: 1 });
+    expect(fmtDose(0.5, 'cap')).toBe('½');
+    expect(fmtDose(1.5, 'tab')).toBe('1½');
   });
-  it('snaps, sticks at the usual dose and flags the end zones', () => {
+  it('ranges from one step to double', () => {
+    expect(doseRange(200)).toEqual({ step: 20, min: 20, max: 400 });
+  });
+  it('lands on the nearest stop, the usual dose included, and flags the end zones', () => {
     expect(doseAt(200, 207)).toEqual({ dose: 200, over: null, snap: true });
-    expect(doseAt(200, 254)).toEqual({ dose: 250, over: null, snap: false });
+    expect(doseAt(200, 254)).toEqual({ dose: 260, over: null, snap: false });
     expect(doseAt(200, 420)).toEqual({ dose: 400, over: null, snap: false });
     expect(doseAt(200, 470)).toEqual({ dose: 400, over: 'hi', snap: false });
     expect(doseAt(200, -45)).toEqual({ dose: 20, over: 'lo', snap: false });
+    expect(doseAt(78, 81, 'mg').dose).toBe(80);
+    expect(doseAt(78, 77, 'mg').dose).toBe(78);
+    expect(doseAt(78, 72, 'mg').dose).toBe(70);
   });
-  it('clicks into a couple of round doses', () => {
-    expect(snapPoints(75, 'mg')).toEqual([50, 100]);
+  it('marks a couple of round doses', () => {
     expect(snapPoints(500, 'mg')).toEqual([250, 750]);
-    expect(snapPoints(1, 'g')).toEqual([0.5, 1.5]);
-    expect(snapPoints(3, 'caps')).toEqual([2, 4]);
-    expect(doseAt(75, 53, 'mg')).toEqual({ dose: 50, over: null, snap: true });
-    expect(doseAt(75, 60, 'mg')).toEqual({ dose: 60, over: null, snap: false });
-    expect(doseAt(500, 280, 'mg').dose).toBe(250);
+    expect(snapPoints(2000, 'IU')).toEqual([1000, 3000]);
+    expect(doseAt(500, 255, 'mg')).toEqual({ dose: 250, over: null, snap: true });
   });
   it('uses the median logged dose', () => {
     const items = [{ id: 'a', unit: 'mg', defaultDose: 0 }, { id: 'b', unit: 'IU' }];
