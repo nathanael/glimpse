@@ -67,7 +67,6 @@ const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeri
 function HealthChart({ values, flares, usual, onClick, label, control, footer, children }) {
   const id = `hc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const c = snapshotChart(values, flares, usual);
-  const first = new Date(); first.setDate(first.getDate() - (values.length - 1));
   return (
     <div className="hm-chart">
       <button type="button" className="hm-chart-hit" onClick={onClick} aria-label={`${label}, last ${values.length} days`} />
@@ -100,10 +99,6 @@ function HealthChart({ values, flares, usual, onClick, label, control, footer, c
             <path d={c.line} className="ln" />
           </svg>
         )}
-        <span className="hm-chart-ax">
-          <span>{shortDate(first)}</span>
-          <span>Today</span>
-        </span>
       </span>
       {footer}
     </div>
@@ -180,9 +175,9 @@ export default function Home({
   // on Health. Tapping the graph opens the picked one's page.
   const metrics = [
     { id: 'health', name: 'Health', series: trends.tracking, open: onProgress, page: 'Progress' },
+    { id: 'wellbeing', name: 'Wellbeing', series: trends.wellbeing, open: onWellbeing, page: 'Wellbeing' },
     { id: 'sleep', name: 'Sleep', series: trends.sleep, open: onSleep, page: 'Sleep',
       note: sleepError || (night?.stale ? `to ${night.label}` : span === 1 ? 'last night' : null), dim: night?.stale },
-    { id: 'wellbeing', name: 'Wellbeing', series: trends.wellbeing, open: onWellbeing, page: 'Wellbeing' },
   ].map((m) => {
     const v = spanValue(m.series, m.span ?? span);
     return { ...m, v, dim: m.dim ?? v.stale };
