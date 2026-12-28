@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './protocolPlan.css';
-import { SOURCE_LABELS, doseText, pendingAlerts, findByName, addDaysKey, isPhase } from '../protocolPlan/plan';
+import { SOURCE_LABELS, doseText, pendingAlerts, findByName, addDaysKey, isPhase, moveStart } from '../protocolPlan/plan';
 
 // Opens over the app when the protocol plan has news. Kept short on purpose:
 //  - new or revised upcoming items come as ONE list card (name + start date); details live on the Plan tab
@@ -94,7 +94,7 @@ export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onA
     autoAdded.current.delete(item.itemId);
     // A supplement's schedule follows the new start (App's plan → schedule sync); a habit has none, so hide it
     if (item.linked?.kind !== 'supplement') onHideLinked(item, { silent: true });
-    plan.editItem(item, { startDate: addDaysKey(todayKey, days) });
+    plan.editItem(item, moveStart(item, addDaysKey(todayKey, days)));
     next();
   };
   const notTaking = () => { onHideLinked(item); done(); };

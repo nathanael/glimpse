@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { phaseOf, pendingAlerts, timelineRange, barFor, addDaysKey, daysBetween, groupItems, doseText, findByName } from '../plan';
+import { phaseOf, pendingAlerts, timelineRange, barFor, addDaysKey, daysBetween, groupItems, doseText, findByName, moveStart, shiftEnd } from '../plan';
 
 const T = '2026-11-22';
 describe('protocol plan', () => {
@@ -116,5 +116,20 @@ describe('takingSince', () => {
   it('returns the earlier list start only', () => {
     expect(takingSince({ startDate: '2026-11-21' }, { schedule: { startDate: '2026-09-10' } })).toBe('2026-09-10');
     expect(takingSince({ startDate: '2026-11-21' }, { schedule: { startDate: '2026-11-22' } })).toBeNull();
+  });
+});
+
+describe('moveStart keeps the plan length', () => {
+  it('moves the end by the same days', () => {
+    expect(moveStart({ startDate: '2026-12-28', endDate: '2027-01-25' }, '2027-01-18')).toEqual({ startDate: '2027-01-18', endDate: '2027-02-15' });
+    expect(moveStart({ startDate: '2027-01-10', endDate: '2027-01-20' }, '2027-01-05')).toEqual({ startDate: '2027-01-05', endDate: '2027-01-15' });
+  });
+  it('leaves an open-ended or unstarted plan alone', () => {
+    expect(moveStart({ startDate: '2026-12-28' }, '2027-01-04')).toEqual({ startDate: '2027-01-04' });
+    expect(moveStart({ endDate: '2027-02-01' }, '2027-01-04')).toEqual({ startDate: '2027-01-04' });
+  });
+  it('shiftEnd crosses months and years', () => {
+    expect(shiftEnd('2026-12-31', '2026-12-01', '2026-12-22')).toBe('2027-01-21');
+    expect(shiftEnd(null, '2026-12-01', '2026-12-22')).toBe(null);
   });
 });

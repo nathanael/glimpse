@@ -3,7 +3,7 @@ import './protocolPlan.css';
 import { INPUT_CATEGORIES } from '../utils/constants';
 import { reconstructStateAtEntry } from '../utils/helpers';
 import { applySupplementPatch, applyInputPatch, formatSupplementChange, formatInputChange } from '../utils/protocolHistory';
-import { kindOf, SOURCE_LABELS, phaseOf, daysBetween } from '../protocolPlan/plan';
+import { kindOf, SOURCE_LABELS, phaseOf, daysBetween, moveStart } from '../protocolPlan/plan';
 import SchedulePicker, { formatSchedule } from './SchedulePicker';
 import { DraftInput, ChangeLog } from './listParts';
 import { UNITS } from '../utils/units';
@@ -103,8 +103,7 @@ export default function ItemPanel({
     const v = e.target.value || null;
     if (field === 'startDate' && !v) return;
     if (field === 'endDate' && v && plan.startDate && v < plan.startDate) return;
-    if (field === 'startDate' && plan.endDate && v > plan.endDate) return;
-    onEditPlan(plan, { [field]: v });
+    onEditPlan(plan, field === 'startDate' ? moveStart(plan, v) : { [field]: v });
   };
   const segmented = (options, current, onPick) => (
     <div className="lr-seg">

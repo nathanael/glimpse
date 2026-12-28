@@ -69,6 +69,16 @@ export const daysBetween = (a, b) => {
   return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);
 };
 
+// Moving a start keeps the plan's length: the end moves by the same number of days. Returns the fields
+// to save ({ startDate } alone when there is no end, or no old start to measure from).
+export const shiftEnd = (end, oldStart, newStart) =>
+  (end && oldStart && newStart ? addDaysKey(end, daysBetween(oldStart, newStart)) : end);
+export const moveStart = (item, startDate) => (
+  item.endDate && item.startDate && startDate
+    ? { startDate, endDate: shiftEnd(item.endDate, item.startDate, startDate) }
+    : { startDate }
+);
+
 // Timeline window: two weeks back to eight weeks ahead, widened to fit every non-ended item's start.
 export const timelineRange = (items, todayKey, { back = 14, ahead = 56 } = {}) => {
   let from = addDaysKey(todayKey, -back);

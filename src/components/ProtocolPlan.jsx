@@ -3,7 +3,7 @@ import './protocolPlan.css';
 import NavBar from './NavBar';
 import {
   KINDS, kindOf, SOURCE_LABELS, phaseOf, timelineRange, barFor, addDaysKey, daysBetween, doseText,
-  dragDates, planSections,
+  dragDates, planSections, shiftEnd,
 } from '../protocolPlan/plan';
 
 // Protocol plan: what Nicole has recommended (written by the Glimpse Health MCP) and what Nate plans
@@ -86,6 +86,8 @@ function PlanForm({ initial, todayKey, onSave, onCancel }) {
     reason: '', watchFor: '', condition: '', ...initial,
   }));
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  // Moving the start moves the end with it (same length); the end can still be changed after
+  const setStart = (e) => { const v = e.target.value; setF((p) => ({ ...p, startDate: v, endDate: v ? shiftEnd(p.endDate, p.startDate, v) : p.endDate })); };
   // A plan item may have no start yet (Claude's "planned" items often don't): saving must not need one.
   const problem = !f.name.trim() ? 'Give it a name to save.'
     : f.startDate && f.endDate && f.endDate < f.startDate ? 'The end date is before the start date.' : null;
@@ -114,7 +116,7 @@ function PlanForm({ initial, todayKey, onSave, onCancel }) {
         <label className="grow">How often<input value={f.frequency ?? ''} onChange={set('frequency')} placeholder="twice daily with food" /></label>
       </div>
       <div className="pp-row">
-        <label>Start<input type="date" value={f.startDate || ''} onChange={set('startDate')} /></label>
+        <label>Start<input type="date" value={f.startDate || ''} onChange={setStart} /></label>
         <label>End (optional)<input type="date" value={f.endDate || ''} onChange={set('endDate')} /></label>
       </div>
       {initial?.author && initial.author !== 'nate' && <p className="pp-muted">Your changes are kept even if Claude later revises this item.</p>}

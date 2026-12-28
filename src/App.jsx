@@ -86,7 +86,7 @@ import { scheduleFixes, relinks } from './protocolPlan/listSync';
 import PlanAlerts from './components/PlanAlerts';
 import PlanHideSheet from './components/PlanHideSheet';
 import { useProtocolPlan } from './hooks/useProtocolPlan';
-import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef, isPhase } from './protocolPlan/plan';
+import { stackItemFrom, inputItemFrom, groupItems, planItemsView, resolveSelection, planTag, phaseOf, findByName, planForDef, isPhase, moveStart } from './protocolPlan/plan';
 import ItemPanel from './components/ItemPanel';
 import { splitLongDescriptions } from './utils/itemNotes';
 import { makeId } from './utils/listHelpers';
@@ -670,7 +670,7 @@ function App() {
       todayKey={planTodayKey}
       onCancel={() => setPlanHide(null)}
       onDelay={(startDate) => {
-        editPlanItem(planHide.plan, { startDate });
+        editPlanItem(planHide.plan, moveStart(planHide.plan, startDate));
         setLastAction(`${planHide.def.name} starts again ${new Date(`${startDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
         setPlanHide(null);
       }}

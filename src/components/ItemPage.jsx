@@ -13,6 +13,7 @@ import { applySymptomPatch, formatSymptomChange } from '../utils/symptomHistory'
 import { availableGroups, nextGroupOrder } from '../utils/symptomGroups';
 import { isWellbeing, colorIndex } from '../utils/wellbeing';
 import { timeLabel } from '../utils/timeOfDay';
+import { shiftEnd } from '../protocolPlan/plan';
 import { STRIP_COLOR } from './severityStyle';
 import { CloseButton, useRiseIn } from './overlay';
 import NavBar from './NavBar';
@@ -298,7 +299,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
           <div className="u-sec">STARTS</div>
           <div className="u-chips u-tiles">
             <DateTile value={draft.start} label="Start date" className="wide"
-              onChange={(v) => setDraft((d) => ({ ...d, start: v, end: d.end && d.end < v ? v : d.end }))} />
+              onChange={(v) => setDraft((d) => ({ ...d, start: v, end: shiftEnd(d.end, d.start, v) }))} />
           </div>
           <div className="u-sec">ENDS</div>
           <div className="u-chips u-tiles">
