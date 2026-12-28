@@ -17,6 +17,7 @@ import { getProtocolEvents, normalRange, changeEffect, addDays } from '../utils/
 import { getInputEvents, nextDayEffect, majorEvents } from '../utils/inputEvents';
 import HealthScoreCompact from './HealthScoreCompact';
 import SeriesPicker from './SeriesPicker';
+import SeriesAdd from './SeriesAdd';
 import { useHealthScore } from '../hooks/useHealthScore';
 import { computeHealthScore } from '../utils/healthScore';
 import { useGarminSleep } from '../hooks/useGarminSleep';
@@ -939,6 +940,25 @@ export default function ComparisonStudio({
   const showDots = timeframe <= 7;
 
   // ── Series pickers ──
+  // Phone: one "Add to chart" page for every type (SeriesAdd); desktop keeps a picker per type
+  const [showAdd, setShowAdd] = useState(false);
+  const addPanel = !isDesktop && showAdd && (
+    <SeriesAdd
+      supplements={allSupplements}
+      symptoms={activeSymptoms}
+      entries={entries}
+      stackEntries={stackEntries}
+      trackingMode={trackingMode}
+      todayStr={todayStr}
+      selectedSupplements={selectedSupplements}
+      selectedSymptoms={selectedSymptoms}
+      suppColors={SUPPLEMENT_STYLES.map(st => st.color)}
+      symColors={SYMPTOM_STYLES.map(st => st.color)}
+      onToggleSupplement={toggleSupplement}
+      onToggleSymptom={toggleSymptom}
+      onClose={() => setShowAdd(false)}
+    />
+  );
   const supplementPickerPanel = showSupplementPicker && (
     <SeriesPicker
       title="Supplements" noun="supplements" isDesktop={isDesktop}
@@ -1334,7 +1354,9 @@ export default function ComparisonStudio({
           {isDesktop && addSleep}
         </>
       )}
-      {!isDesktop && <>{addSupplement}{addSymptom}{addSleep}</>}
+      {!isDesktop && (selectedSupplements.length < 3 || selectedSymptoms.length < 3) && (
+        <button className="dn-btn is-add" onClick={() => { setShowAdd(true); haptic('light'); }}>+ Add</button>
+      )}
     </div>
   );
 
@@ -1533,6 +1555,7 @@ export default function ComparisonStudio({
 
   return (
     <div className={`is${isDesktop ? ' desktop' : ''}`}>
+      {addPanel}
       {supplementPickerPanel}
       {symptomPickerPanel}
       {sleepPickerPanel}
