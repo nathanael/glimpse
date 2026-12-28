@@ -68,6 +68,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
   const item = (isSupp ? stackItems : isFactor ? inputItems : symptoms).find((i) => i.id === id);
   const [sheet, setSheet] = useState(null);   // which setting is being changed
   const [draft, setDraft] = useState({});
+  const [datesTried, setDatesTried] = useState(false); // Save pressed on dates that can't be saved
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') (sheet ? setSheet(null) : onClose()); };
@@ -107,9 +108,11 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       start: plan?.startDate || null,
       end: plan?.endDate || null,
     });
+    setDatesTried(false);
     setSheet(which);
   };
   const set = (k) => (v) => setDraft((d) => ({ ...d, [k]: v }));
+  const datesWrong = sheet === 'dates' && !!(draft.start && draft.end && draft.end < draft.start);
 
   const save = () => {
     if (sheet === 'name' && draft.name.trim()) patch({ name: draft.name.trim() });
@@ -125,6 +128,9 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       patch({ schedule: s, timeOfDay: draft.time || null });
     }
     if (sheet === 'dates') {
+      // An end before the start can't be saved: say so and keep the sheet open (it used to snap the
+      // end back to the start without a word, so the change looked like it never saved)
+      if (datesWrong) { setDatesTried(true); return; }
       const fields = {};
       if (draft.start !== (plan.startDate || null)) fields.startDate = draft.start;
       if (draft.end !== (plan.endDate || null)) fields.endDate = draft.end;
@@ -304,9 +310,10 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
           <div className="u-sec">ENDS</div>
           <div className="u-chips u-tiles">
             <DateTile value={draft.end} label="Pick end date" className="span2"
-              onChange={(v) => setDraft((d) => ({ ...d, end: d.start && v < d.start ? d.start : v }))} />
+              onChange={set('end')} />
             <button type="button" className={draft.end ? '' : 'on'} aria-pressed={!draft.end} onClick={() => set('end')(null)}>No end</button>
           </div>
+          {datesWrong && datesTried && <p className="u-hint u-center u-err" role="alert">That’s before it starts ({dayText(draft.start)}).</p>}
           {plan.planned && (plan.planned.startDate !== undefined || plan.planned.endDate !== undefined) && (
             <p className="u-hint u-center">
               The plan said {[plan.planned.startDate !== undefined && `start ${plan.planned.startDate ? dayText(plan.planned.startDate) : 'unset'}`, plan.planned.endDate !== undefined && `end ${plan.planned.endDate ? dayText(plan.planned.endDate) : 'open'}`].filter(Boolean).join(', ')}.

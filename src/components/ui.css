@@ -134,6 +134,7 @@ button.u-row:active, .u-row.tap:active { transform: scale(.97); }
 /* A field's label above it, and a quiet hint under it */
 .u-label { display: block; margin: 22px 0 8px; font-size: 13px; color: var(--u-dim); }
 .u-hint { margin: 12px 0 0; font-size: 14px; line-height: 1.4; color: var(--u-dim); }
+.u-hint.u-err { color: var(--u-danger); }
 
 /* Buttons */
 .u-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--u-btn); color: var(--u-text); font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; box-sizing: border-box; }
