@@ -1,84 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './protocolPlan.css';
-import NavBar from './NavBar';
+import PlanPhone from './PlanPhone';
 import {
-  KINDS, kindOf, SOURCE_LABELS, phaseOf, timelineRange, barFor, addDaysKey, daysBetween, doseText,
-  dragDates, planSections, shiftEnd,
+  KINDS, kindOf, phaseOf, timelineRange, barFor, addDaysKey, daysBetween, doseText,
+  dragDates, planSections, shiftEnd, formToPlan,
 } from '../protocolPlan/plan';
 
 // Protocol plan: what Nicole has recommended (written by the Glimpse Health MCP) and what Nate plans
-// himself, on a timeline. Desktop shows the calendar with a detail panel; the phone shows the list.
+// himself, on a timeline. Desktop shows the calendar with a detail panel; the phone page is PlanPhone.jsx.
 
 const fmt = (key, opts = { month: 'short', day: 'numeric' }) =>
   key ? new Date(`${key}T12:00:00`).toLocaleDateString('en-US', opts) : '';
-const spanText = (item) => {
-  if (!item.startDate) return 'Start date not set';
-  const start = `${fmt(item.startDate, { weekday: 'short', month: 'short', day: 'numeric' })}`;
-  const end = item.endedOn || item.endDate;
-  if (!end) return item.kind === 'test' ? start : `From ${start}`;
-  const days = daysBetween(item.startDate, end) + 1;
-  const len = days % 7 === 0 ? `${days / 7} week${days === 7 ? '' : 's'}` : `${days} days`;
-  return `${start} → ${fmt(end)} · ${len}`;
-};
-
-export function PlanDetail({ item, todayKey, onEnd, onEdit, onRemove, onAddToList, onClose }) {
-  const [ending, setEnding] = useState(false);
-  const [endReason, setEndReason] = useState('');
-  const [outcome, setOutcome] = useState('');
-  const phase = phaseOf(item, todayKey);
-  const k = kindOf(item.kind);
-  const src = item.source || {};
-  return (
-    <div className="pp-detail">
-      <div className="pp-detail-head">
-        <span className="pp-kind" style={{ '--c': k.color }}>{k.label}</span>
-        <span className={`pp-phase ${phase}`}>{phase === 'active' ? 'Active' : phase === 'upcoming' ? 'Upcoming' : 'Ended'}</span>
-        {onClose && <button className="pp-x" aria-label="Close details" onClick={onClose}>×</button>}
-      </div>
-      <h3>{item.name}</h3>
-      {doseText(item) && <p className="pp-dose">{doseText(item)}</p>}
-      <p className="pp-when">{spanText(item)}</p>
-      {item.since && <p className="pp-muted">You've been taking it since {fmt(item.since, { month: 'short', day: 'numeric', year: 'numeric' })}; the plan continues it from here.</p>}
-      {item.planned && (item.planned.startDate !== undefined || item.planned.endDate !== undefined) && (
-        <p className="pp-muted">You changed the dates. The plan said {item.planned.startDate !== undefined ? `start ${fmt(item.planned.startDate) || 'unset'}` : ''}{item.planned.startDate !== undefined && item.planned.endDate !== undefined ? ', ' : ''}{item.planned.endDate !== undefined ? `end ${fmt(item.planned.endDate) || 'open'}` : ''}.</p>
-      )}
-      {item.condition && <p className="pp-cond">{item.condition}</p>}
-      {item.reason && <><h4>Why</h4><p>{item.reason}</p></>}
-      {item.watchFor && <><h4>Watch for</h4><p>{item.watchFor}</p></>}
-      {(item.endReason || item.outcome) && (
-        <>
-          <h4>How it ended</h4>
-          {item.endReason && <p>{item.endReason}</p>}
-          {item.outcome && <p className="pp-muted">Outcome: {item.outcome}</p>}
-        </>
-      )}
-      <p className="pp-src">
-        {SOURCE_LABELS[src.type] || 'Source'}{src.date ? ` · ${fmt(src.date, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
-        {src.link && <> · <a href={src.link} target="_blank" rel="noreferrer">open</a></>}
-        {item.author && item.author !== 'nate' && <span className="pp-muted"> · added by Claude</span>}
-        {item.fromList && <span className="pp-muted"> · from your supplement list</span>}
-      </p>
-      {item.linked && <p className="pp-muted">On your {item.linked.kind === 'factor' ? 'habits' : 'supplement'} list</p>}
-      {ending ? (
-        <div className="pp-form">
-          <label>Why stop<input value={endReason} onChange={(e) => setEndReason(e.target.value)} placeholder="Trial finished, side effects…" /></label>
-          <label>What you noticed<input value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="Less bloating, no change…" /></label>
-          <div className="pp-actions">
-            <button className="dn-btn primary" onClick={() => { onEnd(item, { endedOn: todayKey, endReason: endReason.trim(), outcome: outcome.trim() }); setEnding(false); }}>End today</button>
-            <button className="dn-btn ghost" onClick={() => setEnding(false)}>Cancel</button>
-          </div>
-        </div>
-      ) : (
-        <div className="pp-actions">
-          {phase === 'active' && !item.linked && item.kind !== 'test' && onAddToList && <button className="dn-btn primary" onClick={() => onAddToList(item)}>Add to my list</button>}
-          {phase !== 'ended' && <button className="dn-btn" onClick={() => setEnding(true)}>End</button>}
-          {onEdit && <button className="dn-btn ghost" onClick={() => onEdit(item)}>Edit</button>}
-          {onRemove && <button className="dn-btn ghost pp-danger" onClick={() => onRemove(item)}>Remove from plan</button>}
-        </div>
-      )}
-    </div>
-  );
-}
 
 function PlanForm({ initial, todayKey, onSave, onCancel }) {
   const [f, setF] = useState(() => ({
@@ -94,16 +26,7 @@ function PlanForm({ initial, todayKey, onSave, onCancel }) {
   const [tried, setTried] = useState(false);
   const save = () => {
     if (problem) { setTried(true); return; }
-    const doseIn = String(f.dose ?? '').trim();
-    const num = Number(doseIn);
-    const dose = initial && doseIn === String(initial.dose ?? '') ? (initial.dose ?? null)
-      : doseIn === '' ? null : Number.isFinite(num) ? num : doseIn;
-    onSave({
-      ...(initial?.itemId ? { itemId: initial.itemId } : {}),
-      name: f.name.trim(), kind: f.kind, dose, unit: f.unit.trim() || null,
-      frequency: f.frequency.trim() || null, startDate: f.startDate || null, endDate: f.endDate || null,
-      reason: f.reason.trim() || null, watchFor: f.watchFor.trim() || null, condition: f.condition.trim() || null,
-    });
+    onSave(formToPlan(f, initial));
   };
   return (
     <div className="pp-detail pp-form">
@@ -274,30 +197,6 @@ function RowMenu({ menu, todayKey, onEdit, onEnd, onRemove, onClose }) {
   );
 }
 
-function PlanList({ items, todayKey, selectedId, onSelect, renderDetail }) {
-  const groups = useMemo(() => planSections(items, todayKey), [items, todayKey]);
-  const section = (title, list) => list.length > 0 && (
-    <div className="pp-list-sec" key={title}>
-      <div className="pp-tl-group">{title}</div>
-      {list.map((item) => (
-        <div key={item.itemId}>
-          <button className={`pp-list-row ${selectedId === item.itemId ? 'on' : ''}`} onClick={() => onSelect(selectedId === item.itemId ? null : item.itemId)}>
-            <i style={{ background: kindOf(item.kind).color }} />
-            <span><b>{item.name}</b><small>{spanText(item)}</small></span>
-          </button>
-          {selectedId === item.itemId && renderDetail(item)}
-        </div>
-      ))}
-    </div>
-  );
-  return (
-    <div className="pp-list">
-      {items.length === 0 && <div className="pp-empty">Nothing planned yet. Items Claude adds from your calls with Nicole show up here, or plan one yourself.</div>}
-      {groups.map(([title, list]) => section(title, title === 'Ended' ? list.slice(0, 20) : list))}
-    </div>
-  );
-}
-
 // items: the whole protocol as the Timeline shows it (planItemsView). On desktop this is the
 // Timeline view of the Protocol tab: selection, the side panel and end/remove belong to the tab, so
 // the same panel serves the Today checklist. The phone page keeps its own list, detail and form.
@@ -326,17 +225,6 @@ export default function ProtocolPlan({
   };
   const undo = () => { plan.restoreItem(removed.itemId); setRemoved(null); clearTimeout(undoTimer.current); };
 
-  const detail = (item, closable) => (
-    <PlanDetail
-      item={item}
-      todayKey={todayKey}
-      onEnd={(i, data) => (onEndPlan ? onEndPlan(i, data) : i.fromList ? plan.editItem(i, { status: 'ended', ...data }) : plan.endItem(i.itemId, data))}
-      onEdit={(i) => setForm(i)}
-      onRemove={remove}
-      onAddToList={onAddToList}
-      onClose={closable ? () => setSelectedId(null) : null}
-    />
-  );
   const formEl = form && (
     <PlanForm
       initial={form.itemId ? form : null}
@@ -379,20 +267,12 @@ export default function ProtocolPlan({
     );
   }
   return (
-    <div className="pp mobile">
-      <NavBar back={onClose} backLabel={backLabel} title="Protocol plan" />
-      {plan.error && <div className="pp-err pp-err-bar">{plan.error}</div>}
-      <div className="pp-scroll">
-        {formEl}
-        {undoBar}
-        <PlanList items={items} todayKey={todayKey} selectedId={selectedId} onSelect={setSelectedId} renderDetail={(i) => detail(i, false)} />
-      </div>
-      {/* Adding is the same + as every phone list: bottom right, by the thumb */}
-      {!form && (
-        <button type="button" className="u-fab pp-fab" aria-label="Plan an item" onClick={() => { setForm({}); setSelectedId(null); }}>
-          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-      )}
-    </div>
+    <PlanPhone
+      items={items} todayKey={todayKey} error={plan.error} backLabel={backLabel} onClose={onClose}
+      startNew={startNew} undoBar={undoBar} onAddToList={onAddToList} onRemove={remove}
+      onEnd={(i, data) => (onEndPlan ? onEndPlan(i, data) : i.fromList ? plan.editItem(i, { status: 'ended', ...data }) : plan.endItem(i.itemId, data))}
+      onSaveEdit={(item, data) => (onEditPlan || plan.editItem)(item, data)}
+      onCreate={(data) => (onCreate ? onCreate(data) : plan.saveOwnItem(data))}
+    />
   );
 }

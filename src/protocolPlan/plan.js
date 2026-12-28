@@ -282,3 +282,52 @@ export const planTag = (plan) => {
   const until = plan.endDate ? `until ${new Date(`${plan.endDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : '';
   return [who, until].filter(Boolean).join(' · ') || null;
 };
+
+// Phone list row: how far along an item is (0-1, or null with no end) and its short status words.
+// Active: "8 days left" / "12 wks left" / "Last day" / "Ongoing"; upcoming: "Starts tomorrow" /
+// "Starts Wed" / "Starts Jan 3" / "No start date"; ended: "Ended Dec 4".
+const shortDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+export const planProgress = (item, todayKey) => {
+  const phase = phaseOf(item, todayKey);
+  if (phase === 'ended') {
+    const end = item.endedOn || item.endDate;
+    return { phase, frac: null, label: end ? `Ended ${shortDay(end)}` : 'Ended' };
+  }
+  if (phase === 'upcoming') {
+    if (!item.startDate) return { phase, frac: null, label: 'No start date' };
+    const n = daysBetween(todayKey, item.startDate);
+    const label = n === 1 ? 'Starts tomorrow'
+      : n < 7 ? `Starts ${new Date(`${item.startDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })}`
+        : `Starts ${shortDay(item.startDate)}`;
+    return { phase, frac: null, label };
+  }
+  if (!item.endDate) return { phase, frac: null, label: 'Ongoing' };
+  const left = daysBetween(todayKey, item.endDate);
+  const total = item.startDate ? daysBetween(item.startDate, item.endDate) + 1 : null;
+  const frac = total ? Math.min(1, Math.max(0, (daysBetween(item.startDate, todayKey) + 1) / total)) : null;
+  const label = left <= 0 ? 'Last day' : left < 14 ? `${left} day${left === 1 ? '' : 's'} left` : `${Math.round(left / 7)} wks left`;
+  return { phase, frac, label };
+};
+
+// Phone list order: what ends soonest first (open-ended last); upcoming soonest first; ended latest first
+export const phoneGroups = (items, todayKey) => {
+  const g = groupItems(items, todayKey);
+  const endKey = (i) => i.endDate || '9999';
+  g.active.sort((a, b) => endKey(a).localeCompare(endKey(b)) || (a.name || '').localeCompare(b.name || ''));
+  return g;
+};
+
+// A plan form's fields as the item to save. An unchanged dose keeps its original type (number or text).
+export const formToPlan = (f, initial) => {
+  const doseIn = String(f.dose ?? '').trim();
+  const num = Number(doseIn);
+  const dose = initial && doseIn === String(initial.dose ?? '') ? (initial.dose ?? null)
+    : doseIn === '' ? null : Number.isFinite(num) ? num : doseIn;
+  const t = (v) => String(v ?? '').trim() || null;
+  return {
+    ...(initial?.itemId ? { itemId: initial.itemId } : {}),
+    name: f.name.trim(), kind: f.kind, dose, unit: t(f.unit),
+    frequency: t(f.frequency), startDate: f.startDate || null, endDate: f.endDate || null,
+    reason: t(f.reason), watchFor: t(f.watchFor), condition: t(f.condition),
+  };
+};

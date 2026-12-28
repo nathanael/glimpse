@@ -1,0 +1,247 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../src/components/ui.css">
+<link rel="stylesheet" href="../src/components/desktopNav.css">
+<link rel="stylesheet" href="../src/components/protocolPlan.css">
+<style>
+body{margin:0;background:#1c1d22;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#e5e7eb;padding:30px 40px}
+h1.t{font-size:30px;margin:0 0 6px}
+.optrow{display:grid;grid-template-columns:200px repeat(3,375px);gap:28px;margin:34px 0 0;align-items:start}
+.lab h2{font-size:26px;margin:0 0 8px}.lab p{font-size:15px;line-height:1.45;color:#9ca3af;margin:0}
+.cap{font-size:14px;color:#9ca3af;margin:0 0 8px;text-align:center;letter-spacing:.04em;text-transform:uppercase}
+.ph{position:relative;width:375px;height:760px;border-radius:34px;overflow:hidden;background:#08090a;box-shadow:0 0 0 8px #000,0 0 0 9px #333}
+.ph .u-screen,.ph .pp.mobile{position:absolute;padding-top:0}
+.scroll{flex:1;overflow:hidden;padding:4px 14px 0}
+.ph .u-fab{position:absolute;right:18px;bottom:22px}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--c,#8b5cf6);border-radius:3px}
+.u-row .u-t .bar{width:100%}
+.dates{display:flex;justify-content:space-between;font-size:13px;color:var(--u-faint);margin-top:6px}
+.big{margin:22px 4px 2px;font-size:32px;font-weight:700;letter-spacing:-.01em}
+.sub{margin:0 4px;font-size:16px;color:var(--u-dim)}
+.acts{position:absolute;left:14px;right:14px;bottom:22px;display:flex;flex-direction:column;gap:10px}
+.acts .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:600;background:rgba(74,222,128,.12);color:#4ade80}
+.pill.up{background:rgba(167,139,250,.14);color:#c4b5fd}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.stats>div{background:var(--u-surface);box-shadow:inset 0 0 0 1px var(--u-line);border-radius:14px;padding:12px}
+.stats small{display:block;font-size:12px;color:var(--u-faint)}.stats b{display:block;font-size:17px;margin-top:3px;font-weight:600}
+.note{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--u-surface);box-shadow:inset 0 0 0 1px var(--u-line)}
+.note small{font-size:12px;color:var(--u-faint);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.note p{margin:6px 0 0;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note a{display:block;margin-top:6px;color:var(--u-accent-2);font-size:14px;font-weight:600}
+.u-field input{color:var(--u-text)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.ph .u-sheet{position:absolute}
+.u-field .r{font-style:normal;margin-left:auto;color:var(--u-dim);font-weight:600;font-size:15px}
+.secn{color:var(--u-mute);font-weight:600;margin-left:4px}
+.sticky{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 22px;background:var(--u-bar);border-top:1px solid var(--u-line);display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.u-row{min-height:64px}
+.pp-detail{margin:4px 0 10px}
+</style></head><body>
+<h1 class="t">Phone Protocol plan: options</h1>
+<p style="color:#9ca3af;font-size:16px;margin:0">Real plan items. Every option uses the app's shared rows, fields and soft violet buttons. Long text (why, watch for, source) is one tap away instead of on screen.</p>
+
+<!-- NOW -->
+<div class="optrow">
+<div class="lab"><h2>Now</h2><p>Small buttons, Save on the left, every field shown when you tap an item.</p></div>
+<div><p class="cap">List</p><div class="ph"><div class="pp mobile">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button></div><h2>Protocol plan</h2><div class="u-nav-r"></div></div>
+ <div class="pp-scroll"><div class="pp-list">
+  <div class="pp-tl-group">Core supplements (continue 4 months, then review)</div>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>Magnesium</b><small>Sat, Nov 21 → Mar 20 · 17 weeks</small></span></button>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>Digex enzymes</b><small>Sat, Nov 21 → Mar 20 · 17 weeks</small></span></button>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>Glycine</b><small>Sat, Nov 21 → Mar 20 · 17 weeks</small></span></button>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>Vitamin C</b><small>Sat, Nov 21 → Mar 20 · 17 weeks</small></span></button>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>Zinc carnosine</b><small>Sat, Nov 21 → Mar 20 · 17 weeks</small></span></button>
+  <div class="pp-tl-group">Microbiome support (16 weeks, add one at a time in this order)</div>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>BioGaia Protectis</b><small>Tue, Nov 24 → Mar 16 · 113 days</small></span></button>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>PHGG</b><small>Tue, Dec 8 → Mar 13 · 96 days</small></span></button>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>Invivo Bio.Me Mind + Mood</b><small>Fri, Dec 18 → Mar 13 · 86 days</small></span></button>
+  <div class="pp-tl-group">Trials</div>
+  <button class="pp-list-row"><i style="background:#8b5cf6"></i><span><b>B6 PLP</b><small>Tue, Nov 24 → Jan 5 · 6 weeks</small></span></button>
+ </div></div>
+ <button class="u-fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div></div></div>
+<div><p class="cap">Tap an item</p><div class="ph"><div class="pp mobile">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button></div><h2>Protocol plan</h2><div class="u-nav-r"></div></div>
+ <div class="pp-scroll"><div class="pp-list">
+  <div class="pp-tl-group">Trials</div>
+  <button class="pp-list-row on"><i style="background:#8b5cf6"></i><span><b>B6 PLP</b><small>Tue, Nov 24 → Jan 5 · 6 weeks</small></span></button>
+  <div class="pp-detail"><div class="pp-detail-head"><span class="pp-kind" style="--c:#8b5cf6">Supplement</span><span class="pp-phase active">Active</span></div>
+  <h3>B6 PLP</h3><p class="pp-dose">15 mg · Vitamin B6 as P5P: 15mg Tue, Thu, Sat mornings with food, never two days in a row. New schedule from 3 Dec (last old dose 30 Nov). Max 25mg.</p>
+  <p class="pp-when">Tue, Nov 24 → Jan 5 · 6 weeks</p>
+  <h4>Why</h4><p>Trial requested by Nate 2026-11-24 for finger nerve pain / muscle tension. 1 Dec: moved to 3x/week to fit the clearance-spacing plan; review 5 Jan.</p>
+  <h4>Watch for</h4><p>Neuropathy: increased numbness or tingling means stop. Do not exceed 25mg per dose or 3 doses a week. Check total B6 from other products. Recheck PLP at next blood draw.</p>
+  <p class="pp-src">You · Nov 24, 2026 · added by Claude</p><p class="pp-muted">On your supplement list</p>
+  <div class="pp-actions"><button class="dn-btn">End</button><button class="dn-btn ghost">Edit</button><button class="dn-btn ghost pp-danger">Remove from plan</button></div></div>
+ </div></div>
+</div></div></div>
+<div><p class="cap">Edit</p><div class="ph"><div class="pp mobile">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button></div><h2>Protocol plan</h2><div class="u-nav-r"></div></div>
+ <div class="pp-scroll"><div class="pp-detail pp-form"><div class="pp-detail-head"><b>Adjust plan item</b><button class="pp-x">×</button></div>
+  <label>Name<input value="B6 PLP"></label>
+  <div class="pp-seg"><button class="on">Supplement</button><button>Food</button><button>Intervention</button><button>Test</button></div>
+  <div class="pp-row"><label>Dose<input value="15"></label><label>Unit<input value="mg"></label><label class="grow">How often<input value="Vitamin B6 as P5P: 15mg Tue, Thu…"></label></div>
+  <div class="pp-row"><label>Start<input value="11/24/2026"></label><label>End (optional)<input value="01/05/2027"></label></div>
+  <p class="pp-muted">Your changes are kept even if Claude later revises this item.</p>
+  <label>Why<textarea rows="2">Trial requested by Nate 2026-11-24 for finger nerve pain…</textarea></label>
+  <label>Watch for<textarea rows="2">Neuropathy: increased numbness or tingling means stop…</textarea></label>
+  <label>Condition<input placeholder="only if tolerated"></label>
+  <div class="pp-actions"><button class="dn-btn primary">Save</button><button class="dn-btn ghost">Cancel</button></div>
+ </div></div>
+</div></div></div>
+</div>
+
+<!-- A -->
+<div class="optrow">
+<div class="lab"><h2>A · Like your Edit pages</h2><p>Now · Next · Done tabs, dose on the right. Tapping opens the same Edit page as symptoms and supplements: tap a line to change it, saves as you go, big Done.</p></div>
+<div><p class="cap">List</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button></div><h2>Protocol plan</h2><div class="u-nav-r"></div></div>
+ <div class="scroll"><div class="u-seg" style="margin:10px 0 12px"><button class="on">Now <span>16</span></button><button>Next <span>6</span></button><button>Done <span>3</span></button></div>
+ <div class="u-list">
+  <div class="u-row" style="--c:#8b5cf6"><i class="u-dot"></i><div class="u-t"><b>Magnesium</b><small>Until Mar 20</small></div><span class="u-val">400 mg</span></div>
+  <div class="u-row" style="--c:#8b5cf6"><i class="u-dot"></i><div class="u-t"><b>Glycine</b><small>Until Mar 20</small></div><span class="u-val">5 g</span></div>
+  <div class="u-row" style="--c:#8b5cf6"><i class="u-dot"></i><div class="u-t"><b>Zinc carnosine</b><small>Until Mar 20</small></div><span class="u-val">7.5 mg</span></div>
+  <div class="u-row" style="--c:#8b5cf6"><i class="u-dot"></i><div class="u-t"><b>B6 PLP</b><small>Ends in 8 days</small></div><span class="u-val">15 mg</span></div>
+  <div class="u-row" style="--c:#8b5cf6"><i class="u-dot"></i><div class="u-t"><b>BioGaia Protectis</b><small>Until Mar 16</small></div><span class="u-val">½ tab</span></div>
+  <div class="u-row" style="--c:#f97316"><i class="u-dot"></i><div class="u-t"><b>Psyllium husk</b><small>Until Mar 20</small></div><span class="u-val">1 Tbsp</span></div>
+  <div class="u-row" style="--c:#8b5cf6"><i class="u-dot"></i><div class="u-t"><b>L-Tyrosine (as needed)</b><small>Ends in 3 days</small></div><span class="u-val">250 mg</span></div>
+  <div class="u-row" style="--c:#8b5cf6"><i class="u-dot"></i><div class="u-t"><b>Bovine colostrum</b><small>No end date</small></div><span class="u-val">1 cap</span></div>
+ </div></div>
+ <button class="u-fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div></div></div>
+<div><p class="cap">Tap an item</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Plan</span></button></div><h2>Edit</h2><div class="u-nav-r"><span style="font-size:12.5px;color:var(--u-dim);margin-right:6px">Saves as you go</span></div></div>
+ <div class="scroll">
+  <div class="big">B6 PLP</div><p class="sub">Supplement · ends in 8 days</p>
+  <div class="bar" style="margin:16px 4px 0;height:6px"><i style="width:82%"></i></div>
+  <div class="dates" style="margin:6px 4px 0"><span>Nov 24</span><span>Jan 5</span></div>
+  <div class="u-group" style="margin-top:16px">
+   <div class="u-field"><span>Dose</span><b>15 mg</b><i></i></div>
+   <div class="u-field"><span>How often</span><b>Tue, Thu, Sat mornings</b><i></i></div>
+   <div class="u-field"><span>Dates</span><b>Nov 24 → Jan 5</b><i></i></div>
+   <div class="u-field"><span>Notes</span><b>Why, watch for</b><i></i></div>
+  </div>
+ </div>
+ <div class="acts"><button class="u-btn primary wide big">Done</button><div class="pair"><button class="u-btn">End now</button><button class="u-btn danger">Remove</button></div></div>
+</div></div></div>
+<div><p class="cap">Change a line (Dates)</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Plan</span></button></div><h2>Edit</h2><div class="u-nav-r"></div></div>
+ <div class="scroll"><div class="big">B6 PLP</div><p class="sub">Supplement · ends in 8 days</p></div>
+ <div class="dim"></div>
+ <div class="u-sheet"><h2>Dates</h2>
+  <div class="u-sec">Starts</div><div class="u-chips u-tiles" style="--n:3;gap:8px"><button>Today</button><button>Tomorrow</button><button class="on">Nov 24</button></div>
+  <div class="u-sec">Ends</div><div class="u-chips u-tiles" style="--n:3;gap:8px"><button>No end</button><button>+1 week</button><button class="on">Jan 5</button></div>
+  <p class="u-hint u-center">6 weeks</p>
+  <button class="u-btn primary wide big" style="margin-top:18px">Save</button>
+ </div>
+</div></div></div>
+</div>
+
+<!-- B -->
+<div class="optrow">
+<div class="lab"><h2>B · Progress list + card</h2><p>Each row shows how far along it is. Tap shows a short card (dose, days, one line of watch for). Edit is one page of fields with a wide Save at the bottom.</p></div>
+<div><p class="cap">List</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button></div><h2>Protocol plan</h2><div class="u-nav-r"></div></div>
+ <div class="scroll"><div class="u-sec" style="margin-top:8px">Now</div><div class="u-list">
+  <div class="u-row"><div class="u-t"><b>B6 PLP</b><div class="bar"><i style="width:82%"></i></div></div><span class="u-val" style="font-size:13px">8 days left</span></div>
+  <div class="u-row"><div class="u-t"><b>L-Tyrosine (as needed)</b><div class="bar"><i style="width:88%"></i></div></div><span class="u-val" style="font-size:13px">3 days left</span></div>
+  <div class="u-row"><div class="u-t"><b>Magnesium</b><div class="bar"><i style="width:31%"></i></div></div><span class="u-val" style="font-size:13px">12 wks left</span></div>
+  <div class="u-row"><div class="u-t"><b>BioGaia Protectis</b><div class="bar"><i style="width:30%"></i></div></div><span class="u-val" style="font-size:13px">11 wks left</span></div>
+  <div class="u-row"><div class="u-t"><b>Bovine colostrum</b><small>Ongoing</small></div></div>
+ </div>
+ <div class="u-sec">Next</div><div class="u-list">
+  <div class="u-row quiet"><div class="u-t"><b>Food guide Category 4</b><small>Starts Wed</small></div></div>
+  <div class="u-row quiet"><div class="u-t"><b>L-Glutamine</b><small>Starts Jan 3</small></div></div>
+ </div></div>
+ <button class="u-fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div></div></div>
+<div><p class="cap">Tap an item</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button></div><h2>Protocol plan</h2><div class="u-nav-r"></div></div>
+ <div class="scroll"><div class="u-sec" style="margin-top:8px">Now</div><div class="u-list"><div class="u-row"><div class="u-t"><b>B6 PLP</b><div class="bar"><i style="width:82%"></i></div></div></div><div class="u-row"><div class="u-t"><b>L-Tyrosine</b></div></div></div></div>
+ <div class="dim"></div>
+ <div class="u-sheet"><h2>B6 PLP</h2><p class="sub" style="margin:0">15 mg · Tue, Thu, Sat mornings</p>
+  <div class="bar" style="height:6px;margin-top:18px"><i style="width:82%"></i></div>
+  <div class="dates"><span>Nov 24</span><span>8 days left</span><span>Jan 5</span></div>
+  <div class="note" style="background:#23262b"><small>Watch for</small><p>Increased numbness or tingling means stop. Max 25 mg per dose.</p><a>More</a></div>
+  <div class="pair" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px"><button class="u-btn">End now</button><button class="u-btn primary">Edit</button></div>
+ </div>
+</div></div></div>
+<div><p class="cap">Edit</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Cancel</span></button></div><h2>Edit</h2><div class="u-nav-r"></div></div>
+ <div class="scroll">
+  <div class="u-group" style="margin-top:14px">
+   <label class="u-field"><span>Name</span><input value="B6 PLP"></label>
+   <label class="u-field"><span>Dose</span><input value="15 mg"></label>
+   <label class="u-field"><span>How often</span><input value="Tue, Thu, Sat mornings"></label>
+  </div>
+  <div class="u-group">
+   <div class="u-field"><span>Starts</span><b>Tue, Nov 24</b><i></i></div>
+   <div class="u-field"><span>Ends</span><b>Mon, Jan 5</b><i></i></div>
+  </div>
+  <div class="u-group">
+   <div class="u-field"><span>Type</span><b>Supplement</b><i></i></div>
+   <div class="u-field"><span>Notes</span><b class="unset">Why, watch for</b><i></i></div>
+  </div>
+ </div>
+ <div class="acts"><button class="u-btn primary wide big">Save</button><button class="u-btn danger wide">Remove from plan</button></div>
+</div></div></div>
+</div>
+
+<!-- C -->
+<div class="optrow">
+<div class="lab"><h2>C · Grouped like Settings</h2><p>Keeps Nicole's sections as cards (short names, counts). Tap opens a read-only summary with three key numbers. Edit has Cancel left, Save right in a bar by the thumb.</p></div>
+<div><p class="cap">List</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button></div><h2>Protocol plan</h2><div class="u-nav-r"></div></div>
+ <div class="scroll">
+  <div class="u-sec">Core supplements<span class="secn">5</span></div>
+  <div class="u-group">
+   <div class="u-field"><b>Magnesium</b><em class="r">400 mg</em><i></i></div>
+   <div class="u-field"><b>Digex enzymes</b><em class="r">1</em><i></i></div>
+   <div class="u-field"><b>Glycine</b><em class="r">5 g</em><i></i></div>
+   <div class="u-field"><b>Vitamin C</b><em class="r">1 g</em><i></i></div>
+   <div class="u-field"><b>Zinc carnosine</b><em class="r">7.5 mg</em><i></i></div>
+  </div>
+  <div class="u-sec">Microbiome support<span class="secn">3</span></div>
+  <div class="u-group">
+   <div class="u-field"><b>BioGaia Protectis</b><em class="r">½ tab</em><i></i></div>
+   <div class="u-field"><b>PHGG</b><em class="r">¼ tsp</em><i></i></div>
+   <div class="u-field"><b>Bio.Me Mind + Mood</b><em class="r">½ cap</em><i></i></div>
+  </div>
+  <div class="u-sec">Trials<span class="secn">1</span></div>
+  <div class="u-group"><div class="u-field"><b>B6 PLP</b><em class="r">15 mg</em><i></i></div></div>
+  <div class="u-group" style="margin-top:14px"><div class="u-field"><b style="color:var(--u-dim)">Coming up · 6</b><i></i></div><div class="u-field"><b style="color:var(--u-dim)">Ended · 3</b><i></i></div></div>
+ </div>
+ <button class="u-fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div></div></div>
+<div><p class="cap">Tap an item</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"><button class="u-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Plan</span></button></div><h2></h2><div class="u-nav-r"><button class="u-btn link">Edit</button></div></div>
+ <div class="scroll">
+  <div class="big" style="margin-top:14px">B6 PLP</div><div style="margin:8px 4px 0"><span class="pill">Active · 8 days left</span></div>
+  <div class="stats"><div><small>Dose</small><b>15 mg</b></div><div><small>Days</small><b>Tue Thu Sat</b></div><div><small>Ends</small><b>Jan 5</b></div></div>
+  <div class="note"><small>Watch for</small><p>Increased numbness or tingling means stop. Max 25 mg per dose.</p><a>Why, source and more</a></div>
+ </div>
+ <div class="acts"><div class="pair"><button class="u-btn">End now</button><button class="u-btn">Move dates</button></div></div>
+</div></div></div>
+<div><p class="cap">Edit</p><div class="ph"><div class="u-screen">
+ <div class="u-nav"><div class="u-nav-l"></div><h2>Edit B6 PLP</h2><div class="u-nav-r"></div></div>
+ <div class="scroll">
+  <div class="u-sec">Basics</div>
+  <div class="u-group">
+   <label class="u-field"><span>Name</span><input value="B6 PLP"></label>
+   <label class="u-field"><span>Dose</span><input value="15 mg"></label>
+   <label class="u-field"><span>How often</span><input value="Tue, Thu, Sat mornings"></label>
+  </div>
+  <div class="u-sec">Dates</div>
+  <div class="u-group">
+   <div class="u-field"><span>Starts</span><b>Tue, Nov 24</b><i></i></div>
+   <div class="u-field"><span>Ends</span><b>Mon, Jan 5</b><i></i></div>
+  </div>
+  <div class="u-sec">Notes</div>
+  <div class="u-group"><div class="u-field"><span>Why</span><b>Finger nerve pain</b><i></i></div><div class="u-field"><span>Watch for</span><b>Numbness or tingling</b><i></i></div></div>
+  <button class="u-btn danger wide" style="margin-top:14px">Remove from plan</button>
+ </div>
+ <div class="sticky"><button class="u-btn ghost">Cancel</button><button class="u-btn primary">Save</button></div>
+</div></div></div>
+</div>
+</body></html>
