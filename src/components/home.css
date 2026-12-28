@@ -62,11 +62,11 @@
 
 /* Quick actions: three across, each one card with a bare icon over its label. The three used
    most are tinted the same gradients as the rest of the app's primary actions. */
-.hm-grid { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
-.hm-act { min-width: 0; height: 92px; border: 1px solid var(--u-line-2); border-radius: 14px; background: var(--u-surface-2); color: var(--u-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; font-size: 13.5px; font-weight: 600; transition: transform .15s, filter .15s; }
+.hm-grid { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
+.hm-act { min-width: 0; aspect-ratio: 1 / 1; border: 1px solid var(--u-line-2); border-radius: 14px; background: var(--u-surface-2); color: var(--u-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 14.5px; font-weight: 600; transition: transform .15s, filter .15s; }
 .hm-act:active { transform: scale(.95); filter: brightness(1.15); }
 .hm-act span { max-width: 100%; padding: 0 4px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-act svg { width: 26px; height: 26px; fill: currentColor; }
+.hm-act svg { width: 32px; height: 32px; fill: currentColor; }
 /* The top row is the main look (ui.css --u-btn-on), all three the same */
 .hm-act.t-a, .hm-act.t-b, .hm-act.t-c { border-color: transparent; background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
 .hm-act.t-red { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.18); color: #fca5a5; }
@@ -90,7 +90,8 @@
 .hm-end-p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; color: #9ca3af; }
 .hm-end-acts { display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 359px) {
-  .hm-act { height: 84px; font-size: 12.5px; }
+  .hm-act { gap: 9px; font-size: 13px; }
+  .hm-act svg { width: 28px; height: 28px; }
   .hm-title { font-size: 25px; }
 }
 
