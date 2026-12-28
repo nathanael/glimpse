@@ -439,10 +439,6 @@ export default function ComparisonStudio({
   const hasStepsData = !!overlayStepsRaw && stepsDays.length > 0;
   const sleepOverlayOn = hasSleepData && showSleepOverlay;
   const stepsOverlayOn = hasStepsData && showStepsOverlay;
-  const overlaySleepLine = useMemo(
-    () => (sleepOverlayOn ? trendOf(getSleepDailySeries(sleepDays, 'sleepScore', trendDates)) : null),
-    [sleepOverlayOn, sleepDays, trendDates, trendOf]
-  );
   // Steps bars show each day's own steps on every view, so a bar's height always matches the scrubbed number
   // (bars don't need the line's rolling average to read cleanly)
   const overlayStepsTrend = stepsOverlayOn ? overlayStepsRaw : null;
@@ -684,47 +680,46 @@ export default function ComparisonStudio({
     }));
   }, [healthScoreTransformed, hsYRange, padLeft, chartW, chartH, padTop, dates.length]);
 
-  // Sleep overlay: always on its own scale, its lowest night near the bottom and its best near the top, so turning it
-  // on never changes the health line (Nate: each series should span its own min to max)
-  const overlaySleepPoints = useMemo(() => {
-    if (!overlaySleepLine) return null;
-    const valid = overlaySleepLine.filter(v => v !== null && v !== undefined);
-    if (valid.length === 0) return null;
-    const lo = Math.min(...valid), hi = Math.max(...valid);
-    const pad = Math.max(1, (hi - lo) * 0.04);
-    const range = { min: lo - pad, max: hi + pad };
-    return overlaySleepLine.map((val, i) => ({
-      x: padLeft + (i / Math.max(1, dates.length - 1)) * chartW,
-      y: val !== null && val !== undefined ? padTop + chartH - ((val - range.min) / (range.max - range.min)) * chartH : null,
-    }));
-  }, [overlaySleepLine, padLeft, chartW, chartH, padTop, dates.length]);
-
-  // Steps overlay: each bar fills its slot with the same small gap on every view (W bars are wide, 3M thin). 6M groups
-  // two days a bar (their mean), so it shows about as many bars as 3M. Tallest bar in the window = the full band.
-  const overlayStepBars = useMemo(() => {
-    if (!overlayStepsTrend) return null;
+  // Sleep and steps overlays (phone): soft bars along the bottom, each the day's own value so a bar matches the
+  // scrubbed number. Each fills its slot with the same small gap on every view; with both on, every slot splits in
+  // two (sleep left, steps right), and either one alone takes the full width again. 6M groups two days a bar (their
+  // mean). Each is on its own scale: steps from zero (tallest = full band), sleep from a little under the window's
+  // worst night so a bad night reads as a short bar.
+  const overlayBars = useMemo(() => {
+    const series = [];
+    if (sleepOverlayOn) series.push({ key: 'sleep', vals: overlaySleepRaw, fill: 'url(#is-sleep-bar)', fromZero: false });
+    if (overlayStepsTrend) series.push({ key: 'steps', vals: overlayStepsTrend, fill: OVERLAY_STEPS_COLOR, fromZero: true });
+    if (!series.length) return null;
     const per = timeframe >= 180 ? 2 : 1;
     const step = chartW / Math.max(1, dates.length - 1);
-    const buckets = [];
-    for (let a = 0; a < dates.length; a += per) {
-      const idx = [];
-      for (let i = a; i < Math.min(dates.length, a + per); i++) if (overlayStepsTrend[i] !== null && overlayStepsRaw[i]) idx.push(i);
-      if (!idx.length) continue;
-      const v = idx.reduce((sum, i) => sum + overlayStepsTrend[i], 0) / idx.length;
-      buckets.push({ a, b: Math.min(dates.length, a + per) - 1, v });
-    }
-    const max = Math.max(0, ...buckets.map(bk => bk.v));
-    if (max <= 0) return null;
-    const gap = 2.5 * s;
+    const gap = 2.5 * s, inner = 1 * s;
     const left = padLeft, right = padLeft + chartW;
-    return buckets.map((bk) => {
-      const cx = padLeft + ((bk.a + bk.b) / 2) * step;
-      const half = Math.max(0.75 * s, (per * step - gap) / 2);
-      const x0 = Math.max(left, cx - half), x1 = Math.min(right, cx + half);
-      const h = (bk.v / max) * chartH * STEPS_BAND;
-      return { i: bk.a, last: bk.b, x: x0, y: padTop + chartH - h, w: Math.max(0, x1 - x0), h };
+    const out = [];
+    series.forEach((se, k) => {
+      const buckets = [];
+      for (let a = 0; a < dates.length; a += per) {
+        const vs = [];
+        for (let i = a; i < Math.min(dates.length, a + per); i++) if (se.vals[i] !== null && se.vals[i] !== undefined) vs.push(se.vals[i]);
+        if (!vs.length) continue;
+        buckets.push({ a, b: Math.min(dates.length, a + per) - 1, v: vs.reduce((x, y) => x + y, 0) / vs.length });
+      }
+      if (!buckets.length) return;
+      const hi = Math.max(...buckets.map(bk => bk.v));
+      const lo = Math.min(...buckets.map(bk => bk.v));
+      const floor = se.fromZero ? 0 : lo - Math.max(5, (hi - lo) * 0.35);
+      if (hi - floor <= 0) return;
+      buckets.forEach((bk) => {
+        const cx = padLeft + ((bk.a + bk.b) / 2) * step;
+        const full = Math.max(1.5 * s, per * step - gap);
+        const w = series.length > 1 ? Math.max(0.75 * s, (full - inner) / 2) : full;
+        const start = cx - full / 2 + (series.length > 1 ? k * (w + inner) : 0);
+        const x0 = Math.max(left, start), x1 = Math.min(right, start + w);
+        const h = ((bk.v - floor) / (hi - floor)) * chartH * STEPS_BAND;
+        out.push({ key: `${se.key}-${bk.a}`, kind: se.key, fill: se.fill, i: bk.a, last: bk.b, x: x0, y: padTop + chartH - h, w: Math.max(0, x1 - x0), h });
+      });
     });
-  }, [overlayStepsTrend, overlayStepsRaw, timeframe, chartW, chartH, padLeft, padTop, dates.length, s]);
+    return out;
+  }, [sleepOverlayOn, overlaySleepRaw, overlayStepsTrend, timeframe, chartW, chartH, padLeft, padTop, dates.length, s]);
 
   const interval = getXLabelInterval(timeframe);
   const xLabels = useMemo(() => {
@@ -1034,38 +1029,24 @@ export default function ComparisonStudio({
 
       {/* Sleep score overlay (phone): a cyan area fading downward with a thin solid edge, so it reads apart from
           the symptom lines; it spans its own range, separate from the health line */}
-      {overlaySleepPoints && (() => {
-        const base = padTop + chartH;
-        const runs = [];
-        let run = [];
-        overlaySleepPoints.forEach((pt) => {
-          if (pt.y === null) { if (run.length) runs.push(run); run = []; } else run.push(pt);
-        });
-        if (run.length) runs.push(run);
-        return (
-          <g>
-            <defs>
-              <linearGradient id="is-sleep-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={OVERLAY_SLEEP_COLOR} stopOpacity="0.32" />
-                <stop offset="1" stopColor={OVERLAY_SLEEP_COLOR} stopOpacity="0.04" />
-              </linearGradient>
-            </defs>
-            {runs.filter(r => r.length > 1).map((r) => (
-              <path key={`sla-${r[0].x}`} d={`${buildPath(r)}L${r[r.length - 1].x},${base}L${r[0].x},${base}Z`} fill="url(#is-sleep-fill)" />
-            ))}
-            <path d={buildPath(overlaySleepPoints)} fill="none" stroke={OVERLAY_SLEEP_COLOR} strokeOpacity={0.7} strokeWidth={1.6 * s} strokeLinecap="round" strokeLinejoin="round" />
-            {touchX !== null && overlaySleepPoints[touchX]?.y != null && (
-              <circle cx={overlaySleepPoints[touchX].x} cy={overlaySleepPoints[touchX].y} r={5.5 * s} fill={OVERLAY_SLEEP_COLOR} stroke="#08090a" strokeWidth={2 * s} />
-            )}
-          </g>
-        );
-      })()}
-
-      {/* Steps overlay (phone): soft bars along the bottom, the scrubbed day a little brighter */}
-      {overlayStepBars && overlayStepBars.map((b) => (
-        <rect key={`steps-${b.i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx={Math.min(2.5 * s, b.w / 2)}
-          fill={OVERLAY_STEPS_COLOR} opacity={touchX !== null && touchX >= b.i && touchX <= b.last ? 0.55 : 0.28} />
-      ))}
+      {/* Sleep + steps overlays (phone): soft bars along the bottom, the scrubbed day a little brighter */}
+      {overlayBars && (
+        <g>
+          <defs>
+            <linearGradient id="is-sleep-bar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={OVERLAY_SLEEP_COLOR} stopOpacity="0.55" />
+              <stop offset="1" stopColor={OVERLAY_SLEEP_COLOR} stopOpacity="0.12" />
+            </linearGradient>
+          </defs>
+          {overlayBars.map((b) => {
+            const lit = touchX !== null && touchX >= b.i && touchX <= b.last;
+            return (
+              <rect key={b.key} x={b.x} y={b.y} width={b.w} height={b.h} rx={Math.min(2.5 * s, b.w / 2)} fill={b.fill}
+                opacity={b.kind === 'sleep' ? (lit ? 1 : 0.7) : (lit ? 0.55 : 0.28)} />
+            );
+          })}
+        </g>
+      )}
 
       {/* Axis lines — left and bottom edges (desktop only) */}
       {isDesktop && <>
