@@ -722,17 +722,23 @@ export default function ComparisonStudio({
     return out;
   }, [sleepOverlayOn, overlaySleepRaw, overlayStepsTrend, timeframe, chartW, chartH, padLeft, padTop, dates.length, s]);
 
-  const interval = getXLabelInterval(timeframe);
+  // Phone 3M: same ~5 dates as the month view (every 10 days crowded the axis).
+  const interval = (!isDesktop && timeframe > 30 && timeframe <= 90)
+    ? Math.ceil(dates.length / 5)
+    : getXLabelInterval(timeframe);
   const xLabels = useMemo(() => {
     const labels = [];
-    for (let i = 0; i < dates.length; i += interval) {
+    // Phone 6M shows month names, so label each month's 1st (every 30 days gave "Aug, Aug").
+    const monthStarts = !isDesktop && timeframe > 90;
+    for (let i = 0; i < dates.length; i += monthStarts ? 1 : interval) {
+      if (monthStarts && !dates[i].endsWith('-01')) continue;
       labels.push({
         x: padLeft + (i / Math.max(1, dates.length - 1)) * chartW,
         label: formatXLabel(dates[i], timeframe),
       });
     }
     return labels;
-  }, [dates, interval, chartW, timeframe]);
+  }, [dates, interval, chartW, timeframe, padLeft, isDesktop]);
 
   const getSnappedIndex = useCallback((clientX) => {
     if (!svgRef.current) return null;
