@@ -58,17 +58,19 @@ function PatternRows({ title, rows, muted = false, onSign }) {
 
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-// The Health card, at the top of Home: the Health number (children, with a › to say it opens
-// Progress) and the span dropdown (control) over the health scores of that span (14 days for Today): a violet line over a fading violet fill, the usual as a dashed line,
-// and flare days in the same violet made darker (black over it) that fades back further down. A tap anywhere but the dropdown
-// opens Progress (one full-card button under the header, so the select isn't inside a button).
-function HealthChart({ values, flares, usual, onClick, label, control, children }) {
+// The graph card, at the top of Home: the picked number's name (children, with a › to say it
+// opens that page) and the span dropdown (control) over that number's daily values for the span
+// (14 days for Today): a violet line over a fading violet fill, the usual as a dashed line, and
+// flare days in the same violet made darker (black over it) that fades back further down. The
+// three numbers (footer) sit along the bottom and switch the graph. A tap anywhere else opens the
+// picked number's page (one full-card button under the header and footer, so no button nests).
+function HealthChart({ values, flares, usual, onClick, label, control, footer, children }) {
   const id = `hc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const c = snapshotChart(values, flares, usual);
   const first = new Date(); first.setDate(first.getDate() - (values.length - 1));
   return (
     <div className="hm-chart">
-      <button type="button" className="hm-chart-hit" onClick={onClick} aria-label={`${label}. Health score, last ${values.length} days. Open Progress`} />
+      <button type="button" className="hm-chart-hit" onClick={onClick} aria-label={`${label}, last ${values.length} days`} />
       <div className="hm-chart-hd">
         <span className="hm-chart-num" aria-hidden="true">{children}</span>
         {control}
@@ -103,6 +105,7 @@ function HealthChart({ values, flares, usual, onClick, label, control, children 
           <span>Today</span>
         </span>
       </span>
+      {footer}
     </div>
   );
 }
@@ -171,14 +174,24 @@ export default function Home({
   const [span, setSpan] = useState(loadSpan);
   // The chart covers the span picked (Today shows 14 days, since one day makes no line).
   const chartDays = span === 1 ? 14 : span;
-  const month = (trends.tracking || []).slice(-chartDays);
   const chartFlares = flares.slice(-chartDays);
-  const past = (trends.tracking || []).slice(-30, -1).filter((v) => v != null);
-  const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
-  const hv = spanValue(trends.tracking, span);
-  const sv = spanValue(trends.sleep, span);
-  const wv = spanValue(trends.wellbeing, span);
   const night = sleep ? sleepWhen(sleep.date) : null;
+  // The three numbers along the bottom of the card; the picked one is graphed. Home always opens
+  // on Health. Tapping the graph opens the picked one's page.
+  const metrics = [
+    { id: 'health', name: 'Health', series: trends.tracking, open: onProgress, page: 'Progress' },
+    { id: 'sleep', name: 'Sleep', series: trends.sleep, open: onSleep, page: 'Sleep',
+      note: sleepError || (night?.stale ? `to ${night.label}` : span === 1 ? 'last night' : null), dim: night?.stale },
+    { id: 'wellbeing', name: 'Wellbeing', series: trends.wellbeing, open: onWellbeing, page: 'Wellbeing' },
+  ].map((m) => {
+    const v = spanValue(m.series, m.span ?? span);
+    return { ...m, v, dim: m.dim ?? v.stale };
+  });
+  const [graphOf, setGraphOf] = useState('health');
+  const picked = metrics.find((m) => m.id === graphOf) || metrics[0];
+  const month = (picked.series || []).slice(-chartDays);
+  const past = (picked.series || []).slice(-30, -1).filter((v) => v != null);
+  const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
 
   // Every button that can sit on Home. The first five slots are the person's pick (hold one to
   // swap it); More is always the sixth. Tints follow the slot, so the top row stays violet.
@@ -329,8 +342,8 @@ export default function Home({
           values={month}
           flares={chartFlares}
           usual={usual}
-          onClick={onProgress}
-          label={hv.value == null ? 'Health, no score yet' : `Health ${hv.value}%`}
+          onClick={picked.open}
+          label={`${picked.name} ${picked.v.value == null ? 'no score yet' : `${picked.v.value}%`}. Open ${picked.page}`}
           control={(
             <label className="hm-span">
               <select value={span} aria-label="Show" onChange={(e) => { const n = Number(e.target.value); setSpan(n); try { localStorage.setItem(SPAN_KEY, String(n)); } catch { /* private mode */ } }}>
@@ -339,22 +352,19 @@ export default function Home({
               <span aria-hidden="true">{SPANS.find(([v]) => v === span)[1]}<svg viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" /></svg></span>
             </label>
           )}
+          footer={(
+            <div className="hm-reads" role="group" aria-label="Graph">
+              {metrics.map((m) => (
+                <button key={m.id} type="button" className={m.id === picked.id ? 'on' : ''} aria-pressed={m.id === picked.id} onClick={() => setGraphOf(m.id)}>
+                  <small>{m.note ? `${m.name} · ${m.note}` : m.name}</small>
+                  <b className={m.dim ? 'stale' : ''}>{m.v.value == null ? '–' : <>{m.v.value}<i>%</i><Change v={m.v.change} /></>}</b>
+                </button>
+              ))}
+            </div>
+          )}
         >
-          <span className="hm-lbl">Health<svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></span>
-          <b className={`hm-big${hv.stale ? ' stale' : ''}${hv.value == null ? ' none' : ''}`}>
-            {hv.value == null ? '–' : <>{hv.value}<i>%</i><Change v={hv.change} /></>}
-          </b>
+          <span className="hm-lbl">{picked.name}<svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></span>
         </HealthChart>
-        <div className="hm-reads">
-          <button type="button" onClick={onSleep}>
-            <small>{sleepError ? `Sleep · ${sleepError}` : night?.stale ? `Sleep · to ${night.label}` : span === 1 ? 'Sleep · last night' : 'Sleep'}</small>
-            <b className={night?.stale ? 'stale' : ''}>{sv.value == null ? '–' : <>{sv.value}<i>%</i><Change v={sv.change} /></>}</b>
-          </button>
-          <button type="button" onClick={onWellbeing}>
-            <small>Wellbeing</small>
-            <b className={wv.stale ? 'stale' : ''}>{wv.value == null ? '–' : <>{wv.value}<i>%</i><Change v={wv.change} /></>}</b>
-          </button>
-        </div>
       </section>
       )}
 
