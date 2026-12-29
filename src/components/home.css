@@ -71,6 +71,17 @@
 .hm-act.t-violet { border-color: transparent; background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
 .hm-act.t-light { border-color: transparent; background: #e9e4fb; color: #2a2150; }
 .hm-act.t-red { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.18); color: #fca5a5; }
+/* Check-in and Pills: a thin clock ring round the icon fills clockwise from 12 as today gets done.
+   The ring takes the icon's place, so the button keeps its height. */
+.hm-dial { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0; font-style: normal; }
+.hm-act .hm-dial > svg:not(.hm-ring) { width: 26px; height: 26px; }
+.hm-ring { position: absolute; inset: 0; width: 44px !important; height: 44px !important; transform: rotate(-90deg); fill: none !important; }
+.hm-ring circle { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 2.5; }
+.hm-ring circle.on { stroke: #a78bfa; stroke-linecap: round; transition: stroke-dasharray .6s cubic-bezier(.22,1,.36,1); }
+.hm-act.t-violet .hm-ring circle { stroke: rgba(167,139,250,.2); }
+.hm-act.t-violet .hm-ring circle.on { stroke: #a78bfa; }
+.hm-act.t-light .hm-ring circle { stroke: rgba(42,33,80,.12); }
+.hm-act.t-light .hm-ring circle.on { stroke: #7c3aed; }
 .hm-end { position: absolute; inset: 0; z-index: 30; }
 /* Flare bar, always above the shortcuts: tap the left to start (or end) a flare, the right for the pattern */
 .hm-flare { flex: none; display: flex; height: 48px; border: 1px solid var(--u-line-2); border-radius: 14px; background: var(--u-surface-2); overflow: hidden; }
@@ -93,6 +104,9 @@
 @media (max-width: 359px) {
   .hm-act { gap: 9px; font-size: 13px; }
   .hm-act svg { width: 28px; height: 28px; }
+  .hm-dial { width: 40px; height: 40px; }
+  .hm-ring { width: 40px !important; height: 40px !important; }
+  .hm-act .hm-dial > svg:not(.hm-ring) { width: 24px; height: 24px; }
   .hm-title { font-size: 25px; }
 }
 

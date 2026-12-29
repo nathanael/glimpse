@@ -158,6 +158,7 @@ export default function Home({
   onSymptoms,         // Edit symptoms, opened on AM before noon and PM after (in AM/PM mode)
   onToast,            // ({ message, onUndo }) for the Undo after a swap
   guide,              // { state, steps, onHide } during the first week: Getting started stands in for the numbers
+  progress,           // today's { checkin: { [periodId]: { n, all } }, pills: { n, all } } for the clock rings
 }) {
   const morning = useMorning();
   const rootRef = useRef(null);
@@ -218,6 +219,16 @@ export default function Home({
   // Each slot's color: Dark, Violet or Light, picked on the swap sheet (top row starts violet).
   const [tones, setTones] = useState(loadTones);
   const setTone = (slot, t) => { const next = tones.map((x, i) => (i === slot ? t : x)); setTones(next); saveTones(next); haptic('light'); };
+  // Check-in and Pills wear a thin clock ring round the icon: how much of today is done. In AM/PM
+  // mode the check-in ring counts the half of the day on screen (the sun or the moon).
+  const ring = {
+    checkin: (() => {
+      const per = progress?.checkin || {};
+      if (ampm) return per[morning ? 'morning' : 'evening'];
+      return Object.values(per).reduce((t, x) => ({ n: t.n + x.n, all: t.all + x.all }), { n: 0, all: 0 });
+    })(),
+    pills: progress?.pills,
+  };
   const actions = [
     ...slots.map((id, i) => ({ id, slot: i, tone: tones[i], ...catalog[id] })),
     { id: 'more', icon: 'duoMore', label: 'More', onClick: onMore },
@@ -402,7 +413,17 @@ export default function Home({
               onPointerCancel={onActCancel}
               onContextMenu={(e) => e.preventDefault()}
             >
-              <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>
+              {!preview && ring[a.id]?.all ? (
+                <i className="hm-dial" aria-label={`${ring[a.id].n} of ${ring[a.id].all} done`}>
+                  <svg className="hm-ring" viewBox="0 0 44 44" aria-hidden="true">
+                    <circle cx="22" cy="22" r="20.5" pathLength="100" />
+                    <circle cx="22" cy="22" r="20.5" pathLength="100" className="on"
+                      strokeDasharray={`${Math.min(ring[a.id].n / ring[a.id].all, 1) * 100} 101`}
+                      style={ring[a.id].n ? null : { display: 'none' }} />
+                  </svg>
+                  <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>
+                </i>
+              ) : <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>}
               <span>{show.label}</span>
             </button>
           );

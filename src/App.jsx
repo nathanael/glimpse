@@ -53,6 +53,7 @@ import { applySymptomPatch } from './utils/symptomHistory';
 import { usualDoses } from './utils/doseSlider';
 import { repeatedEntries } from './utils/dailyFactors';
 import { supplementsTaken, factorsLogged } from './utils/homeSummary';
+import { pillsFor } from './utils/checkinPills';
 import { FACTOR_LABEL, FACTORS_LABEL } from './utils/labels';
 import { healthTrend, lastSleep, bpTrend, healthMonth, protocolMonth, sleepMonth, flareMonth, wellbeingMonth } from './utils/homeStats';
 
@@ -462,6 +463,19 @@ function App() {
     // Which of those 30 days were in a flare, for the red under Home's health chart.
     flares: flareMonth(flarePeriods(dailyNotes), selectedDate),
   }), [appMode, liveStackItems, deferredStackEntries, liveInputItems, inputEntries, liveSymptoms, deferredEntries, trackingMode, selectedDate, garminSleepDays, garminSleepError, firebase.user, bloodPressure, dailyNotes]);
+
+  // Today's rings on Home's Check-in and Pills buttons: rated out of due for each check-in half,
+  // and taken out of due on the Pills list (same rule as the Pills screen).
+  const todayKey = getDateKey(new Date());
+  const homeProgress = useMemo(() => {
+    if (appMode !== 'home') return null;
+    const now = new Date();
+    const live = liveSymptoms.filter((x) => x.active);
+    const checkin = Object.fromEntries((timePeriods || []).map((p) => [p.id, trackingDayCount(live, entries, [p], now)]));
+    const { dateKey, due } = pillsFor(liveStackItems, stackEntries, now);
+    return { checkin, pills: { n: due.filter((i) => stackEntries?.[`${dateKey}-${i.id}`]).length, all: due.length } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appMode, liveSymptoms, entries, timePeriods, liveStackItems, stackEntries, todayKey]);
 
   // First-week guide (utils/guide.js, phone only): a welcome on first open, then Getting started
   // on Home for a week. Anyone with data from before today, signed in, or with lists already never sees it.
@@ -1444,6 +1458,7 @@ function App() {
             onSymptoms={(p) => { periodOnOpen.current = trackingMode === 'ampm' ? p : null; setSymptomPeriod(periodOnOpen.current || 'all'); setSymptomView('symptoms'); openFromHome('symptoms'); }}
             onToast={setUndoToast}
             guide={homeGuide}
+            progress={homeProgress}
           />
           {flareStart && (
             <FlareCheck
