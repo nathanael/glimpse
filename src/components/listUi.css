@@ -409,3 +409,8 @@ body.lr-reordering .lr-row:not(.u-row):hover { background: none; }
 .lr.mobile .sw.g-in:not(.g-first) .lr-row.u-row { box-shadow: inset 0 1px 0 var(--u-line); }
 .lr.mobile .sw.g-in .lr-row.u-row.open { box-shadow: none; }
 .lr.mobile .sw.g-in.lr-lifted { border-radius: var(--u-r); }
+.lr-toast-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lr-toast-sub { color: #9ca3af; font-size: 12px; line-height: 1.35; }
+.lr-toast-btns { display: flex; gap: 16px; flex-shrink: 0; }
+.lr-toast-detail { max-width: 420px; }
+.lr-toast-mobile.lr-toast-detail { max-width: none; }

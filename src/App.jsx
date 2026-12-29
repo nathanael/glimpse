@@ -845,9 +845,21 @@ function App() {
   const softDeleteItem = (kind, item) => {
     const { setItems } = DOMAIN[kind];
     setItems(prev => prev.map(i => (i.id === item.id ? markDeleted(i) : i)));
+    const undo = () => setItems(prev => prev.map(i => (i.id === item.id ? { ...i, deletedAt: null, active: item.active } : i)));
     setUndoToast({
-      message: `Deleted “${item.name}”. Restorable from Settings for 90 days`,
-      onUndo: () => setItems(prev => prev.map(i => (i.id === item.id ? { ...i, deletedAt: null } : i))),
+      message: `Deleted ${item.name}`,
+      detail: 'Gone from lists and charts. Its history is erased in 90 days. Hide keeps the history.',
+      actions: [{
+        label: 'Hide instead',
+        onClick: () => {
+          undo();
+          if (askPlanHide(item, kind)) return; // on the plan: same Delay / Stop sheet as Hide
+          const patch = kind === 'symptom' ? applySymptomPatch : kind === 'factor' ? applyInputPatch : applySupplementPatch;
+          setItems(prev => prev.map(i => (i.id === item.id ? patch({ ...i, deletedAt: null }, { active: false }) : i)));
+          setLastAction(`${item.name} hidden (history kept)`);
+        },
+      }],
+      onUndo: undo,
     });
   };
 
