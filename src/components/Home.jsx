@@ -12,7 +12,7 @@ import { primeKeyboard } from '../utils/primeKeyboard';
 import { FACTORS_LABEL } from '../utils/labels';
 import { snapshotChart, spanValue } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
-import { SHORTCUT_GROUPS, TONES, loadShortcuts, saveShortcuts, swapShortcut, loadTones, saveTones, PROGRESS_STYLES, DONE_LOOKS, loadLook, saveLook } from '../utils/homeShortcuts';
+import { SHORTCUT_GROUPS, TONES, loadShortcuts, saveShortcuts, swapShortcut, loadTones, saveTones } from '../utils/homeShortcuts';
 import { FLARES_TO_LEARN } from '../utils/flareCheck';
 import './home.css';
 
@@ -195,7 +195,8 @@ export default function Home({
   const past = (picked.series || []).slice(-30, -1).filter((v) => v != null);
   const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
 
-  // Check-in and Pills show how much of today is done (style A-E, picked on the swap sheet). In AM/PM
+  // Check-in and Pills show how much of today is done: the outline traces clockwise from the top
+  // (Edge, Nate's pick of five), and a finished check-in keeps its sun or moon with a small check. In AM/PM
   // mode the check-in counts the half of the day on screen (the sun or the moon).
   const perCheckin = progress?.checkin || {};
   const ring = {
@@ -203,8 +204,6 @@ export default function Home({
       : Object.values(perCheckin).reduce((t, x) => ({ n: t.n + x.n, all: t.all + x.all }), { n: 0, all: 0 }),
     pills: progress?.pills,
   };
-  const [look, setLookState] = useState(loadLook);
-  const setLook = (k, v) => { const next = { ...look, [k]: v }; setLookState(next); saveLook(next); haptic('light'); };
   const checkinDone = !!ring.checkin?.all && ring.checkin.n >= ring.checkin.all;
   // The AM check-in done before noon: Check-in would carry on into PM, so it asks first.
   const pmLeft = perCheckin.evening && perCheckin.evening.n < perCheckin.evening.all;
@@ -214,7 +213,7 @@ export default function Home({
   // swap it); More is always the sixth. Tints follow the slot, so the top row stays violet.
   const catalog = {
     checkin: {
-      icon: checkinDone && look.done === 'tick' ? 'tick' : ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin',
+      icon: ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin',
       label: 'Check-in',
       onClick: () => (ampm && morning && checkinDone && pmLeft ? setAskPm(true) : onRapidEntry()),
     },
@@ -419,7 +418,7 @@ export default function Home({
               key={a.slot ?? a.id}
               type="button"
               aria-label={!preview && ring[a.id]?.all ? `${show.label}, ${ring[a.id].n} of ${ring[a.id].all} done` : undefined}
-              className={`hm-act${!preview && ring[a.id]?.all ? ` pg pg-${look.style}` : ''}${!preview && a.id === 'checkin' && checkinDone && look.done !== 'tick' ? ` done-${look.done}` : ''}${show.red ? ' t-red' : a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
+              className={`hm-act${!preview && ring[a.id]?.all ? ' pg' : ''}${show.red ? ' t-red' : a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
               onClick={onActClick(a)}
               onPointerDown={onActDown(a)}
               onPointerMove={onActMove}
@@ -432,26 +431,14 @@ export default function Home({
                 const icon = <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>;
                 if (!r?.all) return icon;
                 const f = Math.min(r.n / r.all, 1);
-                if (look.style === 'C') return (
-                  <i className="hm-dial">
-                    <svg className="hm-ring" viewBox="0 0 44 44" aria-hidden="true">
-                      <circle cx="22" cy="22" r="20.5" pathLength="100" />
-                      {r.n > 0 && <circle cx="22" cy="22" r="20.5" pathLength="100" className="on" strokeDasharray={dash(f)} />}
-                    </svg>
-                    {icon}
-                  </i>
-                );
                 return (
                   <>
-                    {look.style === 'A' && <i className="hm-pg-sweep" style={{ '--p': `${f * 100}%` }} />}
-                    {look.style === 'D' && <i className="hm-pg-fill" style={{ height: `${f * 100}%` }} />}
-                    {look.style === 'B' && r.n > 0 && (
+                    {r.n > 0 && (
                       <svg className="hm-pg-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                         <path d={EDGE} pathLength="100" strokeDasharray={dash(f)} />
                       </svg>
                     )}
-                    {look.style === 'E' && <i className="hm-pg-pie" style={{ '--p': `${f * 100}%` }} />}
-                    <i className="hm-dial bare">{icon}</i>
+                    <i className="hm-dial">{icon}{a.id === 'checkin' && checkinDone && <i className="hm-badge" aria-hidden="true" />}</i>
                   </>
                 );
               })()}
@@ -519,28 +506,6 @@ export default function Home({
                 </button>
               ))}
             </div>
-            {(slots[pick.slot] === 'checkin' || slots[pick.slot] === 'pills') && (
-              <>
-                <h6 className="u-sec">Progress</h6>
-                <div className="u-seg hm-pick-tone" role="group" aria-label="Progress style">
-                  {PROGRESS_STYLES.map((t) => (
-                    <button key={t.id} type="button" className={look.style === t.id ? 'on' : ''} aria-pressed={look.style === t.id} onClick={() => setLook('style', t.id)}>{t.label}</button>
-                  ))}
-                </div>
-              </>
-            )}
-            {slots[pick.slot] === 'checkin' && (
-              <>
-                <h6 className="u-sec">When done</h6>
-                <div className="u-seg hm-pick-tone" role="group" aria-label="Check-in when done">
-                  {DONE_LOOKS.map((t) => (
-                    <button key={t.id} type="button" className={look.done === t.id ? 'on' : ''} aria-pressed={look.done === t.id} onClick={() => setLook('done', t.id)}>
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
             {SHORTCUT_GROUPS.map((g) => (
               <div key={g.name}>
                 <h6 className="u-sec">{g.name}</h6>
