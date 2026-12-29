@@ -12,7 +12,7 @@ import { primeKeyboard } from '../utils/primeKeyboard';
 import { FACTORS_LABEL } from '../utils/labels';
 import { snapshotChart, spanValue } from '../utils/homeStats';
 import { haptic } from '../utils/helpers';
-import { SHORTCUT_GROUPS, TONES, loadShortcuts, saveShortcuts, swapShortcut, loadTones, saveTones } from '../utils/homeShortcuts';
+import { SHORTCUT_GROUPS, TONES, loadShortcuts, saveShortcuts, swapShortcut, loadTones, saveTones, PROGRESS_STYLES, DONE_LOOKS, loadLook, saveLook } from '../utils/homeShortcuts';
 import { FLARES_TO_LEARN } from '../utils/flareCheck';
 import './home.css';
 
@@ -55,6 +55,10 @@ function PatternRows({ title, rows, muted = false, onSign }) {
     </>
   );
 }
+
+// A rounded square traced clockwise from the top middle, for the Edge progress style (0-100 box).
+const EDGE = (() => { const i = 1.4, W = 100 - 2 * i, R = 11.5 - i, e = i + W; return `M50 ${i}H${e - R}A${R} ${R} 0 0 1 ${e} ${i + R}V${e - R}A${R} ${R} 0 0 1 ${e - R} ${e}H${i + R}A${R} ${R} 0 0 1 ${i} ${e - R}V${i + R}A${R} ${R} 0 0 1 ${i + R} ${i}Z`; })();
+const dash = (f) => (f >= 1 ? '101 0' : `${f * 100} 101`);
 
 const shortDate = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -191,10 +195,29 @@ export default function Home({
   const past = (picked.series || []).slice(-30, -1).filter((v) => v != null);
   const usual = past.length >= 5 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
 
+  // Check-in and Pills show how much of today is done (style A-E, picked on the swap sheet). In AM/PM
+  // mode the check-in counts the half of the day on screen (the sun or the moon).
+  const perCheckin = progress?.checkin || {};
+  const ring = {
+    checkin: ampm ? perCheckin[morning ? 'morning' : 'evening']
+      : Object.values(perCheckin).reduce((t, x) => ({ n: t.n + x.n, all: t.all + x.all }), { n: 0, all: 0 }),
+    pills: progress?.pills,
+  };
+  const [look, setLookState] = useState(loadLook);
+  const setLook = (k, v) => { const next = { ...look, [k]: v }; setLookState(next); saveLook(next); haptic('light'); };
+  const checkinDone = !!ring.checkin?.all && ring.checkin.n >= ring.checkin.all;
+  // The AM check-in done before noon: Check-in would carry on into PM, so it asks first.
+  const pmLeft = perCheckin.evening && perCheckin.evening.n < perCheckin.evening.all;
+  const [askPm, setAskPm] = useState(false);
+
   // Every button that can sit on Home. The first five slots are the person's pick (hold one to
   // swap it); More is always the sixth. Tints follow the slot, so the top row stays violet.
   const catalog = {
-    checkin: { icon: ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin', label: 'Check-in', onClick: onRapidEntry },
+    checkin: {
+      icon: checkinDone && look.done === 'box' ? 'duoCheckin' : checkinDone && look.done === 'tick' ? 'tick' : ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin',
+      label: 'Check-in',
+      onClick: () => (ampm && morning && checkinDone && pmLeft ? setAskPm(true) : onRapidEntry()),
+    },
     pills: { icon: 'duoPills', label: 'Pills', onClick: onSimpleChecklist },
     bp: { icon: 'duoBp', label: 'BP', onClick: onBloodPressure },
     note: { icon: 'duoNote', label: "Day's note", onClick: () => { primeKeyboard(); onNote(); } },
@@ -219,16 +242,6 @@ export default function Home({
   // Each slot's color: Dark, Violet or Light, picked on the swap sheet (top row starts violet).
   const [tones, setTones] = useState(loadTones);
   const setTone = (slot, t) => { const next = tones.map((x, i) => (i === slot ? t : x)); setTones(next); saveTones(next); haptic('light'); };
-  // Check-in and Pills wear a thin clock ring round the icon: how much of today is done. In AM/PM
-  // mode the check-in ring counts the half of the day on screen (the sun or the moon).
-  const ring = {
-    checkin: (() => {
-      const per = progress?.checkin || {};
-      if (ampm) return per[morning ? 'morning' : 'evening'];
-      return Object.values(per).reduce((t, x) => ({ n: t.n + x.n, all: t.all + x.all }), { n: 0, all: 0 });
-    })(),
-    pills: progress?.pills,
-  };
   const actions = [
     ...slots.map((id, i) => ({ id, slot: i, tone: tones[i], ...catalog[id] })),
     { id: 'more', icon: 'duoMore', label: 'More', onClick: onMore },
@@ -405,7 +418,8 @@ export default function Home({
             <button
               key={a.slot ?? a.id}
               type="button"
-              className={`hm-act${show.red ? ' t-red' : a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
+              aria-label={!preview && ring[a.id]?.all ? `${show.label}, ${ring[a.id].n} of ${ring[a.id].all} done` : undefined}
+              className={`hm-act${!preview && ring[a.id]?.all ? ` pg pg-${look.style}` : ''}${show.red ? ' t-red' : a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
               onClick={onActClick(a)}
               onPointerDown={onActDown(a)}
               onPointerMove={onActMove}
@@ -413,17 +427,35 @@ export default function Home({
               onPointerCancel={onActCancel}
               onContextMenu={(e) => e.preventDefault()}
             >
-              {!preview && ring[a.id]?.all ? (
-                <i className="hm-dial" aria-label={`${ring[a.id].n} of ${ring[a.id].all} done`}>
-                  <svg className="hm-ring" viewBox="0 0 44 44" aria-hidden="true">
-                    <circle cx="22" cy="22" r="20.5" pathLength="100" />
-                    <circle cx="22" cy="22" r="20.5" pathLength="100" className="on"
-                      strokeDasharray={`${Math.min(ring[a.id].n / ring[a.id].all, 1) * 100} 101`}
-                      style={ring[a.id].n ? null : { display: 'none' }} />
-                  </svg>
-                  <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>
-                </i>
-              ) : <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>}
+              {(() => {
+                const r = !preview && ring[a.id];
+                const icon = <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>;
+                if (!r?.all) return icon;
+                const f = Math.min(r.n / r.all, 1);
+                const badge = a.id === 'checkin' && checkinDone && look.done === 'badge' && <i className="hm-badge" aria-hidden="true" />;
+                if (look.style === 'C') return (
+                  <i className="hm-dial">
+                    <svg className="hm-ring" viewBox="0 0 44 44" aria-hidden="true">
+                      <circle cx="22" cy="22" r="20.5" pathLength="100" />
+                      {r.n > 0 && <circle cx="22" cy="22" r="20.5" pathLength="100" className="on" strokeDasharray={dash(f)} />}
+                    </svg>
+                    {icon}{badge}
+                  </i>
+                );
+                return (
+                  <>
+                    {look.style === 'A' && <i className="hm-pg-sweep" style={{ '--p': `${f * 100}%` }} />}
+                    {look.style === 'D' && <i className="hm-pg-fill" style={{ height: `${f * 100}%` }} />}
+                    {look.style === 'B' && r.n > 0 && (
+                      <svg className="hm-pg-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <path d={EDGE} pathLength="100" strokeDasharray={dash(f)} />
+                      </svg>
+                    )}
+                    {look.style === 'E' && <i className="hm-pg-pie" style={{ '--p': `${f * 100}%` }} />}
+                    <i className="hm-dial bare">{icon}{badge}</i>
+                  </>
+                );
+              })()}
               <span>{show.label}</span>
             </button>
           );
@@ -439,6 +471,20 @@ export default function Home({
             <div className="hm-end-acts">
               <button type="button" className="u-btn danger wide" onClick={() => { setEnding(false); onEndFlare(); }}>End flare</button>
               <button type="button" className="u-btn ghost wide" onClick={() => setEnding(false)}>Still flaring</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {askPm && (
+        <div className="hm-end">
+          <button type="button" className="u-scrim" aria-label="Cancel" onClick={() => setAskPm(false)} />
+          <div className="u-sheet" role="dialog" aria-label="Start PM check-in">
+            <h2>AM check-in done</h2>
+            <p className="hm-end-p">Start your PM check-in now?</p>
+            <div className="hm-end-acts">
+              <button type="button" className="u-btn primary wide" onClick={() => { setAskPm(false); onRapidEntry(); }}>Start PM check-in</button>
+              <button type="button" className="u-btn ghost wide" onClick={() => setAskPm(false)}>Not now</button>
             </div>
           </div>
         </div>
@@ -474,6 +520,28 @@ export default function Home({
                 </button>
               ))}
             </div>
+            {(slots[pick.slot] === 'checkin' || slots[pick.slot] === 'pills') && (
+              <>
+                <h6 className="u-sec">Progress</h6>
+                <div className="u-seg hm-pick-tone" role="group" aria-label="Progress style">
+                  {PROGRESS_STYLES.map((t) => (
+                    <button key={t.id} type="button" className={look.style === t.id ? 'on' : ''} aria-pressed={look.style === t.id} onClick={() => setLook('style', t.id)}>{t.label}</button>
+                  ))}
+                </div>
+              </>
+            )}
+            {slots[pick.slot] === 'checkin' && (
+              <>
+                <h6 className="u-sec">When done</h6>
+                <div className="u-seg hm-pick-tone" role="group" aria-label="Check-in when done">
+                  {DONE_LOOKS.map((t) => (
+                    <button key={t.id} type="button" className={look.done === t.id ? 'on' : ''} aria-pressed={look.done === t.id} onClick={() => setLook('done', t.id)}>
+                      <svg className="hm-done-ic" viewBox="0 0 24 24" aria-hidden="true">{solar[t.id === 'box' ? 'duoCheckin' : t.id === 'tick' ? 'tick' : morning ? 'duoSun' : 'duoMoon']}</svg>{t.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             {SHORTCUT_GROUPS.map((g) => (
               <div key={g.name}>
                 <h6 className="u-sec">{g.name}</h6>

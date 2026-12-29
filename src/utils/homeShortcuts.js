@@ -82,3 +82,31 @@ export function loadTones() {
 export function saveTones(tones) {
   try { localStorage.setItem(TONE_KEY, JSON.stringify(tones)); } catch { /* private mode */ }
 }
+
+// How Check-in and Pills show today's progress (A-E, tried from the swap sheet), and what the
+// Check-in icon turns into once the check-in on screen is done. Kept per device.
+export const PROGRESS_STYLES = [
+  { id: 'A', label: 'Sweep' },
+  { id: 'B', label: 'Edge' },
+  { id: 'C', label: 'Dial' },
+  { id: 'D', label: 'Fill' },
+  { id: 'E', label: 'Corner' },
+];
+export const DONE_LOOKS = [
+  { id: 'box', label: 'Boxed' },
+  { id: 'tick', label: 'Tick' },
+  { id: 'badge', label: 'Badge' },
+];
+const LOOK_KEY = 'homeProgressLook_v1';
+export function loadLook() {
+  const out = { style: 'C', done: 'box' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOOK_KEY)) || {};
+    if (PROGRESS_STYLES.some((x) => x.id === saved.style)) out.style = saved.style;
+    if (DONE_LOOKS.some((x) => x.id === saved.done)) out.done = saved.done;
+  } catch { /* private mode or bad JSON */ }
+  return out;
+}
+export function saveLook(look) {
+  try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { /* private mode */ }
+}

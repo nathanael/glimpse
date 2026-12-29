@@ -71,17 +71,33 @@
 .hm-act.t-violet { border-color: transparent; background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
 .hm-act.t-light { border-color: transparent; background: #e9e4fb; color: #2a2150; }
 .hm-act.t-red { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.18); color: #fca5a5; }
-/* Check-in and Pills: a thin clock ring round the icon fills clockwise from 12 as today gets done.
-   The ring takes the icon's place, so the button keeps its height. */
+/* Check-in and Pills show today's progress, A-E (picked on the swap sheet): A a wedge sweeping
+   from 12 like a clock hand, B the outline tracing clockwise, C a thin ring round the icon, D a fill
+   rising from the bottom, E a small pie in the corner. Colors follow the button's tone. */
+.hm-act.pg { position: relative; overflow: hidden; isolation: isolate; --pg-on: #a78bfa; --pg-wash: rgba(167,139,250,.16); --pg-track: rgba(255,255,255,.12); }
+.hm-act.pg.t-violet { --pg-wash: rgba(167,139,250,.22); --pg-track: rgba(167,139,250,.2); }
+.hm-act.pg.t-light { --pg-on: #7c3aed; --pg-wash: rgba(124,58,237,.14); --pg-track: rgba(42,33,80,.12); }
+.hm-act.pg > span, .hm-act.pg > .hm-dial { position: relative; z-index: 1; }
 .hm-dial { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0; font-style: normal; }
-.hm-act .hm-dial > svg:not(.hm-ring) { width: 26px; height: 26px; }
+.hm-dial.bare { width: 32px; height: 32px; margin: 0; }
+.hm-act .hm-dial:not(.bare) > svg:not(.hm-ring) { width: 26px; height: 26px; }
 .hm-ring { position: absolute; inset: 0; width: 44px !important; height: 44px !important; transform: rotate(-90deg); fill: none !important; }
-.hm-ring circle { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 2.5; }
-.hm-ring circle.on { stroke: #a78bfa; stroke-linecap: round; transition: stroke-dasharray .6s cubic-bezier(.22,1,.36,1); }
-.hm-act.t-violet .hm-ring circle { stroke: rgba(167,139,250,.2); }
-.hm-act.t-violet .hm-ring circle.on { stroke: #a78bfa; }
-.hm-act.t-light .hm-ring circle { stroke: rgba(42,33,80,.12); }
-.hm-act.t-light .hm-ring circle.on { stroke: #7c3aed; }
+.hm-ring circle { fill: none; stroke: var(--pg-track); stroke-width: 2.5; }
+.hm-ring circle.on { stroke: var(--pg-on); stroke-linecap: round; transition: stroke-dasharray .6s cubic-bezier(.22,1,.36,1); }
+.hm-pg-sweep, .hm-pg-fill { position: absolute; z-index: 0; pointer-events: none; }
+.hm-pg-sweep { inset: 0; background: conic-gradient(var(--pg-wash) var(--p), transparent 0); }
+.hm-pg-fill { left: 0; right: 0; bottom: 0; background: var(--pg-wash); transition: height .6s cubic-bezier(.22,1,.36,1); }
+.hm-act .hm-pg-edge { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; fill: none; }
+.hm-pg-edge path { fill: none; stroke: var(--pg-on); stroke-width: 2.4; stroke-linecap: round; }
+.hm-act.pg-B.t-violet { box-shadow: inset 0 0 0 1.5px rgba(167,139,250,.18); }
+.hm-pg-pie { position: absolute; z-index: 1; top: 9px; right: 9px; width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(var(--pg-on) var(--p), var(--pg-track) 0); }
+/* Check-in done, Badge look: the sun or moon keeps its place with a small check on it */
+.hm-badge { position: absolute; right: -5px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--pg-on); box-shadow: 0 0 0 2px var(--u-surface-2); }
+.hm-act.t-violet .hm-badge { box-shadow: 0 0 0 2px var(--u-btn-on); }
+.hm-act.t-light .hm-badge { box-shadow: 0 0 0 2px #e9e4fb; }
+.hm-badge::after { content: ''; position: absolute; left: 5px; top: 3.2px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.hm-dial:not(.bare) .hm-badge { right: 0; bottom: 1px; }
+.hm-done-ic { width: 16px !important; height: 16px !important; fill: currentColor; flex: none; }
 .hm-end { position: absolute; inset: 0; z-index: 30; }
 /* Flare bar, always above the shortcuts: tap the left to start (or end) a flare, the right for the pattern */
 .hm-flare { flex: none; display: flex; height: 48px; border: 1px solid var(--u-line-2); border-radius: 14px; background: var(--u-surface-2); overflow: hidden; }
@@ -105,8 +121,9 @@
   .hm-act { gap: 9px; font-size: 13px; }
   .hm-act svg { width: 28px; height: 28px; }
   .hm-dial { width: 40px; height: 40px; }
+  .hm-dial.bare { width: 28px; height: 28px; }
   .hm-ring { width: 40px !important; height: 40px !important; }
-  .hm-act .hm-dial > svg:not(.hm-ring) { width: 24px; height: 24px; }
+  .hm-act .hm-dial:not(.bare) > svg:not(.hm-ring) { width: 24px; height: 24px; }
   .hm-title { font-size: 25px; }
 }
 
