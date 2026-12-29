@@ -91,13 +91,16 @@
 .hm-pg-edge path { fill: none; stroke: var(--pg-on); stroke-width: 2.4; stroke-linecap: round; }
 .hm-act.pg-B.t-violet { box-shadow: inset 0 0 0 1.5px rgba(167,139,250,.18); }
 .hm-pg-pie { position: absolute; z-index: 1; top: 9px; right: 9px; width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(var(--pg-on) var(--p), var(--pg-track) 0); }
-/* Check-in done, Badge look: the sun or moon keeps its place with a small check on it */
-.hm-badge { position: absolute; right: -5px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--pg-on); box-shadow: 0 0 0 2px var(--u-surface-2); }
-.hm-act.t-violet .hm-badge { box-shadow: 0 0 0 2px var(--u-btn-on); }
-.hm-act.t-light .hm-badge { box-shadow: 0 0 0 2px #e9e4fb; }
-.hm-badge::after { content: ''; position: absolute; left: 5px; top: 3.2px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.hm-dial:not(.bare) .hm-badge { right: 0; bottom: 1px; }
-.hm-done-ic { width: 16px !important; height: 16px !important; fill: currentColor; flex: none; }
+/* Check-in done: the sun or moon dulls (Dim), loses its color (Gray), or the whole button steps
+   back (Faded). The progress mark stays full. */
+.hm-act.done-dim .hm-dial > svg:not(.hm-ring) { opacity: .38; }
+.hm-act.done-gray { --pg-on: #6f6b7d; --pg-wash: rgba(140,136,155,.16); }
+.hm-act.done-gray .hm-dial > svg:not(.hm-ring) { color: #8b8798; }
+.hm-act.t-light.done-gray { --pg-on: #9a96ab; }
+.hm-act.t-light.done-gray .hm-dial > svg:not(.hm-ring) { color: #8a869c; }
+.hm-act.done-fade > .hm-dial, .hm-act.done-fade > span { opacity: .45; }
+.hm-act.done-fade.t-violet { background: #1f1a36; box-shadow: inset 0 0 0 1.5px rgba(167,139,250,.25); }
+.hm-act.done-fade.t-light { background: #c9c3df; }
 .hm-end { position: absolute; inset: 0; z-index: 30; }
 /* Flare bar, always above the shortcuts: tap the left to start (or end) a flare, the right for the pattern */
 .hm-flare { flex: none; display: flex; height: 48px; border: 1px solid var(--u-line-2); border-radius: 14px; background: var(--u-surface-2); overflow: hidden; }

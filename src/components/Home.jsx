@@ -214,7 +214,7 @@ export default function Home({
   // swap it); More is always the sixth. Tints follow the slot, so the top row stays violet.
   const catalog = {
     checkin: {
-      icon: checkinDone && look.done === 'box' ? 'duoCheckin' : checkinDone && look.done === 'tick' ? 'tick' : ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin',
+      icon: checkinDone && look.done === 'tick' ? 'tick' : ampm ? (morning ? 'duoSun' : 'duoMoon') : 'duoCheckin',
       label: 'Check-in',
       onClick: () => (ampm && morning && checkinDone && pmLeft ? setAskPm(true) : onRapidEntry()),
     },
@@ -419,7 +419,7 @@ export default function Home({
               key={a.slot ?? a.id}
               type="button"
               aria-label={!preview && ring[a.id]?.all ? `${show.label}, ${ring[a.id].n} of ${ring[a.id].all} done` : undefined}
-              className={`hm-act${!preview && ring[a.id]?.all ? ` pg pg-${look.style}` : ''}${show.red ? ' t-red' : a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
+              className={`hm-act${!preview && ring[a.id]?.all ? ` pg pg-${look.style}` : ''}${!preview && a.id === 'checkin' && checkinDone && look.done !== 'tick' ? ` done-${look.done}` : ''}${show.red ? ' t-red' : a.tone ? ` t-${a.tone}` : ''}${held ? ' held' : ''}${preview ? ' preview' : ''}`}
               onClick={onActClick(a)}
               onPointerDown={onActDown(a)}
               onPointerMove={onActMove}
@@ -432,14 +432,13 @@ export default function Home({
                 const icon = <svg viewBox="0 0 24 24">{solar[show.icon]}</svg>;
                 if (!r?.all) return icon;
                 const f = Math.min(r.n / r.all, 1);
-                const badge = a.id === 'checkin' && checkinDone && look.done === 'badge' && <i className="hm-badge" aria-hidden="true" />;
                 if (look.style === 'C') return (
                   <i className="hm-dial">
                     <svg className="hm-ring" viewBox="0 0 44 44" aria-hidden="true">
                       <circle cx="22" cy="22" r="20.5" pathLength="100" />
                       {r.n > 0 && <circle cx="22" cy="22" r="20.5" pathLength="100" className="on" strokeDasharray={dash(f)} />}
                     </svg>
-                    {icon}{badge}
+                    {icon}
                   </i>
                 );
                 return (
@@ -452,7 +451,7 @@ export default function Home({
                       </svg>
                     )}
                     {look.style === 'E' && <i className="hm-pg-pie" style={{ '--p': `${f * 100}%` }} />}
-                    <i className="hm-dial bare">{icon}{badge}</i>
+                    <i className="hm-dial bare">{icon}</i>
                   </>
                 );
               })()}
@@ -536,7 +535,7 @@ export default function Home({
                 <div className="u-seg hm-pick-tone" role="group" aria-label="Check-in when done">
                   {DONE_LOOKS.map((t) => (
                     <button key={t.id} type="button" className={look.done === t.id ? 'on' : ''} aria-pressed={look.done === t.id} onClick={() => setLook('done', t.id)}>
-                      <svg className="hm-done-ic" viewBox="0 0 24 24" aria-hidden="true">{solar[t.id === 'box' ? 'duoCheckin' : t.id === 'tick' ? 'tick' : morning ? 'duoSun' : 'duoMoon']}</svg>{t.label}
+                      {t.label}
                     </button>
                   ))}
                 </div>

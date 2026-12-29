@@ -92,14 +92,17 @@ export const PROGRESS_STYLES = [
   { id: 'D', label: 'Fill' },
   { id: 'E', label: 'Corner' },
 ];
+// Done looks: the sun or moon dulled (Dim: faded; Gray: color drained; Faded: the whole button
+// steps back), or swapped for a Tick.
 export const DONE_LOOKS = [
-  { id: 'box', label: 'Boxed' },
+  { id: 'dim', label: 'Dim' },
+  { id: 'gray', label: 'Gray' },
+  { id: 'fade', label: 'Faded' },
   { id: 'tick', label: 'Tick' },
-  { id: 'badge', label: 'Badge' },
 ];
 const LOOK_KEY = 'homeProgressLook_v1';
 export function loadLook() {
-  const out = { style: 'C', done: 'box' };
+  const out = { style: 'C', done: 'dim' };
   try {
     const saved = JSON.parse(localStorage.getItem(LOOK_KEY)) || {};
     if (PROGRESS_STYLES.some((x) => x.id === saved.style)) out.style = saved.style;
