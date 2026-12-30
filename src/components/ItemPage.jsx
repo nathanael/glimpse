@@ -149,10 +149,11 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
 
   const hidden = !item.active;
   const toggleHidden = () => {
-    if (!hidden && onHide?.(item)) return; // on the plan: asks Delay start / Stop it first
-    patch({ active: hidden });
-    setLastAction(hidden ? `Restored ${item.name}` : `${item.name} hidden (history kept)`);
-    if (!hidden) onClose();
+    if (hidden) { patch({ active: true }); setLastAction(`Brought back ${item.name}`); return; }
+    const r = onHide?.(item); // 'ask' = on the plan: asks Delay start / Stop it first
+    if (r === 'ask') return;
+    if (!r) { patch({ active: false }); setLastAction(`Removed ${item.name} · history kept`); }
+    onClose();
   };
 
   // Last 14 days: taken / rated, or not due
@@ -182,7 +183,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
           <h1 className="fl-item">{item.name}</h1>
           <p className="fl-sub fl-item-sub">
             {isFactor ? `${INPUT_CATEGORIES.find((c) => c.id === item.category)?.label || 'Habit'}${item.autoRepeat ? ' · repeats daily' : ''}` : isSupp ? `${item.defaultDose ? `${item.defaultDose} ${item.unit} · ` : ''}${scheduleText(item.schedule)}` : isWellbeing(item) ? 'Wellbeing, higher is better' : 'Symptom'}
-            {hidden ? ' · hidden' : ''}
+            {hidden ? ' · removed' : ''}
           </p>
           <div className="fl-strip">
             {strip.map((d) => (isSupp || isFactor
@@ -259,8 +260,8 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
             <button type="button" className="u-btn primary wide big" onClick={onClose}>Save</button>
           )}
           <div className="fl-pair">
-            <button type="button" className="u-btn" onClick={toggleHidden}>{hidden ? 'Restore' : 'Hide'}</button>
-            {onDelete && <button type="button" className="u-btn danger" onClick={() => { onDelete(item); onClose(); }}>Delete</button>}
+            <button type="button" className="u-btn" onClick={toggleHidden}>{hidden ? 'Bring back' : 'Remove'}</button>
+            {hidden && onDelete && <button type="button" className="u-btn danger" onClick={() => { onDelete(item); onClose(); }}>Delete for good</button>}
           </div>
         </div>
       </div>

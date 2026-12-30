@@ -48,7 +48,7 @@ import {
   exportCSV,
 } from './utils/helpers';
 import { clearDay, restoreDay } from './utils/listHelpers';
-import { liveItems, markDeleted, restoreDeleted, isExpired, removeEntriesFor, isDeleted } from './utils/softDelete';
+import { liveItems, markDeleted, restoreDeleted, isExpired, removeEntriesFor, isDeleted, countEntriesFor } from './utils/softDelete';
 import { applySymptomPatch } from './utils/symptomHistory';
 import { usualDoses } from './utils/doseSlider';
 import { repeatedEntries } from './utils/dailyFactors';
@@ -587,7 +587,7 @@ function App() {
     const asFactor = linked.kind === 'factor';
     const applyPatch = asFactor ? applyInputPatch : applySupplementPatch;
     (asFactor ? setInputItems : setStackItems)((prev) => prev.map((i) => (i.id === linked.id ? applyPatch(i, { active: false }) : i)));
-    if (!silent) { setCopyToastMessage(`${item.name} hidden (history kept)`); setTimeout(() => setCopyToastMessage(''), 2500); }
+    if (!silent) { setCopyToastMessage(`Removed ${item.name} · history kept`); setTimeout(() => setCopyToastMessage(''), 2500); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- One protocol (desktop): the Today checklist and the Timeline share a selection and one editor ----
@@ -648,7 +648,7 @@ function App() {
       protocolPlan.ack(plan.itemId, 'end'); // he ended it himself: no "time to stop" card
     }
     if (def) setDefActive(kind, def.id, false);
-    setLastAction(`${def?.name || plan.name} ${plan ? 'ended' : 'hidden'} (history kept)`);
+    setLastAction(`${def?.name || plan.name} ${plan ? 'ended' : 'removed'} · history kept`);
   };
   const removeProtocolItem = ({ def, kind, plan }) => {
     if (!plan) return;
@@ -704,7 +704,7 @@ function App() {
       setInputItems={setInputItems}
       setStackEntries={setStackEntries}
       onEditPlan={editPlanItem}
-      onEnd={endProtocolItem}
+      onEnd={(t, data) => (t.plan || !t.def ? endProtocolItem(t, data) : (removeItem(t.kind, t.def), setProtocolSel(null)))}
       onRemove={removeProtocolItem}
       onRestore={restoreProtocolItem}
       onDelete={(item, kind) => { softDeleteItem(kind, item); setProtocolSel(null); }}
@@ -843,28 +843,36 @@ function App() {
     factor: { setItems: setInputItems, setEntries: setInputEntries, idField: 'inputId' },
   };
 
+  // Delete for good: only offered on items already removed. Soft delete, purged with its entries in 90 days.
   const softDeleteItem = (kind, item) => {
-    const { setItems } = DOMAIN[kind];
+    const { setItems, idField } = DOMAIN[kind];
+    const n = countEntriesFor(entryMapOf(kind), item.id, idField);
     setItems(prev => prev.map(i => (i.id === item.id ? markDeleted(i) : i)));
-    const undo = () => setItems(prev => prev.map(i => (i.id === item.id ? { ...i, deletedAt: null, active: item.active } : i)));
     setUndoToast({
       message: `Deleted ${item.name}`,
-      detail: 'Gone from lists and charts. Its history is erased in 90 days. Hide keeps the history.',
-      actions: [{
-        label: 'Hide instead',
-        onClick: () => {
-          undo();
-          if (askPlanHide(item, kind)) return; // on the plan: same Delay / Stop sheet as Hide
-          const patch = kind === 'symptom' ? applySymptomPatch : kind === 'factor' ? applyInputPatch : applySupplementPatch;
-          setItems(prev => prev.map(i => (i.id === item.id ? patch({ ...i, deletedAt: null }, { active: false }) : i)));
-          setLastAction(`${item.name} hidden (history kept)`);
-        },
-      }],
-      onUndo: undo,
+      detail: n ? `Its ${n} ${n === 1 ? 'entry is' : 'entries are'} erased in 90 days.` : undefined,
+      onUndo: () => setItems(prev => prev.map(i => (i.id === item.id ? { ...i, deletedAt: null, active: item.active } : i))),
     });
   };
 
-  // Manage > Hidden & deleted: a deleted item is undeleted, a hidden one shown again.
+  // Remove: off the lists and check-in, history kept (active:false), back any time from Removed.
+  // On the plan it asks first. Nothing logged yet: deleted outright, so typos don't pile up under Removed.
+  const entryMapOf = (kind) => (kind === 'symptom' ? entries : kind === 'factor' ? inputEntries : stackEntries);
+  const removeItem = (kind, item) => {
+    if (askPlanHide(item, kind)) return 'ask';
+    const { setItems, idField } = DOMAIN[kind];
+    const fresh = countEntriesFor(entryMapOf(kind), item.id, idField) === 0;
+    const patch = kind === 'symptom' ? applySymptomPatch : kind === 'factor' ? applyInputPatch : applySupplementPatch;
+    setItems(prev => prev.map(i => (i.id !== item.id ? i : fresh ? markDeleted(i) : patch(i, { active: false }))));
+    haptic('light');
+    setUndoToast({
+      message: fresh ? `Removed ${item.name}` : `Removed ${item.name} · history kept`,
+      onUndo: () => setItems(prev => prev.map(i => (i.id !== item.id ? i : fresh ? { ...i, deletedAt: null, active: true } : patch(i, { active: true })))),
+    });
+    return true;
+  };
+
+  // Manage > Removed: a deleted item is undeleted, a removed one shown again.
   const bringBackItem = (kind, item) => {
     if (isDeleted(item)) return restoreDeletedItem(kind, item);
     const patch = kind === 'symptom' ? applySymptomPatch : kind === 'factor' ? applyInputPatch : applySupplementPatch;
@@ -1389,7 +1397,7 @@ function App() {
                 onMatchYesterday={protocolMatchYesterday}
                 onDeleteItem={(item, kind) => softDeleteItem(kind, item)}
                 onEditItem={push((item, kind = 'supplement') => setItemPage({ kind, id: item.id }))}
-                onHideItem={askPlanHide}
+                onHideItem={(item, kind) => removeItem(kind, item)}
                 editing={protocolEditMode}
                 setEditing={setProtocolEditMode}
                 keyboardEnabled={listKeyboardEnabled}
@@ -1420,6 +1428,7 @@ function App() {
                 onEditNote={() => setShowNoteModal(true)}
                 onClearDay={clearSymptomDay}
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
+                onRemoveSymptom={(symptom) => removeItem('symptom', symptom)}
                 onEditItem={push((symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order }))}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 dailyNotes={dailyNotes}
@@ -1537,6 +1546,7 @@ function App() {
                 onEditNote={() => setShowNoteModal(true)}
                 onClearDay={clearSymptomDay}
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
+                onRemoveSymptom={(symptom) => removeItem('symptom', symptom)}
                 onEditItem={push((symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order }))}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 dailyNotes={dailyNotes}
@@ -1573,7 +1583,7 @@ function App() {
                 onMatchYesterday={protocolMatchYesterday}
                 onDeleteItem={(item, kind) => softDeleteItem(kind, item)}
                 onEditItem={push((item, kind = 'supplement') => setItemPage({ kind, id: item.id }))}
-                onHideItem={askPlanHide}
+                onHideItem={(item, kind) => removeItem(kind, item)}
                 editing={protocolEditMode}
                 setEditing={setProtocolEditMode}
                 keyboardEnabled={listKeyboardEnabled}
@@ -1677,7 +1687,7 @@ function App() {
           ...inputItems.map((item) => ({ kind: 'factor', label: 'factor', item })),
         ].filter((m) => isDeleted(m.item) || m.item.active === false)
           .map((m) => ({ ...m, deleted: isDeleted(m.item) }))
-          .sort((a, b) => (b.deleted - a.deleted) || a.item.name.localeCompare(b.item.name));
+          .sort((a, b) => (a.deleted - b.deleted) || a.item.name.localeCompare(b.item.name));
         return (
           <Manage
             tracks={tracks}
@@ -1697,6 +1707,7 @@ function App() {
             today={today}
             hidden={hidden}
             onRestore={(m) => bringBackItem(m.kind, m.item)}
+            onDelete={(m) => softDeleteItem(m.kind, m.item)}
             on={{
               symptoms: list(() => { setSymptomView('symptoms'); openFromHome('symptoms'); }),
               wellbeing: list(() => { setSymptomView('wellbeing'); openFromHome('symptoms'); }),
@@ -1733,7 +1744,7 @@ function App() {
           inputEntries={inputEntries}
           plan={(() => { const p = itemPage.kind === 'supplement' && planForDef(planView, 'supplement', itemPage.id, planTodayKey, { includeEnded: true }); return p || null; })()}
           onEditPlan={editPlanItem}
-          onHide={(item) => askPlanHide(item, itemPage.kind)}
+          onHide={(item) => removeItem(itemPage.kind, item)}
           onDelete={(item) => softDeleteItem(itemPage.kind, item)}
           setLastAction={setLastAction}
           order={itemPage.order}

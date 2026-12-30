@@ -87,7 +87,7 @@ export default function ProtocolRows({
   keyboardEnabled,
   isDesktop,
   barSlot,
-  onHideItem,         // (item, kind) => true when it asks first (item on the plan); else Hide hides
+  onHideItem,         // (item, kind) => Remove; truthy when it handled it (asks first if on the plan)
   onEditItem,         // mobile: a row's swipe Edit opens the item's full-screen page
   tab: tabProp,
   onTab,
@@ -193,7 +193,7 @@ export default function ProtocolRows({
       }
       return { ...prev, [key]: { date: dateKey, itemId: item.id, dose: item.defaultDose || 0, taken: true, at: Date.now() } };
     });
-    setLastAction(`${stackEntries[key] ? 'Removed' : 'Took'} ${item.name}`);
+    setLastAction(`${stackEntries[key] ? 'Unchecked' : 'Took'} ${item.name}`);
   };
 
   const setDose = (item, raw) => {
@@ -219,7 +219,7 @@ export default function ProtocolRows({
       }
       return { ...prev, [key]: { ...(prev[key] || { date: dateKey, inputId: item.id }), logged: true, count } };
     });
-    setLastAction(count <= 0 ? `Removed ${item.name}` : count === 1 ? `Logged ${item.name}` : `${item.name} ${amountLabel(item, count)}`);
+    setLastAction(count <= 0 ? `Cleared ${item.name}` : count === 1 ? `Logged ${item.name}` : `${item.name} ${amountLabel(item, count)}`);
   };
 
   const toggleRow = (row) => {
@@ -447,13 +447,19 @@ export default function ProtocolRows({
     </div>
   );
 
+  const removeRow = (item, kind) => {
+    if (onHideItem?.(item, kind)) return;
+    patch(kind, item.id, { active: false });
+    setLastAction(`Removed ${item.name} · history kept`);
+  };
+
   const renderActions = (item, kind, hidden) => hidden ? (
     <>
-      <button className="lr-link" onClick={() => patch(kind, item.id, { active: true })}>Restore</button>
-      {onDeleteItem && <button className="lr-link danger" onClick={() => onDeleteItem(item, kind)}>Delete</button>}
+      <button className="lr-link" onClick={() => patch(kind, item.id, { active: true })}>Bring back</button>
+      {onDeleteItem && <button className="lr-link danger" onClick={() => onDeleteItem(item, kind)}>Delete for good</button>}
     </>
   ) : (
-    <button className="lr-link" onClick={() => { if (onHideItem?.(item, kind)) return; patch(kind, item.id, { active: false }); setLastAction(`${item.name} hidden (history preserved)`); }}>Hide</button>
+    <button className="lr-link" onClick={() => removeRow(item, kind)}>Remove</button>
   );
 
   const renderEditRow = ({ item, kind }, hidden) => {
@@ -562,10 +568,10 @@ export default function ProtocolRows({
     </div>
   );
 
-  // Mobile: swipe a row left for Edit (the item's own page) and Hide
+  // Mobile: swipe a row left for Edit (the item's own page) and Remove
   const swipeActions = (item, kind) => (isDesktop ? null : [
     ...(onEditItem ? [{ label: 'Edit', icon: swipeIcons.edit, onClick: () => onEditItem(item, kind) }] : []),
-    { label: 'Hide', icon: swipeIcons.hide, tone: 'warn', onClick: () => { if (onHideItem?.(item, kind)) return; patch(kind, item.id, { active: false }); setLastAction(`${item.name} hidden (history kept)`); } },
+    { label: 'Remove', icon: swipeIcons.hide, tone: 'warn', onClick: () => removeRow(item, kind) },
   ]);
 
   // Mobile: tick every unticked supplement in one time-of-day section
@@ -742,12 +748,12 @@ export default function ProtocolRows({
       }} />
       {isDesktop && hiddenRows.length > 0 && (
         <>
-          <div className="lr-fold lr-foldsec" onClick={() => setShowHidden((v) => !v)}>{showHidden ? '▾' : '▸'} Hidden · {hiddenRows.length} · history is kept</div>
+          <div className="lr-fold lr-foldsec" onClick={() => setShowHidden((v) => !v)}>{showHidden ? '▾' : '▸'} Removed · {hiddenRows.length} · history kept</div>
           {showHidden && hiddenRows.map(({ item, kind }) => (
             <div key={item.id} className={`lr-row lr-cols lr-hiddenrow ${isSel(kind, item.id) ? 'sel' : ''}`} onClick={() => open(kind, item.id)}>
               <div className="lr-name">{item.name}{item.description && <small>{subtext(item.description)}</small>}</div>
               <span /><span />
-              <button className="lr-link" onClick={(e) => { e.stopPropagation(); patch(kind, item.id, { active: true }); setLastAction(`Restored ${item.name}`); }}>Restore</button>
+              <button className="lr-link" onClick={(e) => { e.stopPropagation(); patch(kind, item.id, { active: true }); setLastAction(`Brought back ${item.name}`); }}>Bring back</button>
             </div>
           ))}
         </>

@@ -59,12 +59,12 @@ function CheckinBlocks({ blocks, setBlocks, periods, counts }) {
           </button>
         );
       })}
-      <p className="u-note">Tap to add or remove. Each list also has its own Hide.</p>
+      <p className="u-note">Tap a list to turn it on or off.</p>
     </div>
   );
 }
 
-export default function Manage({ counts, today = {}, hidden, onRestore, on, onClose, checkin, tracks = {}, onTrack }) {
+export default function Manage({ counts, today = {}, hidden, onRestore, onDelete, on, onClose, checkin, tracks = {}, onTrack }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   const drag = useDragDismiss(rootRef, () => (page !== 'main' ? setPage('main') : onClose()), 'x');
@@ -102,14 +102,14 @@ export default function Manage({ counts, today = {}, hidden, onRestore, on, onCl
         {...drag}
         back={page !== 'main' ? () => setPage('main') : onClose}
         backLabel={page !== 'main' ? 'Manage' : 'Home'}
-        title={page === 'hidden' ? 'Hidden & deleted' : page === 'checkin' ? 'Check-in settings' : 'Manage'}
+        title={page === 'hidden' ? 'Removed' : page === 'checkin' ? 'Check-in settings' : 'Manage'}
       />
 
       {page === 'checkin' ? (
         <CheckinBlocks {...checkin} counts={counts} />
       ) : page === 'main' ? (
         <div className="u-list mg-body">
-          <GuideTip id="manage" className="mg-tip">Every list lives here. Tap a row to open it, or + to add to it. In a list, swipe a row left to edit or hide it, and hold to drag it into order.</GuideTip>
+          <GuideTip id="manage" className="mg-tip">Every list lives here. Tap a row to open it, or + to add to it. In a list, swipe a row left to edit or remove it, and hold to drag it into order.</GuideTip>
           {groups.map((g) => (
             <div key={g.name} className="u-list">
               <span className="u-sec">{g.name}</span>
@@ -119,20 +119,21 @@ export default function Manage({ counts, today = {}, hidden, onRestore, on, onCl
           <div className="u-list mg-set">
             <span className="u-sec">Settings</span>
             {checkin && <Row row={{ n: 'Check-in settings', sub: 'What it asks, morning and evening', setting: true, open: push(() => setPage('checkin')) }} />}
-            <button type="button" className="u-btn link mg-hidden" onClick={push(() => setPage('hidden'))}>Hidden &amp; deleted{hidden.length ? ` · ${hidden.length}` : ''}</button>
+            <button type="button" className="u-btn link mg-hidden" onClick={push(() => setPage('hidden'))}>Removed{hidden.length ? ` · ${hidden.length}` : ''}</button>
           </div>
         </div>
       ) : (
         <div className="u-list mg-body">
-          {hidden.length === 0 && <p className="u-empty">Nothing hidden or deleted.</p>}
+          {hidden.length === 0 && <p className="u-empty">Nothing removed.</p>}
           {hidden.map((m) => {
             const days = m.deleted ? daysUntilPurge(m.item) : null;
             return (
               <div key={`${m.kind}-${m.item.id}`} className="u-row mg-h">
                 <span className="u-t">
                   <b>{m.item.name}</b>
-                  <small>{KIND_LABEL[m.label]} · {m.deleted ? `Deleted, gone in ${days} day${days === 1 ? '' : 's'}` : 'Hidden'}</small>
+                  <small>{KIND_LABEL[m.label]} · {m.deleted ? `Deleted, gone in ${days} day${days === 1 ? '' : 's'}` : 'Removed · history kept'}</small>
                 </span>
+                {!m.deleted && onDelete && <button type="button" className="u-btn link danger sm mg-del" onClick={() => onDelete(m)}>Delete</button>}
                 <button type="button" className="u-btn tint sm" onClick={() => onRestore(m)}>Bring back</button>
               </div>
             );

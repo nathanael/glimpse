@@ -51,6 +51,7 @@ export default function SymptomRows({
   onEditNote,
   onClearDay,
   onDeleteSymptom,
+  onRemoveSymptom,   // (symptom) => Remove: history kept; nothing logged yet = deleted, with Undo
   allSymptoms,
   onRestoreDeleted,
   editing,
@@ -212,7 +213,7 @@ export default function SymptomRows({
       return next;
     });
     haptic('light');
-    setLastAction(`Removed ${symptom.name}`);
+    setLastAction(`Cleared ${symptom.name}`);
   };
 
   // Desktop keyboard entry
@@ -469,10 +470,14 @@ export default function SymptomRows({
     return on.length === timePeriods.length ? on.map((p) => p.label).join(' · ') : `${on[0].label} only`;
   };
 
-  // Mobile: swipe a row left for Edit (the symptom's own page) and Hide
+  const removeSymptom = (symptom) => {
+    if (onRemoveSymptom) onRemoveSymptom(symptom);
+    else { patchSymptom(symptom.id, { active: false }); setLastAction(`Removed ${symptom.name} · history kept`); }
+  };
+  // Mobile: swipe a row left for Edit (the symptom's own page) and Remove
   const swipeActions = (symptom) => (isDesktop ? null : [
     ...(onEditItem ? [{ label: 'Edit', icon: swipeIcons.edit, onClick: () => onEditItem(symptom, shownIds()) }] : []),
-    { label: 'Hide', icon: swipeIcons.hide, tone: 'warn', onClick: () => { patchSymptom(symptom.id, { active: false }); setLastAction(`${symptom.name} hidden (history kept)`); } },
+    { label: 'Remove', icon: swipeIcons.hide, tone: 'warn', onClick: () => removeSymptom(symptom) },
   ]);
 
   const renderLog = (symptom) => (
@@ -494,11 +499,11 @@ export default function SymptomRows({
       : <span />;
     const actions = hidden ? (
       <>
-        <button className="lr-link" onClick={() => patchSymptom(symptom.id, { active: true })}>Restore</button>
-        {onDeleteSymptom && <button className="lr-link danger" onClick={() => onDeleteSymptom(symptom)}>Delete</button>}
+        <button className="lr-link" onClick={() => patchSymptom(symptom.id, { active: true })}>Bring back</button>
+        {onDeleteSymptom && <button className="lr-link danger" onClick={() => onDeleteSymptom(symptom)}>Delete for good</button>}
       </>
     ) : (
-      <button className="lr-link" onClick={() => { patchSymptom(symptom.id, { active: false }); setLastAction('Symptom hidden (history preserved)'); }}>Hide</button>
+      <button className="lr-link" onClick={() => removeSymptom(symptom)}>Remove</button>
     );
     const toggleExpand = () => setExpandedId(expanded ? null : symptom.id);
     const wellbeing = isWellbeing(symptom);
@@ -572,7 +577,7 @@ export default function SymptomRows({
             <button className={`lr-toggle kind ${wellbeing ? 'on' : ''}`} onClick={() => !wellbeing && patchSymptom(symptom.id, { kind: WELLBEING, group: null })}>Wellbeing</button>
           </label>
           <span className="lr-spacer" />
-          <button className="lr-link" onClick={() => { patchSymptom(symptom.id, { active: false }); setExpandedId(null); setLastAction(`${symptom.name} hidden (history kept)`); }}>Hide</button>
+          <button className="lr-link" onClick={() => { removeSymptom(symptom); setExpandedId(null); }}>Remove</button>
           <button className="dn-btn" onClick={() => setExpandedId(null)}>Done</button>
         </div>
         {renderLog(symptom)}
@@ -737,7 +742,7 @@ export default function SymptomRows({
         {hiddenSymptoms.length > 0 && (
           <>
             <div className="lr-sec clickable" onClick={() => setShowHidden((v) => !v)}>
-              HIDDEN · {hiddenSymptoms.length} · history is kept<span>{showHidden ? 'Collapse' : 'Show'}</span>
+              REMOVED · {hiddenSymptoms.length} · history kept<span>{showHidden ? 'Collapse' : 'Show'}</span>
             </div>
             {showHidden && hiddenSymptoms.map((s) => renderEditRow(s, true))}
           </>
@@ -758,12 +763,12 @@ export default function SymptomRows({
       )}
       {hiddenSymptoms.length > 0 && (
         <>
-          <div className="lr-fold lr-foldsec" onClick={() => setListHidden((v) => !v)}>{listHidden ? '▾' : '▸'} Hidden · {hiddenSymptoms.length} · history is kept</div>
+          <div className="lr-fold lr-foldsec" onClick={() => setListHidden((v) => !v)}>{listHidden ? '▾' : '▸'} Removed · {hiddenSymptoms.length} · history kept</div>
           {listHidden && hiddenSymptoms.map((s) => (
             <div key={s.id} className="lr-row lr-hiddenline">
               <div className="lr-name">{s.name}{s.description && <small>{subtext(s.description)}</small>}</div>
-              <button className="lr-link" onClick={() => { patchSymptom(s.id, { active: true }); setLastAction(`${s.name} restored`); }}>Restore</button>
-              {onDeleteSymptom && <button className="lr-link danger" onClick={() => onDeleteSymptom(s)}>Delete</button>}
+              <button className="lr-link" onClick={() => { patchSymptom(s.id, { active: true }); setLastAction(`Brought back ${s.name}`); }}>Bring back</button>
+              {onDeleteSymptom && <button className="lr-link danger" onClick={() => onDeleteSymptom(s)}>Delete for good</button>}
             </div>
           ))}
         </>
@@ -848,7 +853,7 @@ export default function SymptomRows({
                 <div className="lr-name">
                   {pinnedSymptoms?.has(symptom.id) && <span className="lr-pin">⊙</span>}
                   {isDesktop
-                    ? <span className="lr-nametext" title="Rename, group or hide" onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === symptom.id ? null : symptom.id); }}>{symptom.name}</span>
+                    ? <span className="lr-nametext" title="Rename, group or remove" onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === symptom.id ? null : symptom.id); }}>{symptom.name}</span>
                     : symptom.name}{symptom.description && <small>{subtext(symptom.description)}</small>}
                   {rowNotes(symptom) && <span className="lr-noted" title={rowNotes(symptom)}>{open && !isDesktop ? rowNotes(symptom) : 'note'}</span>}
                 </div>
