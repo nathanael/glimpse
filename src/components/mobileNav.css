@@ -22,7 +22,7 @@
 .mn-top .dn-seg button { padding: 0 14px; font-size: 13px; }
 
 /* Dock: floating tab pill + one separate overflow button */
-.mn-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; pointer-events: none; padding: 28px 14px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #08090a 62%, transparent); }
+.mn-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; pointer-events: none; padding: 28px 14px calc(14px + env(safe-area-inset-bottom)); }  /* no fade behind the bar: Nate removed it (v7.47.0) */
 .mn-dock-in { max-width: 472px; margin: 0 auto; display: flex; align-items: center; gap: 10px; pointer-events: auto; }
 .mn-tabs { flex: 1; display: grid; padding: 4px; border-radius: 22px; background: rgba(23,25,28,.94); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .mn-tablist button { flex: 1; min-width: 0; height: 46px; padding: 0 2px; border: 0; border-radius: 18px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #6b7280; font-size: 10px; font-weight: 500; }
@@ -46,7 +46,6 @@
 
 /* The list's bar above the tabs: day actions in one card, + right above the ⋯ (same size and x) */
 .mn-acts { margin-bottom: 10px; }
-.mn-dock:has(.mn-acts) { background: linear-gradient(to top, #08090a 78%, transparent); }
 .mn-acts-in { flex: 1; min-width: 0; display: flex; gap: 6px; padding: 4px; border-radius: 20px; background: rgba(23,25,28,.94); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .mn-acts-in button { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 16px; background: var(--u-btn); color: var(--u-text); font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
 .mn-acts-in button.primary { background: var(--u-btn-on); color: var(--u-btn-ink); box-shadow: inset 0 0 0 1.5px var(--u-btn-edge); }
