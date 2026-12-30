@@ -5,6 +5,7 @@ import confetti from 'canvas-confetti';
 import './desktopNav.css';
 import './rapidEntry.css';
 import { CloseButton, useRiseIn, useDragDismiss } from './overlay';
+import { slide, back } from './pageSlide';
 import { severityColors, NA_SEVERITY } from '../utils/constants';
 import { getDateKey, getCurrentTimePeriod, formatDate } from '../utils/helpers';
 import { getLastSeverity } from '../utils/listHelpers';
@@ -98,7 +99,7 @@ export default function RapidEntry({
   const [done, setDone] = useState(() => list.every(isLogged));
   const rootRef = useRef(null);
   useRiseIn(rootRef, instant);
-  const dragDismiss = useDragDismiss(rootRef, onClose);
+  const dragDismiss = useDragDismiss(rootRef, onHome || onClose, onHome ? 'x' : 'y');
   const current = list[Math.min(index, list.length - 1)];
   const periodLabel = timePeriods.length > 1 ? timePeriods.find((p) => p.id === period)?.label : '';
 
@@ -165,7 +166,7 @@ export default function RapidEntry({
     confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     setCopyToastMessage('✓ All logged!');
     setTimeout(() => setCopyToastMessage(''), 3000);
-    (onHome || onClose)();
+    slide('back', onHome || onClose);
   };
   const wrapUp = () => {
     const days = pillDays();
@@ -472,7 +473,7 @@ export default function RapidEntry({
             <h1>{periodLabel ? `${periodLabel} check-in finished` : 'Check-in finished'}</h1>
             <div className="re-done-actions">
               {/* Home itself, not just closing: opened from Edit symptoms, closing would land back on the list */}
-              <button className="u-btn primary big wide" onClick={onHome || onClose}>Go home</button>
+              <button className="u-btn primary big wide" onClick={back(onHome || onClose)}>Go home</button>
               <button className="u-btn ghost wide" onClick={startOver}>Start over</button>
             </div>
           </div>

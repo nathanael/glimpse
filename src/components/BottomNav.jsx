@@ -1,4 +1,5 @@
 import './mobileNav.css';
+import { push } from './pageSlide';
 import QuickActionsMenu from './QuickActionsMenu';
 import DayBar from './DayBar';
 
@@ -91,10 +92,10 @@ export default function BottomNav({
           planHint={planHint}
           onBloodPressure={onBloodPressure}
           bloodPressureHint={bloodPressureHint}
-          onOpenSettings={() => {
+          onOpenSettings={push(() => {
             setShowSettings(true);
             setShowQuickActions(false);
-          }}
+          })}
         />
       )}
     </>

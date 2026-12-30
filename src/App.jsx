@@ -107,6 +107,7 @@ import Manage from './components/Manage';
 import ItemPage from './components/ItemPage';
 import { Welcome, useGuide } from './components/Guide';
 import { TRACKS_KEY, DEFAULT_PICKS, tracksOf, blocksForTracks, addTrack } from './utils/tracks';
+import { push } from './components/pageSlide';
 import { firstLook, hasHistory, shouldSwitchOff, saveGuide, guideActive, needsWelcome, startGuide } from './utils/guide';
 
 function App() {
@@ -501,11 +502,11 @@ function App() {
       tracks.habits && { id: 'habits', title: 'Add a habit', sub: 'Something you do, like a walk or an early night.',
         done: liveInputItems.some((x) => x.active !== false), onClick: () => setAddFlow('factor') },
       (tracks.symptoms || tracks.wellbeing || tracks.habits) && { id: 'checkin', title: 'Do your first check-in', sub: 'Rate each one from 0 to 5. About a minute.',
-        done: Object.keys(entries).length > 0 || Object.keys(inputEntries).length > 0, onClick: () => setShowRapidEntry(true) },
+        done: Object.keys(entries).length > 0 || Object.keys(inputEntries).length > 0, onClick: push(() => setShowRapidEntry(true)) },
       tracks.supplements && { id: 'pills', title: 'Tick off today\u2019s pills', sub: 'Tap the circle when you take one.',
-        done: Object.keys(stackEntries).length > 0, onClick: () => setShowSimpleProtocol(true) },
+        done: Object.keys(stackEntries).length > 0, onClick: push(() => setShowSimpleProtocol(true)) },
       { id: 'sync', title: 'Sign in to back up', sub: 'Keeps your log safe and in step on phone and computer.',
-        done: !!firebase.user, onClick: () => setShowSettings(true) },
+        done: !!firebase.user, onClick: push(() => setShowSettings(true)) },
     ].filter(Boolean),
   } : null;
 
@@ -1416,7 +1417,7 @@ function App() {
                 onClearDay={protocolClearDay}
                 onMatchYesterday={protocolMatchYesterday}
                 onDeleteItem={(item, kind) => softDeleteItem(kind, item)}
-                onEditItem={(item, kind = 'supplement') => setItemPage({ kind, id: item.id })}
+                onEditItem={push((item, kind = 'supplement') => setItemPage({ kind, id: item.id }))}
                 onHideItem={askPlanHide}
                 editing={protocolEditMode}
                 setEditing={setProtocolEditMode}
@@ -1448,7 +1449,7 @@ function App() {
                 onEditNote={() => setShowNoteModal(true)}
                 onClearDay={clearSymptomDay}
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
-                onEditItem={(symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order })}
+                onEditItem={push((symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order }))}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 dailyNotes={dailyNotes}
                 onFlareAnswer={addDayNote}
@@ -1473,14 +1474,14 @@ function App() {
         }}>
           <Home
             ampm={trackingMode === 'ampm'}
-            onSimpleChecklist={() => setShowSimpleProtocol(true)}
-            onRapidEntry={() => setShowRapidEntry(true)}
+            onSimpleChecklist={push(() => setShowSimpleProtocol(true))}
+            onRapidEntry={push(() => setShowRapidEntry(true))}
             onTalkMode={() => openTalkMode()}
-            onProgress={() => setShowInsights(true)}
-            onFactors={() => { setProtocolTab('f'); openFromHome('stack'); }}
-            onManage={() => setShowManage(true)}
+            onProgress={push(() => setShowInsights(true))}
+            onFactors={push(() => { setProtocolTab('f'); openFromHome('stack'); })}
+            onManage={push(() => setShowManage(true))}
             onNote={() => setShowNoteModal(true)}
-            onBloodPressure={() => setShowBloodPressure('entry')}
+            onBloodPressure={push(() => setShowBloodPressure('entry'))}
             stats={homeStats}
             flare={flare}
             flareModel={flareModel}
@@ -1489,14 +1490,14 @@ function App() {
             setShowPattern={setFlarePattern}
             onEndFlare={endFlare}
             onStartFlare={() => setFlareStart(true)}
-            onSleep={() => setShowSleepNight(true)}
-            onWellbeing={() => { setSymptomView('wellbeing'); openFromHome('symptoms'); }}
+            onSleep={push(() => setShowSleepNight(true))}
+            onWellbeing={push(() => { setSymptomView('wellbeing'); openFromHome('symptoms'); })}
             onMore={() => setShowQuickActions(true)}
-            onAdHoc={() => { setPillsAdding(true); setShowSimpleProtocol(true); }}
-            onBpReadings={() => setShowBloodPressure('history')}
+            onAdHoc={push(() => { setPillsAdding(true); setShowSimpleProtocol(true); })}
+            onBpReadings={push(() => setShowBloodPressure('history'))}
             onCalendar={() => setShowCalendar(true)}
             onCopyData={quickCopyData}
-            onSymptoms={(p) => { periodOnOpen.current = trackingMode === 'ampm' ? p : null; setSymptomPeriod(periodOnOpen.current || 'all'); setSymptomView('symptoms'); openFromHome('symptoms'); }}
+            onSymptoms={push((p) => { periodOnOpen.current = trackingMode === 'ampm' ? p : null; setSymptomPeriod(periodOnOpen.current || 'all'); setSymptomView('symptoms'); openFromHome('symptoms'); })}
             onToast={setUndoToast}
             guide={homeGuide}
             progress={homeProgress}
@@ -1565,7 +1566,7 @@ function App() {
                 onEditNote={() => setShowNoteModal(true)}
                 onClearDay={clearSymptomDay}
                 onDeleteSymptom={(symptom) => softDeleteItem('symptom', symptom)}
-                onEditItem={(symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order })}
+                onEditItem={push((symptom, order) => setItemPage({ kind: 'symptom', id: symptom.id, order }))}
                 dayNote={noteText(dailyNotes[getDateKey(selectedDate)])}
                 dailyNotes={dailyNotes}
                 onFlareAnswer={addDayNote}
@@ -1600,7 +1601,7 @@ function App() {
                 onClearDay={protocolClearDay}
                 onMatchYesterday={protocolMatchYesterday}
                 onDeleteItem={(item, kind) => softDeleteItem(kind, item)}
-                onEditItem={(item, kind = 'supplement') => setItemPage({ kind, id: item.id })}
+                onEditItem={push((item, kind = 'supplement') => setItemPage({ kind, id: item.id }))}
                 onHideItem={askPlanHide}
                 editing={protocolEditMode}
                 setEditing={setProtocolEditMode}
@@ -1635,7 +1636,7 @@ function App() {
           stackEntries={stackEntries}
           setStackEntries={setStackEntries}
           onSelectDate={selectDate}
-          onAdvanced={(list) => { if (list === 'habits') { setProtocolTab('f'); toList('stack'); } else { setSymptomView(list === 'wellbeing' ? 'wellbeing' : 'symptoms'); toList('symptoms'); } }}
+          onAdvanced={push((list) => { if (list === 'habits') { setProtocolTab('f'); toList('stack'); } else { setSymptomView(list === 'wellbeing' ? 'wellbeing' : 'symptoms'); toList('symptoms'); } })}
           onHome={isDesktop ? undefined : goHome}
           instant={instantOpen}
           dailyNotes={dailyNotes}
@@ -1656,7 +1657,7 @@ function App() {
             if (mode !== trackingMode) setTrackingMode(mode);
             saveGuide({ ...guide, welcomed: true });
           }}
-          onSignIn={() => { saveGuide({ ...guide, off: true }); setShowSettings(true); }}
+          onSignIn={push(() => { saveGuide({ ...guide, off: true }); setShowSettings(true); })}
         />
       )}
 
@@ -1664,7 +1665,7 @@ function App() {
       {addFlow && (
         <AddFlow
           kind={addFlow}
-          onAdHoc={() => { setPillsAdding(true); setShowSimpleProtocol(true); }}
+          onAdHoc={push(() => { setPillsAdding(true); setShowSimpleProtocol(true); })}
           stackItems={stackItems}
           setStackItems={setStackItems}
           symptoms={symptoms}
@@ -1681,8 +1682,9 @@ function App() {
 
       {showManage && (() => {
         const done = (fn) => () => { setShowManage(false); fn(); };
+        const go = (fn) => push(done(fn));   // opens a page: slides in from the right
         // A list opened from here: its Done comes back to Manage
-        const list = (fn) => done(() => { fn(); setListFrom('manage'); });
+        const list = (fn) => go(() => { fn(); setListFrom('manage'); });
         const offList = usualDoses(liveStackItems, stackEntries);
         const plan = groupItems(protocolPlan.items, planTodayKey);
         const bp = bpTrend(bloodPressure);
@@ -1731,13 +1733,13 @@ function App() {
               addWellbeing: done(() => setAddFlow('wellbeing')),
               supplements: list(() => { setProtocolTab('s'); openFromHome('stack'); }),
               addSupplement: done(() => setAddFlow('supplement')),
-              adhoc: done(() => { setOverFromManage(true); setPillsAdding(true); setShowSimpleProtocol(true); }),
+              adhoc: go(() => { setOverFromManage(true); setPillsAdding(true); setShowSimpleProtocol(true); }),
               habits: list(() => { setProtocolTab('f'); openFromHome('stack'); }),
               addHabit: done(() => setAddFlow('factor')),
-              plan: done(() => { setPlanFromManage(true); setPlanNew(false); setShowPlan(true); }),
-              addPlan: done(() => { setPlanFromManage(true); setPlanNew(true); setShowPlan(true); }),
-              bp: done(() => { setOverFromManage(true); setShowBloodPressure('history'); }),
-              addBp: done(() => { setOverFromManage(true); setShowBloodPressure('entry'); }),
+              plan: go(() => { setPlanFromManage(true); setPlanNew(false); setShowPlan(true); }),
+              addPlan: go(() => { setPlanFromManage(true); setPlanNew(true); setShowPlan(true); }),
+              bp: go(() => { setOverFromManage(true); setShowBloodPressure('history'); }),
+              addBp: go(() => { setOverFromManage(true); setShowBloodPressure('entry'); }),
             }}
             onClose={() => setShowManage(false)}
           />
@@ -1755,7 +1757,7 @@ function App() {
           setStackEntries={setStackEntries}
           selectedDate={selectedDate}
           onSelectDate={selectDate}
-          onFullDetail={() => toList('stack')}
+          onFullDetail={push(() => toList('stack'))}
           onMatchYesterday={protocolMatchYesterday}
           onAdd={() => setAddFlow('supplement')}
           onHome={isDesktop ? undefined : overBack.go}
@@ -2215,7 +2217,7 @@ function App() {
         onAddToList={addPlanToList}
         onHideLinked={hidePlanLinked}
         ready={!firebase.authLoading && (!firebase.user || (sync.isReady && protocolPlan.loaded))}
-        onOpenPlan={() => { setShowPlan(true); setShowInsights(false); if (isDesktop) { setAppMode('stack'); setShowSleep(false); setShowSettings(false); } }}
+        onOpenPlan={push(() => { setShowPlan(true); setShowInsights(false); if (isDesktop) { setAppMode('stack'); setShowSleep(false); setShowSettings(false); } })}
       />
 
       {/* Bottom Navigation - mobile only, hide when in edit modes */}
@@ -2237,9 +2239,9 @@ function App() {
           onCopyData={quickCopyData}
           copyDays={copyDays}
           onEditNote={() => setShowNoteModal(true)}
-          onEditSymptoms={() => { setAppMode('symptoms'); setShowInsights(false); setSymptomEditMode(true); }}
+          onEditSymptoms={push(() => { setAppMode('symptoms'); setShowInsights(false); setSymptomEditMode(true); })}
           onClearSymptoms={clearSymptomDay}
-          onRapidEntry={() => { setAppMode('symptoms'); setShowInsights(false); setShowRapidEntry(true); }}
+          onRapidEntry={push(() => { setAppMode('symptoms'); setShowInsights(false); setShowRapidEntry(true); })}
           onSelectDate={selectDate}
           dayStatus={appMode === 'symptoms'
             ? (d) => trackingDayStatus(activeSymptoms, entries, timePeriods, d)
@@ -2247,10 +2249,10 @@ function App() {
           // Stack page actions
           onCheckAll={protocolCheckAll}
           onClear={protocolClearDay}
-          onEditProtocol={() => { setAppMode('stack'); setShowInsights(false); setProtocolEditMode(true); }}
-          onOpenPlan={() => setShowPlan(true)}
+          onEditProtocol={push(() => { setAppMode('stack'); setShowInsights(false); setProtocolEditMode(true); })}
+          onOpenPlan={push(() => setShowPlan(true))}
           planHint={planHint}
-          onBloodPressure={() => setShowBloodPressure('history')}
+          onBloodPressure={push(() => setShowBloodPressure('history'))}
           bloodPressureHint={bpLastValue(bloodPressure)}
           actions={listBar}
           symptoms={liveSymptoms}
