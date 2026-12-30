@@ -58,18 +58,71 @@ export function nameScore(query, name) {
   return 0.7 * (total / qw.length);
 }
 
+// Words that mean much the same thing to someone looking for an old item ("muscle tension" should
+// find "Fascial tightness"). A typed word joins a set by its whole or its first 4+ letters.
+const RELATED = [
+  ['muscle', 'muscles', 'muscular', 'tension', 'tense', 'tight', 'tightness', 'stiff', 'stiffness', 'cramp', 'cramped', 'cramps', 'knot', 'knotted', 'knots', 'fascia', 'fascial', 'spasm', 'spasms', 'tendon'],
+  ['tired', 'tiredness', 'fatigue', 'exhausted', 'exhaustion', 'lethargy', 'energy'],
+  ['gut', 'stomach', 'belly', 'abdominal', 'abdomen', 'bowel', 'intestinal'],
+  ['stool', 'poop', 'bowel', 'diarrhea', 'diarrhoea', 'constipation'],
+  ['itch', 'itching', 'itchy', 'pruritus'],
+  ['anxiety', 'anxious', 'nervous', 'worry', 'panic'],
+  ['depression', 'depressed', 'mood', 'sad', 'low', 'apathy'],
+  ['skin', 'rash', 'acne', 'achne', 'eczema', 'psoriasis', 'flushing', 'malassezia'],
+  ['reflux', 'heartburn', 'bile', 'acid'],
+  ['head', 'headache', 'migraine'],
+  ['nerve', 'nerves', 'neuropathy', 'tingling', 'numb', 'numbness', 'burning'],
+  ['sleep', 'insomnia', 'waking'],
+  ['breath', 'breathing', 'air', 'hunger', 'dyspnea'],
+  ['heart', 'palpitations', 'flutters', 'racing'],
+];
+const relatedSets = (word) => {
+  if (word.length < 3) return [];
+  return RELATED.filter((set) => set.some((r) => r === word || (word.length >= 4 && (r.startsWith(word) || word.startsWith(r) && r.length >= 4))));
+};
+// True when some typed word and some word of the name sit in the same set
+export function related(query, name) {
+  const qw = norm(query).split(' ').filter(Boolean);
+  const nw = norm(name).split(' ').filter(Boolean);
+  for (const w of qw) {
+    for (const set of relatedSets(w)) {
+      if (nw.some((v) => set.includes(v) || (v.length >= 4 && set.some((r) => r.length >= 4 && v.startsWith(r))))) return true;
+    }
+  }
+  return false;
+}
+
+// Names an item had before, newest first, from its history
+export const oldNames = (item) => (item?.history || [])
+  .filter((h) => h?.changes?.name?.from)
+  .map((h) => h.changes.name.from)
+  .reverse();
+
 /**
- * Items across lists whose name matches `query`, best first. lists: [[kind, items], ...], with
- * hidden and deleted items included; each result says which it is.
+ * Items across lists that match `query`, best first: by name, by a name the item had before
+ * (`was`), or by a related word in its name or subtext (`related`). lists: [[kind, items], ...],
+ * with hidden and deleted items included; each result says which it is.
  */
 export function findSimilar(query, lists, limit = 5) {
   const out = [];
   for (const [kind, items] of lists) {
     for (const item of items || []) {
-      const score = nameScore(query, item.name);
+      let score = nameScore(query, item.name);
+      let was = null;
+      for (const old of oldNames(item)) {
+        const sc = nameScore(query, old) - 0.05;
+        if (sc > score) { score = sc; was = old; }
+      }
+      let rel = false;
+      if (score < 0.45 && norm(query).length >= 4) {
+        const texts = [item.name, item.description, ...oldNames(item)].filter(Boolean);
+        if (texts.some((t) => related(query, t))) { score = 0.46; rel = true; }
+        const hit = oldNames(item).find((t) => related(query, t));
+        if (rel && hit && !related(query, item.name)) was = hit;
+      }
       if (score >= 0.45) {
         const status = item.deletedAt ? 'deleted' : item.active === false ? 'hidden' : 'active';
-        out.push({ kind, item, score, status });
+        out.push({ kind, item, score, status, was, related: rel });
       }
     }
   }

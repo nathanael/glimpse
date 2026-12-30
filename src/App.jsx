@@ -1642,6 +1642,9 @@ function App() {
           setSymptoms={setSymptoms}
           inputItems={inputItems}
           setInputItems={setInputItems}
+          entries={entries}
+          stackEntries={stackEntries}
+          inputEntries={inputEntries}
           setLastAction={setLastAction}
           onClose={() => setAddFlow(null)}
         />

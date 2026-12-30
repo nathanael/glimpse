@@ -16,7 +16,7 @@ import { INPUT_CATEGORIES } from '../utils/constants';
 import { createSymptomHistoryEntry, applySymptomPatch } from '../utils/symptomHistory';
 import { suggestGroup, groupNames, availableGroups, nextGroupOrder } from '../utils/symptomGroups';
 import { WELLBEING } from '../utils/wellbeing';
-import { isDeleted, restoreDeleted } from '../utils/softDelete';
+import { isDeleted, restoreDeleted, lastLoggedDate } from '../utils/softDelete';
 import { findSimilar } from '../utils/fuzzyMatch';
 import { FACTOR_LABEL, FACTORS_LABEL } from '../utils/labels';
 import { primeKeyboard } from '../utils/primeKeyboard';
@@ -196,7 +196,7 @@ const KINDS = [
 ];
 const LIST_NAME = { symptom: 'symptom', supplement: 'supplement', factor: FACTORS_LABEL };
 
-export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStackItems, symptoms, setSymptoms, inputItems = [], setInputItems, setLastAction, onClose }) {
+export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStackItems, symptoms, setSymptoms, inputItems = [], setInputItems, entries, stackEntries, inputEntries, setLastAction, onClose }) {
   const rootRef = useRef(null);
   const nameRef = useRef(null);
   useRiseIn(rootRef);
@@ -314,12 +314,22 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
   const nextLabel = step === 0 && exact && !exactLive ? `Bring back ${exact.name}`
     : last ? (isSupp || isFactor ? 'Add to protocol' : 'Add to tracking') : 'Next';
 
+  // One short line: hidden/deleted with when it was last logged, and a name it had before
+  const ENTRY_SRC = { symptom: [entries, 'symptomId'], supplement: [stackEntries, 'itemId'], factor: [inputEntries, 'inputId'] };
+  const fmtDay = (d) => {
+    const dt = new Date(`${d}T12:00:00`);
+    const sameYear = dt.getFullYear() === new Date().getFullYear();
+    return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+  };
   const summary = (m) => {
-    const { item } = m;
-    const what = m.kind === 'factor' ? `${FACTOR_LABEL} · ${INPUT_CATEGORIES.find((c) => c.id === item.category)?.label || ''}`.replace(/ · $/, '')
-      : m.kind === 'supplement' ? `Supplement${item.defaultDose ? ` · ${item.defaultDose} ${item.unit}` : ''}`
-      : item.kind === WELLBEING ? 'Wellbeing' : `Symptom${item.group ? ` · ${item.group}` : ''}`;
-    return `${what} · ${m.status === 'active' ? 'on your list' : m.status === 'hidden' ? 'hidden' : 'deleted'}`;
+    const parts = [];
+    if (m.status !== 'active') {
+      const [map, idField] = ENTRY_SRC[m.kind] || [];
+      const last = map ? lastLoggedDate(map, m.item.id, idField) : null;
+      parts.push(`${m.status === 'hidden' ? 'Hidden' : 'Deleted'}${last ? ` · last ${fmtDay(last)}` : ''}`);
+    }
+    if (m.was) parts.push(`Was “${m.was}”`);
+    return parts.join(' · ');
   };
 
   const pickKind = (k) => {
@@ -375,10 +385,10 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
                   </div>
                   {matches.map((m) => (
                     <div key={`${m.kind}-${m.item.id}`} className="fl-match">
-                      <span>{m.item.name}<small>{summary(m)}</small></span>
+                      <span>{m.item.name}{summary(m) && <small>{summary(m)}</small>}</span>
                       {m.status !== 'active'
                         ? <button type="button" onClick={() => bringBack(m.item, m.kind)}>Bring back</button>
-                        : m.kind !== kind && <em>On your {LIST_NAME[m.kind]} list</em>}
+                        : <em>{m.kind !== kind ? `On your ${LIST_NAME[m.kind]} list` : 'On your list'}</em>}
                     </div>
                   ))}
                   <button type="button" className="fl-pop-new" onClick={() => setDismissed(matchKey)}>None of these, add {trimmed ? `“${trimmed}”` : 'it'} as new</button>

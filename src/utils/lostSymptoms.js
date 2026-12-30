@@ -2,6 +2,8 @@
 // (found 2026-12-28 in the Mac copy of the logs). Each comes back hidden, under a name made from its
 // id, so its history can be charted and brought back. Entries are never touched.
 
+import { entryIsFor } from './softDelete';
+
 export const LOST_SYMPTOMS = [
   ['neck-tension', 'Neck tension'],
   ['gut-tension', 'Gut tension'],
@@ -24,13 +26,7 @@ export const LOST_SYMPTOMS = [
   ['sympathetic-voice', 'Sympathetic voice'],
 ];
 
-// Exact owner only: a key is `${date}-${id}` or `${date}-${id}-${period}`, so 'itching' must not
-// match a newer 'itching-1790…' item's entries
-const hasEntries = (entries, id) => Object.entries(entries || {}).some(([key, e]) => {
-  if (e?.symptomId != null) return e.symptomId === id;
-  const rest = key.slice(11);
-  return rest === id || (rest.startsWith(`${id}-`) && !/^\d/.test(rest.slice(id.length + 1)));
-});
+const hasEntries = (entries, id) => Object.entries(entries || {}).some(([key, e]) => entryIsFor(key, e, id, 'symptomId'));
 
 /**
  * The lost symptoms to add back: only ids with no definition (live, hidden or deleted) that still

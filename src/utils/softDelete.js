@@ -48,3 +48,24 @@ export const removeEntriesFor = (entryMap, idList, idField) => {
   }
   return removed === 0 ? entryMap : next;
 };
+
+// Exact owner of an entry: its id field, else the key `${date}-${id}` / `${date}-${id}-${period}`
+// (so 'itching' never claims a newer 'itching-1790…' item's entries)
+export const entryIsFor = (key, entry, id, idField) => {
+  const owner = entry && entry[idField];
+  if (owner != null) return owner === id;
+  const rest = key.slice(11);
+  return rest === id || (rest.startsWith(`${id}-`) && !/^\d/.test(rest.slice(id.length + 1)));
+};
+
+// Latest date (YYYY-MM-DD) with a real entry for this item, or null
+export const lastLoggedDate = (entryMap, id, idField) => {
+  let last = null;
+  for (const [key, entry] of Object.entries(entryMap || {})) {
+    if (!entry || entry.severity === -1 || entry.taken === false) continue;
+    if (!entryIsFor(key, entry, id, idField)) continue;
+    const d = key.slice(0, 10);
+    if (!last || d > last) last = d;
+  }
+  return last;
+};
