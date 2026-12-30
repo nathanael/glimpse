@@ -59,7 +59,7 @@ function Sheet({ title, onClose, onSave, children }) {
   );
 }
 
-export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onHide, onDelete, setLastAction, backLabel, order, onStep, onClose }) {
+export default function ItemPage({ kind, id, stackItems, setStackItems, stackEntries, symptoms, setSymptoms, entries, timePeriods = [], inputItems = [], setInputItems, inputEntries = {}, plan = null, onEditPlan, onClearPlan, onHide, onDelete, setLastAction, backLabel, order, onStep, onClose }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   useFlowViewport(rootRef);
@@ -107,6 +107,8 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       group: item.group || null,
       start: plan?.startDate || null,
       end: plan?.endDate || null,
+      reason: plan?.reason || '',
+      watchFor: plan?.watchFor || '',
     });
     setDatesTried(false);
     setSheet(which);
@@ -115,11 +117,25 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
   const datesWrong = sheet === 'dates' && !!(draft.start && draft.end && draft.end < draft.start);
 
   const save = () => {
-    if (sheet === 'name' && draft.name.trim()) patch({ name: draft.name.trim() });
+    // A plan item tied to this one keeps the same name and dose
+    const planLive = plan && !plan.fromList && plan.status !== 'ended';
+    if (sheet === 'name' && draft.name.trim()) {
+      patch({ name: draft.name.trim() });
+      if (planLive && draft.name.trim() !== plan.name) onEditPlan(plan, { name: draft.name.trim() });
+    }
+    if (sheet === 'why' && planLive) {
+      const fields = {};
+      if (draft.reason.trim() !== (plan.reason || '')) fields.reason = draft.reason.trim() || null;
+      if (draft.watchFor.trim() !== (plan.watchFor || '')) fields.watchFor = draft.watchFor.trim() || null;
+      if (Object.keys(fields).length) onEditPlan(plan, fields);
+    }
     if (sheet === 'note') patch({ description: draft.note.trim() });
     if (sheet === 'notes') patch({ notes: draft.notes.trim() });
     if (sheet === 'unit') patch({ unit: draft.unit.trim() || null });
-    if (sheet === 'dose') patch({ defaultDose: parseFloat(draft.dose) || 0, unit: draft.unit });
+    if (sheet === 'dose') {
+      patch({ defaultDose: parseFloat(draft.dose) || 0, unit: draft.unit });
+      if (planLive && isSupp) onEditPlan(plan, { dose: parseFloat(draft.dose) || null, unit: draft.unit || null });
+    }
     if (sheet === 'when') {
       const startDate = item.schedule?.startDate || getDateKey(new Date());
       const s = draft.schedule.type === 'days' ? { type: 'days', days: draft.schedule.days, startDate }
@@ -149,9 +165,9 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
 
   const hidden = !item.active;
   const toggleHidden = () => {
-    if (!hidden && onHide?.(item)) return; // on the plan: asks Delay start / Stop it first
+    if (!hidden && onHide?.(item)) return; // on the plan: asks Pause / Stop it (or Delay / Cancel) first
     patch({ active: hidden });
-    setLastAction(hidden ? `Restored ${item.name}` : `${item.name} hidden (history kept)`);
+    setLastAction(hidden ? `Brought back ${item.name}` : `Removed ${item.name} (history kept)`);
     if (!hidden) onClose();
   };
 
@@ -182,7 +198,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
           <h1 className="fl-item">{item.name}</h1>
           <p className="fl-sub fl-item-sub">
             {isFactor ? `${INPUT_CATEGORIES.find((c) => c.id === item.category)?.label || 'Habit'}${item.autoRepeat ? ' · repeats daily' : ''}` : isSupp ? `${item.defaultDose ? `${item.defaultDose} ${item.unit} · ` : ''}${scheduleText(item.schedule)}` : isWellbeing(item) ? 'Wellbeing, higher is better' : 'Symptom'}
-            {hidden ? ' · hidden' : ''}
+            {hidden ? ' · removed' : ''}
           </p>
           <div className="fl-strip">
             {strip.map((d) => (isSupp || isFactor
@@ -235,9 +251,12 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
             )}
             <button type="button" className="u-field" onClick={() => open('note')}><span>Subtitle</span><b className={item.description ? undefined : 'unset'}>{item.description || 'Add subtitle'}</b><i /></button>
             <button type="button" className="u-field" onClick={() => open('notes')}><span>Notes</span><b className={item.notes ? undefined : 'unset'}>{item.notes || 'Why, how, what to watch'}</b><i /></button>
-            {isSupp && plan && (planEnded
+            {(isSupp || isFactor) && plan && (planEnded
               ? <div className="u-field"><span>Plan dates</span><b>{planDates}</b></div>
-              : <button type="button" className="u-field" onClick={() => open('dates')}><span>Plan dates</span><b className={plan.fromList ? 'unset' : undefined}>{plan.fromList ? 'Add dates' : planDates}</b><i /></button>)}
+              : <button type="button" className="u-field" onClick={() => open('dates')}><span>Plan dates</span><b className={plan.fromList ? 'unset' : undefined}>{plan.fromList ? 'Add a schedule' : planDates}</b><i /></button>)}
+            {plan && !plan.fromList && !planEnded && (
+              <button type="button" className="u-field" onClick={() => open('why')}><span>Plan why</span><b className={plan.reason || plan.watchFor ? undefined : 'unset'}>{plan.reason || plan.watchFor || 'Why, what to watch for'}</b><i /></button>
+            )}
           </div>
 
           {history.length > 0 && (
@@ -259,8 +278,13 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
             <button type="button" className="u-btn primary wide big" onClick={onClose}>Save</button>
           )}
           <div className="fl-pair">
-            <button type="button" className="u-btn" onClick={toggleHidden}>{hidden ? 'Restore' : 'Hide'}</button>
-            {onDelete && <button type="button" className="u-btn danger" onClick={() => { onDelete(item); onClose(); }}>Delete</button>}
+            {/* Active: one Remove (history kept). Removed: Bring back, or Delete for good */}
+            {hidden ? (
+              <>
+                <button type="button" className="u-btn" onClick={toggleHidden}>Bring back</button>
+                {onDelete && <button type="button" className="u-btn danger" onClick={() => { onDelete(item); onClose(); }}>Delete for good</button>}
+              </>
+            ) : <button type="button" className="u-btn wide" onClick={toggleHidden}>Remove</button>}
           </div>
         </div>
       </div>
@@ -280,6 +304,14 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
         <Sheet title="Notes" onClose={() => setSheet(null)} onSave={save}>
           <SheetArea className="u-input" rows={9} value={draft.notes} placeholder="Why you started it, how to take it, what to watch for" onChange={(e) => set('notes')(e.target.value)} />
           <p className="u-hint u-center">Only shown here. Claude can read it.</p>
+        </Sheet>
+      )}
+      {sheet === 'why' && (
+        <Sheet title="Plan" onClose={() => setSheet(null)} onSave={save}>
+          <div className="u-sec">WHY</div>
+          <SheetArea className="u-input" rows={4} value={draft.reason} placeholder="What it is for" onChange={(e) => set('reason')(e.target.value)} />
+          <div className="u-sec">WATCH FOR</div>
+          <SheetArea className="u-input" rows={3} value={draft.watchFor} placeholder="Effects to notice" onChange={(e) => set('watchFor')(e.target.value)} />
         </Sheet>
       )}
       {sheet === 'unit' && (
@@ -313,6 +345,9 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
               onChange={set('end')} />
             <button type="button" className={draft.end ? '' : 'on'} aria-pressed={!draft.end} onClick={() => set('end')(null)}>No end</button>
           </div>
+          {!plan.fromList && onClearPlan && (
+            <button type="button" className="u-btn ghost wide" onClick={() => { onClearPlan(plan); setSheet(null); }}>Clear dates · keep taking it</button>
+          )}
           {datesWrong && datesTried && <p className="u-hint u-center u-err" role="alert">That’s before it starts ({dayText(draft.start)}).</p>}
           {plan.planned && (plan.planned.startDate !== undefined || plan.planned.endDate !== undefined) && (
             <p className="u-hint u-center">
