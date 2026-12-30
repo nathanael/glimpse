@@ -82,7 +82,7 @@ export default function BloodPressure({ records, startOn = 'entry', onSave, onDe
   const rootRef = useRef(null);
   useRiseIn(rootRef);
   useFlowViewport(rootRef);   // typing a number keeps the panel above the keyboard
-  const dragDismiss = useDragDismiss(rootRef, onClose);
+  const dragDismiss = useDragDismiss(rootRef, onHome || onClose, onHome ? 'x' : 'y');
 
   const [view, setView] = useState(startOn);                    // 'entry' | 'history'
   const fromPage = startOn === 'history';

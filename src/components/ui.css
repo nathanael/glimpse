@@ -212,3 +212,17 @@ textarea.u-input { height: auto; min-height: 88px; padding: 12px 16px; resize: v
 .u-pre { white-space: pre-line; }
 .u-contents { display: contents; }
 .u-muted { color: var(--u-mute); }
+
+/* Page slides (pageSlide.js): open = in from the right over the page, which drifts left and dims;
+   back = off to the right, the page underneath drifts back in from the left. */
+html[data-slide]::view-transition-group(root) { animation-duration: .42s; }
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) { animation-duration: .42s; animation-timing-function: cubic-bezier(.32,.72,0,1); animation-fill-mode: both; mix-blend-mode: normal; }
+html[data-slide=push]::view-transition-old(root) { animation-name: u-pg-under-out; }
+html[data-slide=push]::view-transition-new(root) { animation-name: u-pg-in; box-shadow: -10px 0 30px rgba(0,0,0,.45); }
+html[data-slide=back]::view-transition-old(root) { z-index: 1; animation-name: u-pg-out; box-shadow: -10px 0 30px rgba(0,0,0,.45); }
+html[data-slide=back]::view-transition-new(root) { animation-name: u-pg-under-in; }
+@keyframes u-pg-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes u-pg-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes u-pg-under-out { from { transform: none; filter: none; } to { transform: translateX(-28%); filter: brightness(.55); } }
+@keyframes u-pg-under-in { from { transform: translateX(-28%); filter: brightness(.55); } to { transform: none; filter: none; } }

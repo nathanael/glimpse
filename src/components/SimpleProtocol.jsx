@@ -66,7 +66,7 @@ export default function SimpleProtocol({
 }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef, instant);
-  const dragDismiss = useDragDismiss(rootRef, onClose);
+  const dragDismiss = useDragDismiss(rootRef, onHome || onClose, onHome ? 'x' : 'y');
 
   const [drag, setDrag] = useState(null);       // { id, dose, over } while a finger drags a dose
   const [dialId, setDialIdRaw] = useState(null);   // the row opened as a dial

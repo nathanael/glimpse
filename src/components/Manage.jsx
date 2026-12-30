@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRiseIn, useDragDismiss } from './overlay';
 import NavBar from './NavBar';
+import { push } from './pageSlide';
 import { GuideTip } from './Guide';
 import { daysUntilPurge } from '../utils/softDelete';
 import { FACTORS_LABEL } from '../utils/labels';
@@ -66,7 +67,7 @@ function CheckinBlocks({ blocks, setBlocks, periods, counts }) {
 export default function Manage({ counts, today = {}, hidden, onRestore, on, onClose, checkin, tracks = {}, onTrack }) {
   const rootRef = useRef(null);
   useRiseIn(rootRef);
-  const drag = useDragDismiss(rootRef, onClose);
+  const drag = useDragDismiss(rootRef, () => (page !== 'main' ? setPage('main') : onClose()), 'x');
   const [page, setPage] = useState('main');   // 'main' | 'hidden' | 'checkin'
 
   useEffect(() => {
@@ -117,8 +118,8 @@ export default function Manage({ counts, today = {}, hidden, onRestore, on, onCl
           ))}
           <div className="u-list mg-set">
             <span className="u-sec">Settings</span>
-            {checkin && <Row row={{ n: 'Check-in settings', sub: 'What it asks, morning and evening', setting: true, open: () => setPage('checkin') }} />}
-            <button type="button" className="u-btn link mg-hidden" onClick={() => setPage('hidden')}>Hidden &amp; deleted{hidden.length ? ` · ${hidden.length}` : ''}</button>
+            {checkin && <Row row={{ n: 'Check-in settings', sub: 'What it asks, morning and evening', setting: true, open: push(() => setPage('checkin')) }} />}
+            <button type="button" className="u-btn link mg-hidden" onClick={push(() => setPage('hidden'))}>Hidden &amp; deleted{hidden.length ? ` · ${hidden.length}` : ''}</button>
           </div>
         </div>
       ) : (
