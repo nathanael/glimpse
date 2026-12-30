@@ -162,24 +162,37 @@ const scheduleText = (s) => {
 };
 export const listItemId = (defId) => `list-${defId}`;
 
-// Every supplement on the list that no plan item covers yet, shown as a plan row so the planner holds
-// the whole regimen. It becomes a real plan item (author 'nate', already linked and seen) the first
-// time Nate moves or edits it.
+// Every supplement on the list that no running or upcoming plan item covers, shown as a plan row so the
+// planner holds the whole regimen. A plan item that ended or was removed doesn't cover it: if it's still
+// on the list, Nate is still taking it. It becomes a real plan item (author 'nate', already linked and
+// seen) the first time Nate moves or edits it.
 export const listRows = (stackItems, planItems, todayKey) => {
+  const all = planItems || [];
+  const live = (p) => p && !p.deleted && phaseOf(applyEdits(p), todayKey) !== 'ended';
   const covered = new Set();
-  for (const p of planItems || []) {
-    if (p.linked?.kind === 'supplement' && p.linked.id) covered.add(p.linked.id);
+  const lastEnd = new Map();
+  for (const p of all) {
+    if (p.linked?.kind !== 'supplement' || !p.linked.id) continue;
+    if (live(p)) { covered.add(p.linked.id); continue; }
+    const e = p.deleted ? null : (p.endedOn || applyEdits(p).endDate);
+    if (e && e > (lastEnd.get(p.linked.id) || '')) lastEnd.set(p.linked.id, e);
   }
+  const ids = new Set(all.map((p) => p.itemId));
   return (stackItems || [])
     .filter((s) => s && !s.deletedAt && s.active !== false && !covered.has(s.id)
-      && !(s.planItemId && (planItems || []).some((p) => p.itemId === s.planItemId)))
+      && !(s.planItemId && all.some((p) => p.itemId === s.planItemId && live(p))))
     .map((s) => {
       const created = s.history?.find((h) => h.type === 'created')?.timestamp?.slice(0, 10);
-      const startDate = s.schedule?.startDate || created || null;
+      let startDate = s.schedule?.startDate || created || null;
+      // After an earlier course on the plan, this one runs from the day after it ended
+      const prev = lastEnd.get(s.id);
+      if (prev && prev < todayKey && (!startDate || startDate <= prev)) startDate = addDaysKey(prev, 1);
+      // A removed or ended row may already hold the list id; a new course gets its own
+      const itemId = ids.has(listItemId(s.id)) ? `${listItemId(s.id)}-${todayKey}` : listItemId(s.id);
       return {
-        itemId: listItemId(s.id), name: s.name, kind: 'supplement',
+        itemId, name: s.name, kind: 'supplement',
         dose: s.defaultDose || null, unit: s.unit || null, frequency: scheduleText(s.schedule) || null,
-        startDate: startDate && startDate <= todayKey ? startDate : startDate || null, endDate: null,
+        startDate, endDate: null,
         reason: s.notes || s.description || null, author: 'nate', source: { type: 'nate' }, status: 'active',
         linked: { kind: 'supplement', id: s.id }, fromList: true,
       };

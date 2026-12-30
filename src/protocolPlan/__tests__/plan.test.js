@@ -77,6 +77,19 @@ describe('listRows', () => {
     expect(rows.map((r) => r.itemId)).toEqual([listItemId('d3')]);
     expect(rows[0]).toMatchObject({ startDate: '2026-09-01', fromList: true, linked: { kind: 'supplement', id: 'd3' }, author: 'nate' });
   });
+  it('still lists a supplement whose plan item was removed or ended', () => {
+    const plan = [
+      { itemId: listItemId('mag'), linked: { kind: 'supplement', id: 'mag' }, deleted: true },
+      { itemId: 'p-d3', linked: { kind: 'supplement', id: 'd3' }, startDate: '2026-10-01', endDate: '2026-11-10' },
+    ];
+    const rows = listRows(stack.map((s) => (s.id === 'mag' ? { ...s, planItemId: listItemId('mag') } : s)), plan, '2026-11-22');
+    expect(rows.map((r) => r.itemId)).toEqual([`${listItemId('mag')}-2026-11-22`, listItemId('d3')]);
+    expect(rows[1].startDate).toBe('2026-11-11');
+  });
+  it('an upcoming plan item still covers it', () => {
+    const plan = [{ itemId: 'p', linked: { kind: 'supplement', id: 'd3' }, startDate: '2026-12-01' }];
+    expect(listRows(stack, plan, '2026-11-22').map((r) => r.linked.id)).toEqual(['mag']);
+  });
 });
 
 describe('dragDates', () => {
