@@ -87,3 +87,4 @@
 .sck-units .u-chip { height: 40px; border-radius: var(--u-r-sm); border: 0; font-size: 14px; }
 .sck-first { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 18px; }
 .sck-first p { margin: 0; line-height: 1.45; }
+.sck-tx small .sck-news { margin-left: 8px; font-style: normal; font-weight: 600; color: var(--u-accent-2); }

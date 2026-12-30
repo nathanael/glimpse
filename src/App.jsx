@@ -41,6 +41,7 @@ import {
   isStandalone,
   haptic,
   isScheduledForDate,
+  isAutoTaken,
   generateAIDataExport,
   generateSampleData,
   generateSampleStackData,
@@ -84,6 +85,7 @@ import Insights from './components/Insights';
 import SleepTab from './components/SleepTab';
 import ProtocolPlan from './components/ProtocolPlan';
 import { scheduleFixes, relinks } from './protocolPlan/listSync';
+import { doseFixes, carriedDose } from './protocolPlan/doseSteps';
 import PlanAlerts from './components/PlanAlerts';
 import PlanHideSheet from './components/PlanHideSheet';
 import { useProtocolPlan } from './hooks/useProtocolPlan';
@@ -663,9 +665,22 @@ function App() {
     if (firebase.user && !sync.isReady) return;
     relinks(stackItems, protocolPlan.items).forEach(({ itemId, linked }) => protocolPlan.link(itemId, linked));
     const fixes = scheduleFixes(stackItems, protocolPlan.items, planTodayKey);
-    if (!fixes.length) return;
-    const byId = new Map(fixes.map((f) => [f.id, f.schedule]));
-    setStackItems((prev) => prev.map((i) => (byId.has(i.id) ? applySupplementPatch(i, { schedule: byId.get(i.id) }) : i)));
+    // Planned dose changes: on a step's day the supplement's usual dose becomes the new one
+    const doses = doseFixes(stackItems, protocolPlan.items, planTodayKey);
+    if (!fixes.length && !doses.length) return;
+    const byId = new Map(fixes.map((f) => [f.id, { schedule: f.schedule }]));
+    for (const d of doses) byId.set(d.id, { ...(byId.get(d.id) || {}), ...d.fix });
+    setStackItems((prev) => prev.map((i) => (byId.has(i.id) ? applySupplementPatch(i, byId.get(i.id)) : i)));
+    // Today's entry copied over from yesterday at the old dose takes the new one
+    if (doses.length) setStackEntries((prev) => {
+      let next = prev;
+      for (const { id, fix } of doses) {
+        const key = `${planTodayKey}-${id}`;
+        const e = prev[key];
+        if (e && isAutoTaken(e) && fix.doseWas !== null && Number(e.dose) === Number(fix.doseWas)) next = { ...next, [key]: { ...e, dose: fix.defaultDose } };
+      }
+      return next;
+    });
   }, [protocolPlan.items, stackItems, planTodayKey, sync.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
   // Stop it today: ended on the plan (with why and what was noticed), off the checklist, history kept
   const endProtocolItem = ({ def, kind, plan }, { endReason = '', outcome = '' } = {}) => {
@@ -824,7 +839,7 @@ function App() {
             newEntries[todayEntryKey] = {
               date: todayKey,
               itemId,
-              dose: entry.dose,
+              dose: carriedDose(item, entry.dose, yesterdayKey, todayKey),
               taken: true,
             };
             changed = true;
@@ -1029,7 +1044,7 @@ function App() {
         source.forEach(entry => {
           const item = liveStackItems.find(i => i.id === entry.itemId);
           if (item && item.active && isScheduledForDate(item.schedule, selectedDate)) {
-            next[`${dateKey}-${item.id}`] = { date: dateKey, itemId: item.id, dose: entry.dose, taken: true };
+            next[`${dateKey}-${item.id}`] = { date: dateKey, itemId: item.id, dose: carriedDose(item, entry.dose, yesterdayKey, dateKey), taken: true };
           }
         });
         return next;

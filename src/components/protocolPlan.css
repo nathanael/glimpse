@@ -231,3 +231,18 @@
 .ppm-layer .u-sheet textarea.u-input { min-height: 0; }
 .ppm-save { margin-top: 20px; }
 .ppm-more.solo { align-self: flex-start; margin-top: 12px; }
+
+/* Planned dose changes in the desktop side panel: one row per date; the one in force today is marked */
+.ip-steps { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.ip-step { display: grid; grid-template-columns: 1fr 70px 34px 26px; align-items: center; gap: 6px; padding: 2px 2px 2px 8px; border-radius: 8px; }
+.ip-step > span { color: #9ca3af; font-size: 12px; }
+.ip-step.now { background: rgba(139,92,246,.12); box-shadow: inset 0 0 0 1px rgba(167,139,250,.45); }
+.ip-step em { font-style: normal; color: #6b7280; font-size: 12px; }
+.ip-step input { min-width: 0; }
+.ip-addstep { align-self: flex-start; margin-top: 2px; padding: 4px 0; border: 0; background: none; color: #a78bfa; font-size: 12px; }
+
+/* Timeline bar split by dose: one segment per dose, darker as the dose goes up */
+.pp-dseg { position: absolute; top: 0; bottom: 0; line-height: 20px; font-style: normal; border-left: 1px solid color-mix(in srgb, var(--c) 80%, transparent); background: color-mix(in srgb, var(--c) var(--a, 0%), transparent); padding-left: 5px; font-size: 10px; color: #e9e5ff; overflow: hidden; white-space: nowrap; pointer-events: none; }
+.pp-dseg:first-child { border-left: 0; }
+.pp-bar:has(.pp-dseg) .pp-bar-label { display: none; }
+.ppm-next { color: var(--u-accent-2); font-size: 13px; }

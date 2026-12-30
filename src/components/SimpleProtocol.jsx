@@ -31,6 +31,7 @@ import { protocolDayStatus } from '../utils/dayStatus';
 import { pillsFor, askGroups } from '../utils/checkinPills';
 import { groupByTime } from '../utils/timeOfDay';
 import { GuideTip } from './Guide';
+import { doseNews } from '../protocolPlan/doseSteps';
 
 const Check = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
 const Repeat = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2" /></svg>;
@@ -250,6 +251,8 @@ export default function SimpleProtocol({
     const live = drag?.id === item.id;
     const v = live ? drag.dose : doseOf(item);
     const changed = v !== usualOf(item);
+    // A planned dose change in the last few days: say what it was
+    const news = !live && !changed ? doseNews(item, dateKey) : null;
     return (
       <div key={item.id} className={`u-row sck-row${on ? ' on' : ''}${live ? ' act' : ''}${live && drag.over ? ' ovr' : ''}`}>
         {live && <i className="sck-fill" style={{ width: drag.over ? '100%' : pct(dosePos(usualOf(item), v, item.unit)) }} />}
@@ -264,6 +267,7 @@ export default function SimpleProtocol({
             <b>{item.name}</b>
             <small className={live ? (drag.over ? 'big o' : 'big') : changed ? 'ch' : ''}>
               {live && drag.over ? 'Other dose…' : `${fmtDose(v, item.unit)} ${item.unit || ''}`}
+              {news && <em className="sck-news">{news.up ? '↑' : '↓'} was {fmtDose(news.was, item.unit)}</em>}
             </small>
           </span>
         </button>

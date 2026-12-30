@@ -73,11 +73,15 @@ export const daysBetween = (a, b) => {
 // to save ({ startDate } alone when there is no end, or no old start to measure from).
 export const shiftEnd = (end, oldStart, newStart) =>
   (end && oldStart && newStart ? addDaysKey(end, daysBetween(oldStart, newStart)) : end);
-export const moveStart = (item, startDate) => (
-  item.endDate && item.startDate && startDate
+// Planned dose changes move with the course: same number of days as the start
+const shiftSteps = (item, delta) => (Array.isArray(item.doseSteps) && item.doseSteps.length && delta
+  ? { doseSteps: item.doseSteps.map((s) => ({ ...s, date: addDaysKey(s.date, delta) })) } : {});
+export const moveStart = (item, startDate) => ({
+  ...(item.endDate && item.startDate && startDate
     ? { startDate, endDate: shiftEnd(item.endDate, item.startDate, startDate) }
-    : { startDate }
-);
+    : { startDate }),
+  ...(item.startDate && startDate ? shiftSteps(item, daysBetween(item.startDate, startDate)) : {}),
+});
 
 // Timeline window: two weeks back to eight weeks ahead, widened to fit every non-ended item's start.
 export const timelineRange = (items, todayKey, { back = 14, ahead = 56 } = {}) => {
@@ -135,11 +139,12 @@ export const findByName = (list, name) => {
 // Nate's edits to an item Claude added live in `edits` (an app-owned field the connector can't
 // overwrite), so moving a date in the app survives a later revision from the MCP. The app shows
 // the edited values; `planned` keeps what the plan originally said for the detail panel.
-export const EDITABLE = ['name', 'kind', 'dose', 'unit', 'frequency', 'startDate', 'endDate', 'condition', 'reason', 'watchFor'];
+export const EDITABLE = ['name', 'kind', 'dose', 'unit', 'frequency', 'startDate', 'endDate', 'condition', 'reason', 'watchFor', 'doseSteps'];
+const same = (a, b) => (a ?? null) === (b ?? null) || (typeof a === 'object' && JSON.stringify(a ?? null) === JSON.stringify(b ?? null));
 export const applyEdits = (item) => {
   if (!item?.edits || item.author === 'nate') return item;
   const planned = {};
-  for (const k of Object.keys(item.edits)) if (EDITABLE.includes(k) && item.edits[k] !== item[k]) planned[k] = item[k] ?? null;
+  for (const k of Object.keys(item.edits)) if (EDITABLE.includes(k) && !same(item.edits[k], item[k])) planned[k] = item[k] ?? null;
   return { ...item, ...item.edits, planned };
 };
 // Only the fields that differ from the original become edits; a field set back to the original drops out.
@@ -147,7 +152,7 @@ export const editsFor = (raw, fields) => {
   const edits = { ...(raw.edits || {}) };
   for (const k of EDITABLE) {
     if (!(k in fields)) continue;
-    if ((fields[k] ?? null) === (raw[k] ?? null)) delete edits[k];
+    if (same(fields[k], raw[k])) delete edits[k];
     else edits[k] = fields[k] ?? null;
   }
   return edits;
@@ -204,7 +209,7 @@ export const dragDates = (item, mode, delta, todayKey, fallbackEnd = null) => {
   const start = item.startDate || todayKey;
   const end = item.endDate || null;
   if (!delta) return null;
-  if (mode === 'move') return { startDate: addDaysKey(start, delta), endDate: end ? addDaysKey(end, delta) : null };
+  if (mode === 'move') return { startDate: addDaysKey(start, delta), endDate: end ? addDaysKey(end, delta) : null, ...shiftSteps(item, delta) };
   if (mode === 'start') {
     const s = addDaysKey(start, delta);
     return { startDate: end && s > end ? end : s, endDate: end };

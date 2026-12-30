@@ -3,6 +3,7 @@ import NavBar from './NavBar';
 import {
   KINDS, kindOf, SOURCE_LABELS, phaseOf, doseText, shiftEnd, formToPlan, planProgress, phoneGroups,
 } from '../protocolPlan/plan';
+import { doseOn, nextStepText } from '../protocolPlan/doseSteps';
 
 // Phone Protocol plan (option B, 2026-12-28): Now / Next / Ended rows with a progress bar, a short
 // card on tap (dose, schedule, dates, one line of watch for; the rest behind More), and one Edit page
@@ -25,6 +26,7 @@ function Row({ item, todayKey, onOpen }) {
       <span className="u-t">
         <b>{item.name}</b>
         {p.frac !== null ? <Bar frac={p.frac} color={color} /> : <small>{p.label}</small>}
+        {p.phase !== 'ended' && nextStepText(item, todayKey) && <small className="ppm-next">{nextStepText(item, todayKey)}</small>}
       </span>
       {p.frac !== null && <span className="u-val ppm-left">{p.label}</span>}
     </button>
@@ -50,7 +52,12 @@ function Card({ item, todayKey, onClose, onEdit, onEnd, onAddToList }) {
       <button type="button" className="u-scrim" aria-label="Close" onClick={onClose} />
       <div className="u-sheet ppm-card" role="dialog" aria-label={item.name}>
         <h2>{item.name}</h2>
-        {doseText(item) && <p className="ppm-sub">{doseText(item)}</p>}
+        {(() => {
+          // Today's dose, then the next planned change
+          const t = doseText({ ...item, dose: doseOn(item, todayKey).dose });
+          const next = phaseOf(item, todayKey) !== 'ended' && nextStepText(item, todayKey);
+          return (t || next) && <p className="ppm-sub">{[t, next].filter(Boolean).join(' · ')}</p>;
+        })()}
         {ending ? (
           <>
             <label className="u-label">Why stop</label>

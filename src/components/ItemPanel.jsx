@@ -7,6 +7,7 @@ import { kindOf, SOURCE_LABELS, phaseOf, daysBetween, moveStart } from '../proto
 import SchedulePicker, { formatSchedule } from './SchedulePicker';
 import { DraftInput, ChangeLog } from './listParts';
 import { UNITS } from '../utils/units';
+import { stepsOf, doseOn, setDoseNow, newStep, stepRows, defDoseNow } from '../protocolPlan/doseSteps';
 
 // The one editor for anything on the protocol. It opens beside the Today checklist and beside the
 // Timeline, and edits both halves of an item in place: the list definition (name, dose, schedule:
@@ -88,8 +89,22 @@ export default function ItemPanel({
     // Keep the viewed day's entry in step unless its dose was customised
     const key = `${dateKey}-${def.id}`;
     setStackEntries((prev) => (prev[key] && prev[key].dose === def.defaultDose ? { ...prev, [key]: { ...prev[key], dose } } : prev));
-    if (plan && !plan.fromList) onEditPlan(plan, { dose });
+    if (plan && stepsOf(plan).length) onEditPlan(plan, setDoseNow(plan, dose, todayKey));
+    else if (plan && !plan.fromList) onEditPlan(plan, { dose });
   };
+  // Planned dose changes: saved on the plan item; the list dose follows today's
+  const steps = isSupp && plan ? stepsOf(plan) : [];
+  const stepNow = steps.length ? doseOn(plan, todayKey).date : null;
+  const canStep = def && isSupp && plan && phase !== 'ended';
+  const saveSteps = (dose, doseSteps) => {
+    const next = { dose, doseSteps: stepsOf({ doseSteps: doseSteps.filter((s) => !plan.startDate || s.date > plan.startDate) }) };
+    onEditPlan(plan, { ...next, unit: def.unit || null });
+    patchDef(defDoseNow(next, todayKey));
+  };
+  const baseDose = steps.length ? plan.dose : def?.defaultDose;
+  const setStep = (i, p) => saveSteps(baseDose, steps.map((s, j) => (j === i ? { ...s, ...p } : s)));
+  const addStep = () => saveSteps(baseDose, [...steps, newStep(stepRows({ dose: baseDose, doseSteps: steps }), todayKey)]);
+  const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
   const revert = (index) => {
     const state = reconstructStateAtEntry(def.history || [], index);
     if (!state) return;
@@ -143,6 +158,24 @@ export default function ItemPanel({
           <label>Schedule
             <button type="button" className="ip-chip" onClick={() => { setScheduleOpen((o) => !o); setScheduleDraft(null); }}>{formatSchedule(def.schedule) || 'Daily'}</button>
           </label>
+        </div>
+      )}
+      {canStep && (
+        <div className="ip-steps">
+          {steps.length > 0 && (
+            <>
+              <div className="ip-step"><span>{plan.startDate ? `From ${fmt(plan.startDate, { month: 'short', day: 'numeric' })}` : 'Start'}</span>
+                <DraftInput inputMode="decimal" value={plan.dose ?? ''} onCommit={(v) => num(v) !== null && saveSteps(num(v), steps)} /><em>{def.unit}</em><i /></div>
+              {steps.map((s, i) => (
+                <div key={`${s.date}-${i}`} className={`ip-step${s.date === stepNow ? ' now' : ''}`}>
+                  <input type="date" aria-label="Date of this change" value={s.date} min={plan.startDate || undefined} onChange={(e) => e.target.value && setStep(i, { date: e.target.value })} />
+                  <DraftInput inputMode="decimal" value={s.dose} onCommit={(v) => num(v) !== null && setStep(i, { dose: num(v) })} /><em>{def.unit}</em>
+                  <button type="button" className="pp-x" aria-label="Remove this change" onClick={() => saveSteps(baseDose, steps.filter((_, j) => j !== i))}>×</button>
+                </div>
+              ))}
+            </>
+          )}
+          <button type="button" className="ip-addstep" onClick={addStep}>+ Add a dose change</button>
         </div>
       )}
       {def && isSupp && scheduleOpen && (

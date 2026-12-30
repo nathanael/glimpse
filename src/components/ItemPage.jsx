@@ -14,6 +14,7 @@ import { availableGroups, nextGroupOrder } from '../utils/symptomGroups';
 import { isWellbeing, colorIndex } from '../utils/wellbeing';
 import { timeLabel } from '../utils/timeOfDay';
 import { shiftEnd } from '../protocolPlan/plan';
+import { hasSteps, doseOn, stepRows, fromRows, newStep, rangeText, defDoseNow } from '../protocolPlan/doseSteps';
 import { STRIP_COLOR } from './severityStyle';
 import { CloseButton, useRiseIn } from './overlay';
 import NavBar from './NavBar';
@@ -78,6 +79,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
 
   const today = useMemo(() => new Date(), []);
   const keys = useMemo(() => getStripDateKeys(today, 14), [today]);
+  const todayKey = getDateKey(today);
   useEffect(() => { if (!item || item.deletedAt) onClose(); }, [item, onClose]);
   if (!item) return null;
   // Previous / next through the list this page was opened from (order = its ids, top to bottom)
@@ -95,12 +97,18 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
     : isFactor ? setInputItems((prev) => prev.map((i) => (i.id === id ? applyInputPatch(i, p) : i)))
     : setSymptoms((prev) => prev.map((s) => (s.id === id ? applySymptomPatch(s, p) : s))));
 
+  // Planned dose changes live on the plan item, so any supplement still on the plan (or the list) can have them
+  const canStep = isSupp && !!plan && plan.status !== 'ended';
+  const stepping = canStep && hasSteps(plan);
   const open = (which) => {
+    const rows = stepRows(stepping ? plan : { dose: item.defaultDose || '' });
+    const curDate = stepping ? doseOn(plan, todayKey).date : null;
     setDraft({
+      rows,
+      sel: Math.max(0, rows.findIndex((r) => r.date === curDate)),
       name: item.name,
       note: item.description || '',
       notes: item.notes || '',
-      dose: item.defaultDose ? String(item.defaultDose) : '',
       unit: item.unit || (isFactor ? '' : 'mg'),
       schedule: item.schedule || { type: 'daily' },
       time: item.timeOfDay || null,
@@ -132,9 +140,15 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
     if (sheet === 'note') patch({ description: draft.note.trim() });
     if (sheet === 'notes') patch({ notes: draft.notes.trim() });
     if (sheet === 'unit') patch({ unit: draft.unit.trim() || null });
-    if (sheet === 'dose') {
-      patch({ defaultDose: parseFloat(draft.dose) || 0, unit: draft.unit });
-      if (planLive && isSupp) onEditPlan(plan, { dose: parseFloat(draft.dose) || null, unit: draft.unit || null });
+    if (sheet === 'dose' && canStep && (draft.rows.length > 1 || stepping)) {
+      // The dose in force today goes on the list now; later changes apply on their day (App)
+      const { dose, doseSteps } = fromRows(draft.rows, plan.startDate);
+      patch({ ...defDoseNow({ dose, doseSteps }, todayKey), unit: draft.unit });
+      onEditPlan(plan, { dose, unit: draft.unit || null, doseSteps });
+    } else if (sheet === 'dose') {
+      const d = parseFloat(draft.rows[0].dose) || 0;
+      patch({ defaultDose: d, unit: draft.unit });
+      if (planLive && isSupp) onEditPlan(plan, { dose: d || null, unit: draft.unit || null });
     }
     if (sheet === 'when') {
       const startDate = item.schedule?.startDate || getDateKey(new Date());
@@ -210,7 +224,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
 
           <div className="u-group fl-fields">
             <button type="button" className="u-field" onClick={() => open('name')}><span>Name</span><b>{item.name}</b><i /></button>
-            {isSupp && <button type="button" className="u-field" onClick={() => open('dose')}><span>Dose</span><b>{item.defaultDose ? `${item.defaultDose} ${item.unit}` : 'No set dose'}</b><i /></button>}
+            {isSupp && <button type="button" className="u-field" onClick={() => open('dose')}><span>Dose</span><b>{stepping ? rangeText({ ...plan, unit: item.unit }) : item.defaultDose ? `${item.defaultDose} ${item.unit}` : 'No set dose'}</b><i /></button>}
             {isSupp && <button type="button" className="u-field" onClick={() => open('when')}><span>When</span><b>{scheduleText(item.schedule)}{item.timeOfDay ? ` · ${timeLabel(item.timeOfDay)}` : ''}</b><i /></button>}
             {isFactor && (
               <>
@@ -322,8 +336,38 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
       )}
       {sheet === 'dose' && (
         <Sheet title="Dose" onClose={() => setSheet(null)} onSave={save}>
-          <DosePicker dose={draft.dose} setDose={set('dose')} unit={draft.unit} setUnit={set('unit')} />
-          <p className="u-hint u-center">Applies from now. Days already logged keep their dose.</p>
+          {/* One dose, or a dose per date (planned increases or decreases): tap a row, set its dose below */}
+          {draft.rows.length > 1 && (
+            <div className="fl-dsteps">
+              {draft.rows.map((r, i) => (
+                <div key={i} className={`fl-dstep${i === draft.sel ? ' on' : ''}`} onClick={() => setDraft((d) => ({ ...d, sel: i }))}>
+                  {i === 0
+                    ? <span className="fl-dstep-d">{plan.startDate ? `From ${new Date(`${plan.startDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'Start'}</span>
+                    : (
+                      <label className="fl-dstep-d on">
+                        <span>{new Date(`${r.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                        <input type="date" aria-label="Date of this change" value={r.date} min={plan.startDate || undefined}
+                          onChange={(e) => e.target.value && setDraft((d) => ({ ...d, rows: d.rows.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) }))} />
+                      </label>
+                    )}
+                  <b>{r.dose || '–'} {draft.unit}</b>
+                  {i > 0 && (
+                    <button type="button" className="fl-dstep-x" aria-label="Remove this change"
+                      onClick={(e) => { e.stopPropagation(); setDraft((d) => ({ ...d, rows: d.rows.filter((_, j) => j !== i), sel: Math.min(d.sel >= i ? d.sel - 1 : d.sel, d.rows.length - 2) })); }}>×</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={draft.rows.length > 1 ? 'fl-dsheet' : undefined}>
+            <DosePicker dose={draft.rows[draft.sel]?.dose ?? ''} unit={draft.unit} setUnit={set('unit')}
+              setDose={(v) => setDraft((d) => ({ ...d, rows: d.rows.map((x, j) => (j === d.sel ? { ...x, dose: v } : x)) }))} />
+          </div>
+          {canStep && (
+            <button type="button" className="u-btn ghost wide fl-dstep-add"
+              onClick={() => setDraft((d) => ({ ...d, rows: [...d.rows, newStep(d.rows, todayKey)], sel: d.rows.length }))}>+ Add a change</button>
+          )}
+          {draft.rows.length === 1 && <p className="u-hint u-center">Applies from now. Days already logged keep their dose.</p>}
         </Sheet>
       )}
       {sheet === 'when' && (

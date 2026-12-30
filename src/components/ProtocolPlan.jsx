@@ -1,3 +1,4 @@
+import { stepsOf, rangeText } from '../protocolPlan/doseSteps';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './protocolPlan.css';
 import PlanPhone from './PlanPhone';
@@ -57,6 +58,21 @@ function PlanForm({ initial, todayKey, onSave, onCancel }) {
 
 // Desktop timeline. Drag a bar to move it, or its edges to change the start or end (one-day steps);
 // a plain click selects. Ended items stay put.
+// A bar with planned dose changes: one segment per dose, shaded by how high the dose is
+const doseSegments = (item, bar, range) => {
+  const steps = stepsOf(item);
+  if (!steps.length) return [];
+  const at = (key) => Math.min(1, Math.max(0, (daysBetween(range.from, key) / range.days - bar.left) / bar.width));
+  const doses = [Number(item.dose) || 0, ...steps.map((s) => s.dose)];
+  const lo = Math.min(...doses), hi = Math.max(...doses);
+  const edges = [0, ...steps.map((s) => at(s.date)), 1];
+  return doses.map((d, i) => ({
+    key: i, left: edges[i], width: Math.max(0, edges[i + 1] - edges[i]),
+    alpha: hi === lo ? 0 : Math.round(((d - lo) / (hi - lo)) * 40),
+    label: `${d}${i === doses.length - 1 && item.unit ? ` ${item.unit}` : ''}`,
+  })).filter((g) => g.width > 0);
+};
+
 function Timeline({ items, todayKey, selectedId, onSelect, onMove, onMenu }) {
   const [drag, setDrag] = useState(null); // {itemId, mode, x0, dayW, delta, fallbackEnd}
   const moved = useRef(false);
@@ -127,7 +143,7 @@ function Timeline({ items, todayKey, selectedId, onSelect, onMove, onMenu }) {
               onContextMenu={onMenu ? (e) => { e.preventDefault(); onMenu(item, e.clientX, e.clientY); } : undefined}
             >
               <div className="pp-tl-name">
-                <b>{item.name}</b><small>{doseText(item) || k.label}</small>
+                <b>{item.name}</b><small>{rangeText(item) || doseText(item) || k.label}</small>
                 {onMenu && (
                   <button type="button" className="pp-more" aria-label={`Options for ${item.name}`}
                     onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); onMenu(item, r.left, r.bottom + 4); }}>⋯</button>
@@ -153,6 +169,9 @@ function Timeline({ items, todayKey, selectedId, onSelect, onMove, onMenu }) {
                         ? `${fmt(item.startDate)}${item.endDate ? ` → ${fmt(item.endDate)}` : ''}`
                         : item.startDate && item.startDate >= range.from && fmt(item.startDate)}
                     </span>
+                    {!isDragging && doseSegments(item, bar, range).map((g) => (
+                      <i key={g.key} className="pp-dseg" style={{ left: `${g.left * 100}%`, width: `${g.width * 100}%`, '--a': `${g.alpha}%` }}>{g.label}</i>
+                    ))}
                     {canDrag && <i className="pp-h r" onPointerDown={(e) => startDrag(e, item, 'end')} />}
                   </span>
                 )}
