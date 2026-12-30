@@ -174,7 +174,7 @@ function EditPage({ initial, todayKey, onSave, onCancel, onRemove }) {
 
 export default function PlanPhone({
   items, todayKey, error, backLabel, onClose, startNew, undoBar,
-  onAddToList, onEnd, onSaveEdit, onCreate, onRemove,
+  onAddToList, onEnd, onSaveEdit, onCreate, onRemove, onEditLinked,
 }) {
   const [openId, setOpenId] = useState(null);
   const [form, setForm] = useState(startNew ? {} : null); // null | {} (new) | item (edit)
@@ -203,7 +203,7 @@ export default function PlanPhone({
       {open && !form && (
         <Card
           key={open.itemId} item={open} todayKey={todayKey} onClose={() => setOpenId(null)}
-          onEdit={(i) => setForm(i)} onEnd={onEnd} onAddToList={onAddToList}
+          onEdit={(i) => { if (onEditLinked?.(i)) { setOpenId(null); return; } setForm(i); }} onEnd={onEnd} onAddToList={onAddToList}
         />
       )}
       {form && (

@@ -631,6 +631,33 @@ function App() {
       setDefActive(item.linked.kind, item.linked.id, true);
     }
   };
+  // The one Edit page for a supplement, habit or symptom, from its list or from the Protocol plan
+  const renderItemPage = () => (
+        <ItemPage
+          kind={itemPage.kind}
+          id={itemPage.id}
+          stackItems={stackItems}
+          setStackItems={setStackItems}
+          stackEntries={stackEntries}
+          symptoms={symptoms}
+          setSymptoms={setSymptoms}
+          entries={entries}
+          timePeriods={timePeriods}
+          inputItems={inputItems}
+          setInputItems={setInputItems}
+          inputEntries={inputEntries}
+          plan={(() => { const p = (itemPage.kind === 'supplement' || itemPage.kind === 'factor') && planForDef(planView, itemPage.kind, itemPage.id, planTodayKey, { includeEnded: true }); return p || null; })()}
+          onEditPlan={editPlanItem}
+          onClearPlan={(plan) => { protocolPlan.removeItem(plan); setLastAction('Plan dates cleared'); }}
+          onHide={(item) => removeItem(itemPage.kind, item)}
+          onDelete={(item) => softDeleteItem(itemPage.kind, item)}
+          setLastAction={setLastAction}
+          order={itemPage.order}
+          onStep={(next) => setItemPage((p) => ({ ...p, id: next }))}
+          backLabel={isDesktop ? undefined : itemPage.fromPlan ? 'Plan' : itemPage.kind === 'supplement' ? 'Supplements' : itemPage.kind === 'factor' ? FACTORS_LABEL : symptomView === 'wellbeing' ? 'Wellbeing' : 'Symptoms'}
+          onClose={() => setItemPage(null)}
+        />
+  );
   // Plan start dates → the linked supplements' schedules, from every path that can move a date
   useEffect(() => {
     if (firebase.user && !sync.isReady) return;
@@ -686,10 +713,12 @@ function App() {
     <PlanHideSheet
       name={planHide.def.name}
       todayKey={planTodayKey}
+      upcoming={phaseOf(planHide.plan, planTodayKey) === 'upcoming'}
       onCancel={() => setPlanHide(null)}
+      onCancelPlan={() => { removeProtocolItem({ def: planHide.def, kind: planHide.kind, plan: planHide.plan }); setPlanHide(null); }}
       onDelay={(startDate) => {
         editPlanItem(planHide.plan, moveStart(planHide.plan, startDate));
-        setLastAction(`${planHide.def.name} starts again ${new Date(`${startDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
+        setLastAction(`${planHide.def.name} ${phaseOf(planHide.plan, planTodayKey) === 'upcoming' ? 'starts' : 'back'} ${new Date(`${startDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
         setPlanHide(null);
       }}
       onStop={() => { endProtocolItem({ def: planHide.def, kind: planHide.kind, plan: planHide.plan }); setPlanHide(null); }}
@@ -1728,31 +1757,7 @@ function App() {
         );
       })()}
 
-      {itemPage && (
-        <ItemPage
-          kind={itemPage.kind}
-          id={itemPage.id}
-          stackItems={stackItems}
-          setStackItems={setStackItems}
-          stackEntries={stackEntries}
-          symptoms={symptoms}
-          setSymptoms={setSymptoms}
-          entries={entries}
-          timePeriods={timePeriods}
-          inputItems={inputItems}
-          setInputItems={setInputItems}
-          inputEntries={inputEntries}
-          plan={(() => { const p = itemPage.kind === 'supplement' && planForDef(planView, 'supplement', itemPage.id, planTodayKey, { includeEnded: true }); return p || null; })()}
-          onEditPlan={editPlanItem}
-          onHide={(item) => removeItem(itemPage.kind, item)}
-          onDelete={(item) => softDeleteItem(itemPage.kind, item)}
-          setLastAction={setLastAction}
-          order={itemPage.order}
-          onStep={(next) => setItemPage((p) => ({ ...p, id: next }))}
-          backLabel={isDesktop ? undefined : itemPage.kind === 'supplement' ? 'Supplements' : itemPage.kind === 'factor' ? FACTORS_LABEL : symptomView === 'wellbeing' ? 'Wellbeing' : 'Symptoms'}
-          onClose={() => setItemPage(null)}
-        />
-      )}
+      {itemPage && !itemPage.fromPlan && renderItemPage()}
 
       {showSimpleProtocol && (
         <SimpleProtocol
@@ -2212,8 +2217,9 @@ function App() {
       )}
 
       {!isDesktop && showPlan && (
-        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} startNew={planNew} onAddToList={addPlanToList} onEditPlan={editPlanItem} onEndPlan={(item, data) => endProtocolItem(targetOfPlan(item), data)} onRemovePlan={(item) => removeProtocolItem(targetOfPlan(item))} onCreate={createPlanItem} backLabel={planFromManage ? 'Manage' : underLabel} onClose={() => { setShowPlan(false); setPlanNew(false); if (planFromManage) { setPlanFromManage(false); backToManage(); } }} />
+        <ProtocolPlan plan={protocolPlan} items={planView} todayKey={planTodayKey} isDesktop={false} startNew={planNew} onAddToList={addPlanToList} onEditPlan={editPlanItem} onEndPlan={(item, data) => endProtocolItem(targetOfPlan(item), data)} onRemovePlan={(item) => removeProtocolItem(targetOfPlan(item))} onCreate={createPlanItem} onEditLinked={(item) => { const k = item.linked?.kind; const list = k === 'supplement' ? stackItems : k === 'factor' ? inputItems : null; if (!list?.some((d) => d.id === item.linked.id && !d.deletedAt)) return false; setItemPage({ kind: k, id: item.linked.id, fromPlan: true }); return true; }} backLabel={planFromManage ? 'Manage' : underLabel} onClose={() => { setShowPlan(false); setPlanNew(false); if (planFromManage) { setPlanFromManage(false); backToManage(); } }} />
       )}
+      {!isDesktop && showPlan && itemPage?.fromPlan && renderItemPage()}
       <PlanAlerts
         plan={protocolPlan}
         todayKey={planTodayKey}

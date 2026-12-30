@@ -326,7 +326,7 @@ export default function AddFlow({ kind: startKind, onAdHoc, stackItems, setStack
     if (m.status !== 'active') {
       const [map, idField] = ENTRY_SRC[m.kind] || [];
       const last = map ? lastLoggedDate(map, m.item.id, idField) : null;
-      parts.push(`${m.status === 'hidden' ? 'Hidden' : 'Deleted'}${last ? ` · last ${fmtDay(last)}` : ''}`);
+      parts.push(`${m.status === 'hidden' ? 'Removed' : 'Deleted'}${last ? ` · last ${fmtDay(last)}` : ''}`);
     }
     if (m.was) parts.push(`Was “${m.was}”`);
     return parts.join(' · ');

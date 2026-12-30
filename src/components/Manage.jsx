@@ -1,5 +1,5 @@
 // Home's Manage page (design M1): every list in the app as one row each, grouped. Tap the row to
-// open that list; tap the + on its right to add to it. Hidden & deleted opens a page of its own,
+// open that list; tap the + on its right to add to it. Removed opens a page of its own,
 // here, where anything hidden or deleted can be brought back.
 //
 // Purely presentational: App passes the counts and owns every handler.
@@ -77,7 +77,7 @@ export default function Manage({ counts, today = {}, hidden, onRestore, onDelete
   });
 
   // Everything sits on the one page, no fold: the lists (Track, Take & do), then Plan & records,
-  // then Settings at the very bottom (Check-in settings, Hidden & deleted).
+  // then Settings at the very bottom (Check-in settings, Removed).
   const lists = [
     { id: 'symptoms', sec: 'Track', n: 'Symptoms', ...progress(today.symptoms, 'rated', 'Lower is better'), c: '#fb7185', open: on.symptoms, add: on.addSymptom, addLabel: 'Add a symptom' },
     { id: 'wellbeing', sec: 'Track', n: 'Wellbeing', ...progress(today.wellbeing, 'rated', 'Higher is better'), c: '#4ade80', open: on.wellbeing, add: on.addWellbeing, addLabel: 'Add wellbeing' },
@@ -131,7 +131,7 @@ export default function Manage({ counts, today = {}, hidden, onRestore, onDelete
               <div key={`${m.kind}-${m.item.id}`} className="u-row mg-h">
                 <span className="u-t">
                   <b>{m.item.name}</b>
-                  <small>{KIND_LABEL[m.label]} · {m.deleted ? `Deleted, gone in ${days} day${days === 1 ? '' : 's'}` : 'Removed · history kept'}</small>
+                  <small>{KIND_LABEL[m.label]} · {m.deleted ? `Deleted, gone in ${days} day${days === 1 ? '' : 's'}` : 'History kept'}</small>
                 </span>
                 {!m.deleted && onDelete && <button type="button" className="u-btn link danger sm mg-del" onClick={() => onDelete(m)}>Delete</button>}
                 <button type="button" className="u-btn tint sm" onClick={() => onRestore(m)}>Bring back</button>

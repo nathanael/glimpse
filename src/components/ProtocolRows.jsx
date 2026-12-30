@@ -544,7 +544,7 @@ export default function ProtocolRows({
         {renderAddRow('factor', `Add ${FACTOR_LABEL.toLowerCase()}`)}
         {hiddenRows.length > 0 && (
           <>
-            <div className="lr-sec">HIDDEN · {hiddenRows.length} · history is kept</div>
+            <div className="lr-sec">REMOVED · {hiddenRows.length} · history kept</div>
             {visibleHidden.map((row) => renderEditRow(row, true))}
             {hiddenRows.length > HIDDEN_PREVIEW && (
               <div className="lr-row lr-cols lr-showmore" onClick={() => setShowAllHidden((v) => !v)}>

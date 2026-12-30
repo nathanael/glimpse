@@ -35,7 +35,7 @@ export const formatSupplementChange = (entry, unit = '') => {
   if (entry.type !== 'updated' || !entry.changes) return 'Updated';
   const parts = [];
   Object.entries(entry.changes).forEach(([field, change]) => {
-    if (field === 'active') parts.push(change.to ? 'Restored' : 'Hidden');
+    if (field === 'active') parts.push(change.to ? 'Brought back' : 'Removed');
     else if (change.from === change.to) return;
     else if (field === 'defaultDose') parts.push(`Dose: ${change.from}${unit} → ${change.to}${unit}`);
     else if (field === 'name') parts.push(`Name: ${change.from} → ${change.to}`);
@@ -57,7 +57,7 @@ export const formatInputChange = (entry) => {
   const label = (id) => INPUT_CATEGORIES.find((c) => c.id === id)?.label || id;
   const parts = [];
   Object.entries(entry.changes).forEach(([field, change]) => {
-    if (field === 'active') parts.push(change.to ? 'Restored' : 'Hidden');
+    if (field === 'active') parts.push(change.to ? 'Brought back' : 'Removed');
     else if (field === 'name' && change.from !== change.to) parts.push(`Name: ${change.from} → ${change.to}`);
     else if (field === 'category' && change.from !== change.to) parts.push(`Category: ${label(change.from)} → ${label(change.to)}`);
     else if (field === 'description' && change.from !== change.to) parts.push('Subtitle changed');

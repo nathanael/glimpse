@@ -19,12 +19,12 @@ export function findHiddenMatches(search, lists, excludeIds = new Set()) {
   return out.sort((a, b) => a.item.name.localeCompare(b.item.name));
 }
 
-// Search results for items that are out of view, each with a Restore button
+// Search results for removed and deleted items, each with a Bring back button
 export default function HiddenSearchResults({ matches, onRestore }) {
   if (!matches.length) return null;
   return (
     <>
-      <div className="lr-sec"><b>HIDDEN & DELETED</b> {matches.length} matching <span>Restore to bring one back</span></div>
+      <div className="lr-sec"><b>REMOVED</b> {matches.length} matching</div>
       {matches.map((m) => {
         const days = m.deleted ? daysUntilPurge(m.item) : null;
         return (
@@ -32,9 +32,9 @@ export default function HiddenSearchResults({ matches, onRestore }) {
             <span className="lr-hm-name">{m.item.name}</span>
             {KIND_LABEL[m.kind] && <span className="lr-hm-kind">{KIND_LABEL[m.kind]}</span>}
             <span className={`lr-hm-tag ${m.deleted ? 'deleted' : ''}`}>
-              {m.deleted ? `Deleted · removed in ${days} day${days === 1 ? '' : 's'}` : 'Hidden'}
+              {m.deleted ? `Deleted · gone in ${days} day${days === 1 ? '' : 's'}` : 'Removed'}
             </span>
-            <button className="lr-link lr-hm-restore" onClick={() => onRestore(m)}>Restore</button>
+            <button className="lr-link lr-hm-restore" onClick={() => onRestore(m)}>Bring back</button>
           </div>
         );
       })}

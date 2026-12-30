@@ -112,7 +112,7 @@ export default function PlanAlerts({ plan, todayKey, stackItems, inputItems, onA
     minor = item.kind === 'test' ? <button onClick={snooze}>Later</button> : <button onClick={() => setDelaying(true)}>Delay start</button>;
   } else {
     primary = item.linked
-      ? <button className="pa-btn primary" onClick={() => { onHideLinked(item); done(); }}>Stopped: hide it</button>
+      ? <button className="pa-btn primary" onClick={() => { onHideLinked(item); done(); }}>Stopped: remove it</button>
       : <button className="pa-btn primary" onClick={done}>Got it</button>;
     minor = <>{<button onClick={snooze}>Later</button>}{item.linked && <button onClick={done}>Keeping it</button>}</>;
   }

@@ -673,7 +673,7 @@ export default function Settings({
                   >
                     Delete now
                   </button>
-                  <button className={btn('')} onClick={() => { onRestoreDeleted(kind, item); haptic('light'); }}>Restore</button>
+                  <button className={btn('')} onClick={() => { onRestoreDeleted(kind, item); haptic('light'); }}>Bring back</button>
                 </div>
               </div>
             ))}
@@ -826,13 +826,13 @@ export default function Settings({
               <select id="st-merge-target" className="u-input" value={mergeTarget}
                 onChange={(e) => { setMergeTarget(e.target.value); if (e.target.value === mergeSource) setMergeSource(''); setConfirmMerge(false); }}>
                 <option value="">Select supplement to keep...</option>
-                {sorted.map(item => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (hidden)'}</option>)}
+                {sorted.map(item => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (removed)'}</option>)}
               </select>
               <label className="u-label" htmlFor="st-merge-source">Merge & delete (source)</label>
               <select id="st-merge-source" className="u-input" value={mergeSource}
                 onChange={(e) => { setMergeSource(e.target.value); setConfirmMerge(false); }}>
                 <option value="">Select supplement to merge...</option>
-                {sorted.filter(i => i.id !== mergeTarget).map(item => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (hidden)'}</option>)}
+                {sorted.filter(i => i.id !== mergeTarget).map(item => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (removed)'}</option>)}
               </select>
               <span className="u-label">When both have entries on the same day</span>
               <div className="u-seg">

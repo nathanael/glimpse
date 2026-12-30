@@ -313,7 +313,7 @@ export default function SymptomRows({
   const deleteGroup = (name) => {
     setDraftGroups((prev) => prev.filter((g) => g !== name));
     const members = symptoms.filter((s) => s.group === name).map((s) => s.id);
-    if (members.length > 0) { setGroup(members, null); setLastAction(`${name} removed. Its symptoms are ungrouped, nothing was deleted`); }
+    if (members.length > 0) { setGroup(members, null); setLastAction(`Deleted group ${name} · its symptoms are kept`); }
   };
   const addGroup = (raw) => {
     setAddingGroup(false);
@@ -688,7 +688,7 @@ export default function SymptomRows({
                     ? <b>Ungrouped</b>
                     : <DraftInput className="lr-input lr-gname" value={sec.name} placeholder="Group name" onCommit={(v) => renameGroup(sec.name, v)} />}
                   <small>{draft ? 'Empty. Drag a symptom here, or pick it from a symptom\'s Group menu' : `${sec.rows.length} symptom${sec.rows.length === 1 ? '' : 's'}`}</small>
-                  {sec.name !== null && <button className="lr-link" onClick={() => deleteGroup(sec.name)}>{draft ? 'Remove' : 'Delete group'}</button>}
+                  {sec.name !== null && <button className="lr-link" onClick={() => deleteGroup(sec.name)}>Delete group</button>}
                 </span>
               </div>
               {sec.rows.map((s) => renderEditRow(s, false))}

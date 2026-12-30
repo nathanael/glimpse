@@ -202,7 +202,7 @@ function RowMenu({ menu, todayKey, onEdit, onEnd, onRemove, onClose }) {
 // the same panel serves the Today checklist. The phone page keeps its own list, detail and form.
 export default function ProtocolPlan({
   plan, items, todayKey, isDesktop, onAddToList, onClose, backLabel = 'Home',
-  selectedId: selectedProp, onSelect, panel, onEditPlan, onEndPlan, onRemovePlan, onCreate,
+  selectedId: selectedProp, onSelect, panel, onEditPlan, onEndPlan, onRemovePlan, onCreate, onEditLinked,
   startNew = false,   // phone: open straight on the new-change form (Home's Manage > Protocol plan +)
 }) {
   const [ownSelected, setOwnSelected] = useState(null);
@@ -269,7 +269,7 @@ export default function ProtocolPlan({
   return (
     <PlanPhone
       items={items} todayKey={todayKey} error={plan.error} backLabel={backLabel} onClose={onClose}
-      startNew={startNew} undoBar={undoBar} onAddToList={onAddToList} onRemove={remove}
+      startNew={startNew} undoBar={undoBar} onAddToList={onAddToList} onRemove={remove} onEditLinked={onEditLinked}
       onEnd={(i, data) => (onEndPlan ? onEndPlan(i, data) : i.fromList ? plan.editItem(i, { status: 'ended', ...data }) : plan.endItem(i.itemId, data))}
       onSaveEdit={(item, data) => (onEditPlan || plan.editItem)(item, data)}
       onCreate={(data) => (onCreate ? onCreate(data) : plan.saveOwnItem(data))}

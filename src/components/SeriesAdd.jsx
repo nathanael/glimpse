@@ -112,7 +112,7 @@ export default function SeriesAdd({
   };
 
   const TOP = { supp: 'Taking', sym: 'Most noticeable', wb: 'Most rated' };
-  const REST = { supp: 'Hidden', sym: 'Barely there' };
+  const REST = { supp: 'Removed', sym: 'Barely there' };
   const list = lists[tab];
   const restOpen = open[tab] || list.rest.some((r) => selectedOf(tab).includes(r.item.id));
   const hiddenRows = isSupp(tab) ? [] : list.hidden || [];
@@ -175,7 +175,7 @@ export default function SeriesAdd({
             {hiddenRows.length > 0 && (
               <div className="u-list">
                 <div className="u-sec">
-                  Hidden
+                  Removed
                   {!hiddenOpen && <button type="button" onClick={() => setOpen((o) => ({ ...o, [`${tab}:hidden`]: true }))}>Show {hiddenRows.length} ›</button>}
                 </div>
                 {hiddenOpen && hiddenRows.map((r) => row(tab, r))}

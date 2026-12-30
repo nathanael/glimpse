@@ -120,7 +120,7 @@ export default function ItemPanel({
     plan?.planned && (plan.planned.startDate !== undefined || plan.planned.endDate !== undefined)
       && `you changed the dates; the plan said ${[plan.planned.startDate !== undefined && `start ${fmt(plan.planned.startDate) || 'unset'}`, plan.planned.endDate !== undefined && `end ${fmt(plan.planned.endDate) || 'open'}`].filter(Boolean).join(', ')}`,
   ].filter(Boolean).join(' · ');
-  const status = phase === 'upcoming' ? 'Upcoming' : hidden ? 'Not on your list' : phase === 'active' ? 'Active' : 'Ended';
+  const status = phase === 'upcoming' ? 'Upcoming' : hidden ? 'Removed' : phase === 'active' ? 'Active' : 'Ended';
 
   return (
     <div className="pp-detail ip">
@@ -225,13 +225,13 @@ export default function ItemPanel({
         <div className="ip-foot">
           {hidden || (plan && phase === 'ended') ? (
             <>
-              {def && hidden && <button className="dn-btn" onClick={() => onRestore(target)}>Restore</button>}
-              {def && hidden && onDelete && <button className="dn-btn ghost pp-danger" title="Delete it for good" onClick={() => onDelete(def, kind)}>Delete</button>}
+              {def && hidden && <button className="dn-btn" onClick={() => onRestore(target)}>Bring back</button>}
+              {def && hidden && onDelete && <button className="dn-btn ghost pp-danger" title="Erases it and its entries in 90 days" onClick={() => onDelete(def, kind)}>Delete for good</button>}
             </>
           ) : (
-            phase !== 'upcoming' && <button className="dn-btn" title={plan ? 'Stop it today. Its history is kept.' : 'Take it off the list. Its history is kept.'} onClick={() => (plan ? setEnding(true) : onEnd(target, {}))}>{plan ? 'End' : 'Hide'}</button>
+            phase !== 'upcoming' && <button className="dn-btn" title={plan ? 'Stop it today. Its history is kept.' : 'Take it off the list. Its history is kept.'} onClick={() => (plan ? setEnding(true) : onEnd(target, {}))}>{plan ? 'End' : 'Remove'}</button>
           )}
-          {plan && <button className="dn-btn ghost pp-danger" title="For something added by mistake. Can be undone." onClick={() => onRemove(target)}>Remove</button>}
+          {plan && <button className="dn-btn ghost pp-danger" title="For something added by mistake. Can be undone." onClick={() => onRemove(target)}>Remove from plan</button>}
           <span className="ip-spacer" />
           {plan && !plan.fromList && (
             <span className="ip-src" title={`${SOURCE_LABELS[src.type] || 'Source'}${src.date ? ` · ${fmt(src.date)}` : ''}${fromPractitioner ? ' · added by Claude. Your changes are kept if the plan is revised.' : ''}`}>
