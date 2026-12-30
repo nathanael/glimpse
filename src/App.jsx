@@ -1729,7 +1729,7 @@ function App() {
           inputItems={inputItems}
           setInputItems={setInputItems}
           inputEntries={inputEntries}
-          plan={(() => { const p = itemPage.kind === 'supplement' && planForDef(planView, 'supplement', itemPage.id, planTodayKey, { includeEnded: true }); return p && !p.fromList ? p : null; })()}
+          plan={(() => { const p = itemPage.kind === 'supplement' && planForDef(planView, 'supplement', itemPage.id, planTodayKey, { includeEnded: true }); return p || null; })()}
           onEditPlan={editPlanItem}
           onHide={(item) => askPlanHide(item, itemPage.kind)}
           onDelete={(item) => softDeleteItem(itemPage.kind, item)}

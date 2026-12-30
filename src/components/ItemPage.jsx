@@ -237,7 +237,7 @@ export default function ItemPage({ kind, id, stackItems, setStackItems, stackEnt
             <button type="button" className="u-field" onClick={() => open('notes')}><span>Notes</span><b className={item.notes ? undefined : 'unset'}>{item.notes || 'Why, how, what to watch'}</b><i /></button>
             {isSupp && plan && (planEnded
               ? <div className="u-field"><span>Plan dates</span><b>{planDates}</b></div>
-              : <button type="button" className="u-field" onClick={() => open('dates')}><span>Plan dates</span><b>{planDates}</b><i /></button>)}
+              : <button type="button" className="u-field" onClick={() => open('dates')}><span>Plan dates</span><b className={plan.fromList ? 'unset' : undefined}>{plan.fromList ? 'Add dates' : planDates}</b><i /></button>)}
           </div>
 
           {history.length > 0 && (
