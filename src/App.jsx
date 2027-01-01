@@ -97,6 +97,8 @@ import { applySupplementPatch, applyInputPatch } from './utils/protocolHistory';
 import Settings from './components/Settings';
 import Export from './components/Export';
 import NoteModal from './components/NoteModal';
+import NotesList from './components/NotesList';
+import { dayLabel } from './utils/dayNotes';
 import VoiceNote from './components/VoiceNote';
 import { appendToNote } from './utils/voiceNote';
 import SymptomGraph from './components/SymptomGraph';
@@ -246,6 +248,8 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showNoteModal, setShowNoteModal] = useState(false);
+  const [noteAt, setNoteAt] = useState(null);                 // the day the note sheet opens on (null = selectedDate)
+  const [showNotesList, setShowNotesList] = useState(null);   // phone Notes page: null | 'Home' | 'Manage' (its back link)
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [showRapidEntry, setShowRapidEntry] = useState(false);
   const [showSimpleProtocol, setShowSimpleProtocol] = useState(false);
@@ -862,6 +866,19 @@ function App() {
   }, [firebase.user, sync.isReady]);
 
   const dismissUndoToast = useCallback(() => setUndoToast(null), []);
+
+  // Notes page: swipe Delete removes that day's note; Undo puts it back. A flare answer in it goes
+  // too (flare history is read from those lines), so the toast says so.
+  const deleteDayNote = (key) => {
+    const old = dailyNotes[key];
+    if (!old) return;
+    setDailyNotes((prev) => { const { [key]: _gone, ...rest } = prev; return rest; });
+    haptic('medium');
+    setUndoToast({
+      message: noteText(old).includes('Flare check:') ? 'Note and flare answer deleted' : 'Note deleted',
+      onUndo: () => setDailyNotes((prev) => (prev[key] ? prev : { ...prev, [key]: { text: noteText(old) } })),
+    });
+  };
 
   // List keyboard entry is live only when nothing is layered over the list
   const listKeyboardEnabled = !showSettings && !showCalendar && !showExport && !showNoteModal
@@ -1714,6 +1731,7 @@ function App() {
         const plan = groupItems(protocolPlan.items, planTodayKey);
         const bp = bpTrend(bloodPressure);
         const bpCount = Object.values(bloodPressure || {}).filter((r) => Number.isFinite(r?.sys)).length;
+        const noteKeys = Object.keys(dailyNotes).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && noteText(dailyNotes[k]).trim()).sort();
         // Today's progress on each list row: done out of all, counted like Home and the day dots
         const now = new Date();
         const live = liveSymptoms.filter((x) => x.active);
@@ -1747,6 +1765,8 @@ function App() {
               planSub: plan.upcoming.length ? `${plan.upcoming.length} change${plan.upcoming.length === 1 ? '' : 's'} planned` : plan.active.length ? `${plan.active.length} running` : 'Nothing planned',
               bp: bpCount,
               bpSub: bp ? `Last ${bp.sys}/${bp.dia}` : 'No readings yet',
+              notes: noteKeys.length,
+              notesSub: noteKeys.length ? `Last: ${dayLabel(noteKeys[noteKeys.length - 1])}` : 'Any day',
             }}
             today={today}
             hidden={hidden}
@@ -1766,6 +1786,8 @@ function App() {
               addPlan: go(() => { setPlanFromManage(true); setPlanNew(true); setShowPlan(true); }),
               bp: go(() => { setOverFromManage(true); setShowBloodPressure('history'); }),
               addBp: go(() => { setOverFromManage(true); setShowBloodPressure('entry'); }),
+              notes: push(() => setShowNotesList('Manage')),
+              addNote: () => { setNoteAt(new Date()); setShowNoteModal(true); },
             }}
             onClose={() => setShowManage(false)}
           />
@@ -1842,13 +1864,28 @@ function App() {
       {/* Note Modal */}
       {showNoteModal && (
         <NoteModal
-          selectedDate={selectedDate}
           dailyNotes={dailyNotes}
           setDailyNotes={setDailyNotes}
           aiNotes={aiNotes}
-          onClose={() => setShowNoteModal(false)}
+          selectedDate={noteAt || selectedDate}
+          onClose={() => { setShowNoteModal(false); setNoteAt(null); }}
           isDesktop={isDesktop}
-          onVoice={isDesktop ? undefined : () => { setShowNoteModal(false); setShowVoiceNote(true); }}
+          onVoice={isDesktop ? undefined : () => { setShowNoteModal(false); setNoteAt(null); setShowVoiceNote(true); }}
+          // Phone, not over a check-in: the list of every note. Opened from that list, it just goes back to it.
+          onList={isDesktop || showRapidEntry ? undefined : () => {
+            setShowNoteModal(false); setNoteAt(null);
+            if (!showNotesList) push(() => setShowNotesList(showManage ? 'Manage' : 'Home'))();
+          }}
+        />
+      )}
+
+      {showNotesList && !isDesktop && (
+        <NotesList
+          dailyNotes={dailyNotes}
+          backLabel={showNotesList}
+          onOpen={(date) => { setNoteAt(date); setShowNoteModal(true); }}
+          onDelete={deleteDayNote}
+          onClose={() => setShowNotesList(null)}
         />
       )}
 

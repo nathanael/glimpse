@@ -11,11 +11,20 @@
 .mob .nm-panel { width: 100%; height: calc(100% - max(12px, env(safe-area-inset-top))); background: var(--u-surface-2); border-top: 1px solid rgba(255, 255, 255, .08); border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); animation: nm-rise .26s cubic-bezier(.16, 1, .3, 1); }
 .nm-grabber { width: 36px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .18); margin: 8px auto 0; flex: none; }
 
-.nm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 20px 14px; border-bottom: 1px solid rgba(255, 255, 255, .06); flex: none; }
+.nm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 14px 12px; border-bottom: 1px solid rgba(255, 255, 255, .06); flex: none; }
 .mob .nm-head { padding-top: 12px; }
 .nm-eyebrow { margin: 0; }
-.nm-title { margin: 2px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
-.nm-sub { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+/* Day stepper: ‹ date › , the date opens a calendar (a see-through date input laid over it) */
+.nm-ar { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--u-btn, #1f2227); color: var(--u-accent-l, #ddd6fe); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nm-ar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.nm-ar:disabled { color: #3a3d44; cursor: default; }
+.nm-ar:active:not(:disabled) { filter: brightness(1.2); }
+.nm-list { color: var(--u-dim, #9ca3af); margin-left: 4px; }
+.nm-day { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; }
+.nm-day input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.nm-day .nm-title, .nm-day .nm-sub { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm-title { display: block; margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+.nm-sub { display: block; font-size: 12px; color: #9ca3af; margin-top: 2px; }
 
 .nm-text { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; background: transparent; color: #e5e7eb; font: inherit; font-size: 15px; line-height: 1.65; padding: 18px 20px; }
 .mob .nm-text { font-size: 16px; } /* 16px stops iOS zooming on focus */

@@ -92,6 +92,7 @@ export default function Manage({ counts, today = {}, hidden, onRestore, onDelete
     { name: 'Plan & records', rows: [
       { n: 'Protocol plan', sub: counts.planSub, count: counts.plan, c: '#f59e0b', open: on.plan, add: on.addPlan, addLabel: 'Plan a change' },
       { n: 'Blood pressure', sub: counts.bpSub, count: counts.bp, c: '#f472b6', open: on.bp, add: on.addBp, addLabel: 'Add a reading' },
+      ...(on.notes ? [{ n: "Day's notes", sub: counts.notesSub, count: counts.notes, c: '#38bdf8', open: on.notes, add: on.addNote, addLabel: "Write today's note" }] : []),
     ] },
   ];
 
